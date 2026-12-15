@@ -340,3 +340,125 @@ fn missing_results_settle_after_grace() {
     s.client.finalize_challenge(&id);
     assert_eq!(s.balances(), (FUNDS, FUNDS, 0));
 }
+
+#[test]
+fn blocked_recipient_does_not_block_the_other() {
+    let s = Setup::new();
+    let id = s.active(1);
+    s.block(&s.creator);
+    s.at(s.end(id) + GRACE);
+    s.client.finalize_challenge(&id);
+
+    let token = s.asset.address();
+    assert_eq!(s.balances(), (FUNDS - STAKE, FUNDS, STAKE));
+    assert_eq!(s.client.get_claimable(&s.creator, &token), STAKE);
+    assert!(s.client.try_claim(&s.creator, &token).is_err());
+    assert_eq!(s.client.get_claimable(&s.creator, &token), STAKE);
+
+    StellarAssetClient::new(&s.env, &token).set_authorized(&s.creator, &true);
+    assert_eq!(s.client.claim(&s.creator, &token), STAKE);
+    assert_eq!(s.balances(), (FUNDS, FUNDS, 0));
+    assert_eq!(
+        s.client.try_claim(&s.creator, &token),
+        Err(Ok(Error::NothingToClaim))
+    );
+}
+
+#[test]
+fn escrow_covers_all_open_obligations() {
+    let s = Setup::new();
+    let token = s.asset.address();
+    let settled = s.active(1);
+    let running = s.active(30);
+    let open = s.open(5);
+    assert_eq!(s.token.balance(&s.client.address), 5 * STAKE);
+
+    s.at(s.end(settled));
+    s.submit(settled, &s.creator, 0, true);
+    s.submit(settled, &s.opponent, 0, false);
+    s.block(&s.creator);
+    s.client.finalize_challenge(&settled);
+    // Pool of `settled` is claimable, `running` holds two stakes, `open` one.
+    assert_eq!(s.client.get_claimable(&s.creator, &token), 2 * STAKE);
+    assert_eq!(s.token.balance(&s.client.address), 5 * STAKE);
+
+    s.at(NOW + INVITE);
+    s.client.cancel_challenge(&open);
+    assert_eq!(s.client.get_claimable(&s.creator, &token), 3 * STAKE);
+    s.at(s.end(running) + GRACE);
+    s.client.finalize_challenge(&running);
+    assert_eq!(s.client.get_claimable(&s.creator, &token), 4 * STAKE);
+    assert_eq!(s.token.balance(&s.client.address), 4 * STAKE);
+}
+
+#[test]
+fn pause_blocks_only_new_stakes() {
+    let s = Setup::new();
+    let active = s.active(1);
+    let open = s.open(1);
+    s.client.pause();
+    assert_eq!(
+        s.client.try_create_challenge(&s.creator, &s.params(1)),
+        Err(Ok(Error::Paused))
+    );
+    assert_eq!(
+        s.client.try_join_challenge(&open, &s.opponent, &s.secret),
+        Err(Ok(Error::Paused))
+    );
+    s.client.cancel_challenge(&open);
+    s.at(s.end(active));
+    s.submit(active, &s.creator, 0, true);
+    s.submit(active, &s.opponent, 0, false);
+    s.client.finalize_challenge(&active);
+    assert_eq!(s.balances(), (FUNDS + STAKE, FUNDS - STAKE, 0));
+
+    s.client.unpause();
+    s.open(1);
+}
+
+#[test]
+fn removed_token_does_not_affect_existing_challenges() {
+    let s = Setup::new();
+    let id = s.open(1);
+    s.client.set_token(&s.asset.address(), &None);
+    assert_eq!(
+        s.client.try_create_challenge(&s.creator, &s.params(1)),
+        Err(Ok(Error::TokenNotAllowed))
+    );
+    s.client.join_challenge(&id, &s.opponent, &s.secret);
+    s.at(s.end(id) + GRACE);
+    s.client.finalize_challenge(&id);
+    assert_eq!(s.balances(), (FUNDS, FUNDS, 0));
+}
+
+#[test]
+fn privileged_calls_require_auth() {
+    let s = Setup::new();
+    let open = s.open(1);
+    let id = s.active(1);
+    s.at(s.end(id));
+    s.env.set_auths(&[]);
+    let c = &s.client;
+    assert!(c.try_pause().is_err());
+    assert!(c.try_unpause().is_err());
+    assert!(c.try_set_verifier(&s.creator).is_err());
+    assert!(c.try_set_token(&s.asset.address(), &None).is_err());
+    assert!(c.try_create_challenge(&s.creator, &s.params(1)).is_err());
+    assert!(c.try_join_challenge(&open, &s.opponent, &s.secret).is_err());
+    assert!(c
+        .try_submit_daily_result(&id, &s.creator, &0, &true, &s.proof())
+        .is_err());
+}
+
+#[test]
+fn results_are_authorized_by_the_current_verifier() {
+    let s = Setup::new();
+    let id = s.active(1);
+    s.at(s.end(id));
+    let verifier = Address::generate(&s.env);
+    s.client.set_verifier(&verifier);
+    s.submit(id, &s.creator, 0, true);
+    let auths = s.env.auths();
+    assert_eq!(auths.len(), 1);
+    assert_eq!(auths[0].0, verifier);
+}

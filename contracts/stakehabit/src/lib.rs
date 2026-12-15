@@ -266,6 +266,59 @@ impl StakeHabit {
         Ok(())
     }
 
+    /// Retries failed payouts. Funds only ever go to `recipient`.
+    pub fn claim(env: Env, recipient: Address, token: Address) -> Result<i128, Error> {
+        let amount = storage::claimable(&env, &recipient, &token);
+        if amount == 0 {
+            return Err(Error::NothingToClaim);
+        }
+        storage::extend_instance(&env);
+        storage::set_claimable(&env, &recipient, &token, 0);
+        TokenClient::new(&env, &token).transfer(
+            &env.current_contract_address(),
+            &recipient,
+            &amount,
+        );
+        events::Claimed {
+            recipient,
+            token,
+            amount,
+        }
+        .publish(&env);
+        Ok(amount)
+    }
+
+    pub fn set_verifier(env: Env, verifier: Address) {
+        require_admin(&env);
+        storage::set_verifier(&env, &verifier);
+        events::VerifierSet { verifier }.publish(&env);
+    }
+
+    /// Adds or updates a token, or removes it when `limits` is empty.
+    /// Existing challenges are not affected.
+    pub fn set_token(env: Env, token: Address, limits: Option<TokenLimits>) -> Result<(), Error> {
+        require_admin(&env);
+        if let Some(limits) = &limits {
+            check_limits(limits)?;
+        }
+        storage::set_token_limits(&env, &token, &limits);
+        events::TokenSet { token, limits }.publish(&env);
+        Ok(())
+    }
+
+    /// Blocks new challenges and joins. Everything else keeps working.
+    pub fn pause(env: Env) {
+        require_admin(&env);
+        storage::set_paused(&env, true);
+        events::PausedSet { paused: true }.publish(&env);
+    }
+
+    pub fn unpause(env: Env) {
+        require_admin(&env);
+        storage::set_paused(&env, false);
+        events::PausedSet { paused: false }.publish(&env);
+    }
+
     pub fn get_challenge(env: Env, id: u64) -> Result<Challenge, Error> {
         storage::challenge(&env, id)
     }
@@ -273,6 +326,15 @@ impl StakeHabit {
     pub fn get_result(env: Env, id: u64, participant: Address, day: u32) -> Option<DailyResult> {
         storage::result(&env, id, &participant, day)
     }
+
+    pub fn get_claimable(env: Env, recipient: Address, token: Address) -> i128 {
+        storage::claimable(&env, &recipient, &token)
+    }
+}
+
+fn require_admin(env: &Env) {
+    storage::admin(env).require_auth();
+    storage::extend_instance(env);
 }
 
 fn require_not_paused(env: &Env) -> Result<(), Error> {
