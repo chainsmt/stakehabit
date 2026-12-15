@@ -1,0 +1,261 @@
+extern crate std;
+
+use soroban_sdk::{
+    testutils::{Address as _, IssuerFlags, Ledger, StellarAssetContract},
+    token::{StellarAssetClient, TokenClient},
+    vec, Address, BytesN, Env,
+};
+
+use crate::{
+    ChallengeParams, Error, StakeHabit, StakeHabitClient, Status, Timing, TokenEntry, TokenLimits,
+    Verification,
+};
+
+const DAY: u64 = 86_400;
+const INVITE: u64 = 2 * DAY;
+const GRACE: u64 = DAY;
+/// 2026-12-28 10:00:00 UTC
+const NOW: u64 = 1_798_452_000;
+const STAKE: i128 = 100_000_000;
+const FUNDS: i128 = 1_000_000_000;
+
+struct Setup {
+    env: Env,
+    client: StakeHabitClient<'static>,
+    asset: StellarAssetContract,
+    token: TokenClient<'static>,
+    creator: Address,
+    opponent: Address,
+    secret: BytesN<32>,
+}
+
+impl Setup {
+    fn new() -> Self {
+        let env = Env::default();
+        env.mock_all_auths();
+        env.ledger().set_timestamp(NOW);
+        let asset = env.register_stellar_asset_contract_v2(Address::generate(&env));
+        let limits = TokenLimits {
+            min_stake: 10,
+            max_stake: 5 * STAKE,
+            max_manual_stake: STAKE,
+        };
+        let id = env.register(
+            StakeHabit,
+            (
+                Address::generate(&env),
+                Address::generate(&env),
+                Timing {
+                    day_seconds: DAY,
+                    invite_seconds: INVITE,
+                    grace_seconds: GRACE,
+                },
+                vec![
+                    &env,
+                    TokenEntry {
+                        token: asset.address(),
+                        limits,
+                    },
+                ],
+            ),
+        );
+        let creator = Address::generate(&env);
+        let opponent = Address::generate(&env);
+        let minter = StellarAssetClient::new(&env, &asset.address());
+        minter.mint(&creator, &FUNDS);
+        minter.mint(&opponent, &FUNDS);
+        Setup {
+            client: StakeHabitClient::new(&env, &id),
+            token: TokenClient::new(&env, &asset.address()),
+            secret: BytesN::from_array(&env, &[7; 32]),
+            asset,
+            creator,
+            opponent,
+            env,
+        }
+    }
+
+    fn params(&self, days: u32) -> ChallengeParams {
+        ChallengeParams {
+            token: self.asset.address(),
+            stake_amount: STAKE,
+            daily_target: 10_000,
+            duration_days: days,
+            verification: Verification::Manual,
+            utc_offset_seconds: 3 * 3600,
+            terms_hash: BytesN::from_array(&self.env, &[1; 32]),
+            invite_hash: self
+                .env
+                .crypto()
+                .sha256(&self.secret.clone().into())
+                .to_bytes(),
+        }
+    }
+
+    fn open(&self, days: u32) -> u64 {
+        self.client
+            .create_challenge(&self.creator, &self.params(days))
+    }
+
+    fn active(&self, days: u32) -> u64 {
+        let id = self.open(days);
+        self.client
+            .join_challenge(&id, &self.opponent, &self.secret);
+        id
+    }
+
+    fn at(&self, timestamp: u64) {
+        self.env.ledger().set_timestamp(timestamp);
+    }
+
+    fn end(&self, id: u64) -> u64 {
+        self.client.get_challenge(&id).end_timestamp
+    }
+
+    fn proof(&self) -> BytesN<32> {
+        BytesN::from_array(&self.env, &[9; 32])
+    }
+
+    fn balances(&self) -> (i128, i128, i128) {
+        (
+            self.token.balance(&self.creator),
+            self.token.balance(&self.opponent),
+            self.token.balance(&self.client.address),
+        )
+    }
+
+    fn block(&self, who: &Address) {
+        self.asset.issuer().set_flag(IssuerFlags::RevocableFlag);
+        StellarAssetClient::new(&self.env, &self.asset.address()).set_authorized(who, &false);
+    }
+}
+
+#[test]
+fn create_and_join_escrow_both_stakes() {
+    let s = Setup::new();
+    let id = s.open(10);
+    assert_eq!(s.balances(), (FUNDS - STAKE, FUNDS, STAKE));
+    assert_eq!(s.client.get_challenge(&id).status, Status::Open);
+
+    s.client.join_challenge(&id, &s.opponent, &s.secret);
+    assert_eq!(s.balances(), (FUNDS - STAKE, FUNDS - STAKE, 2 * STAKE));
+    let challenge = s.client.get_challenge(&id);
+    assert_eq!(challenge.status, Status::Active);
+    // 10:00 UTC is 13:00 at UTC+3, so the next local midnight is 11 hours away.
+    assert_eq!(challenge.start_timestamp, NOW + 11 * 3600);
+    assert_eq!(challenge.end_timestamp, NOW + 11 * 3600 + 10 * DAY);
+}
+
+#[test]
+fn start_is_next_midnight_for_negative_offset_and_exact_midnight() {
+    assert_eq!(
+        crate::next_day_start(NOW, DAY, -5 * 3600),
+        Ok(NOW + 19 * 3600)
+    );
+    let midnight = NOW - 10 * 3600;
+    assert_eq!(crate::next_day_start(midnight, DAY, 0), Ok(midnight + DAY));
+}
+
+#[test]
+fn create_rejects_invalid_params() {
+    let s = Setup::new();
+    let check = |change: fn(&mut ChallengeParams), error: Error| {
+        let mut params = s.params(10);
+        change(&mut params);
+        assert_eq!(
+            s.client.try_create_challenge(&s.creator, &params),
+            Err(Ok(error))
+        );
+    };
+    check(|p| p.duration_days = 0, Error::InvalidDuration);
+    check(|p| p.duration_days = 31, Error::InvalidDuration);
+    check(|p| p.daily_target = 0, Error::InvalidTarget);
+    check(|p| p.stake_amount = 9, Error::InvalidStake);
+    check(|p| p.stake_amount = -1, Error::InvalidStake);
+    check(|p| p.stake_amount = STAKE + 1, Error::InvalidStake);
+    check(|p| p.utc_offset_seconds = 50_401, Error::InvalidUtcOffset);
+    check(|p| p.utc_offset_seconds = i32::MIN, Error::InvalidUtcOffset);
+
+    let mut params = s.params(10);
+    params.token = Address::generate(&s.env);
+    assert_eq!(
+        s.client.try_create_challenge(&s.creator, &params),
+        Err(Ok(Error::TokenNotAllowed))
+    );
+    // Automatic challenges use the higher limit.
+    let mut params = s.params(10);
+    params.verification = Verification::Automatic;
+    params.stake_amount = 5 * STAKE;
+    s.client.create_challenge(&s.creator, &params);
+}
+
+#[test]
+fn join_rejects_invalid_attempts() {
+    let s = Setup::new();
+    let id = s.open(1);
+    let wrong = BytesN::from_array(&s.env, &[8; 32]);
+    assert_eq!(
+        s.client.try_join_challenge(&id, &s.opponent, &wrong),
+        Err(Ok(Error::InvalidInvite))
+    );
+    assert_eq!(
+        s.client.try_join_challenge(&id, &s.creator, &s.secret),
+        Err(Ok(Error::SameParticipant))
+    );
+    assert_eq!(
+        s.client.try_join_challenge(&99, &s.opponent, &s.secret),
+        Err(Ok(Error::ChallengeNotFound))
+    );
+    s.client.join_challenge(&id, &s.opponent, &s.secret);
+    let third = Address::generate(&s.env);
+    assert_eq!(
+        s.client.try_join_challenge(&id, &third, &s.secret),
+        Err(Ok(Error::InvalidStatus))
+    );
+}
+
+#[test]
+fn creator_cancels_open_challenge() {
+    let s = Setup::new();
+    let id = s.open(1);
+    s.client.cancel_challenge(&id);
+    assert_eq!(s.env.auths()[0].0, s.creator);
+    assert_eq!(s.balances(), (FUNDS, FUNDS, 0));
+    assert_eq!(
+        s.client.try_cancel_challenge(&id),
+        Err(Ok(Error::InvalidStatus))
+    );
+}
+
+#[test]
+fn only_creator_cancels_before_expiry_and_anyone_after() {
+    let s = Setup::new();
+    let id = s.open(1);
+    s.env.set_auths(&[]);
+    assert!(s.client.try_cancel_challenge(&id).is_err());
+    s.at(NOW + INVITE);
+    s.client.cancel_challenge(&id);
+    assert_eq!(s.balances(), (FUNDS, FUNDS, 0));
+}
+
+#[test]
+fn expired_invitation_cannot_be_joined() {
+    let s = Setup::new();
+    let id = s.open(1);
+    s.at(NOW + INVITE);
+    assert_eq!(
+        s.client.try_join_challenge(&id, &s.opponent, &s.secret),
+        Err(Ok(Error::InviteExpired))
+    );
+}
+
+#[test]
+fn active_challenge_cannot_be_cancelled() {
+    let s = Setup::new();
+    let id = s.active(1);
+    s.at(NOW + INVITE);
+    assert_eq!(
+        s.client.try_cancel_challenge(&id),
+        Err(Ok(Error::InvalidStatus))
+    );
+}
