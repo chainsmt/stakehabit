@@ -1,1 +1,5 @@
 .env
+CLAUDE.md
+.DS_Store
+target/
+test_snapshots/
