@@ -1,5 +1,13 @@
 .env
+.env*.local
 CLAUDE.md
 .DS_Store
 target/
 test_snapshots/
+node_modules/
+dist/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
