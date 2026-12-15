@@ -112,6 +112,11 @@ impl Setup {
         self.client.get_challenge(&id).end_timestamp
     }
 
+    fn submit(&self, id: u64, who: &Address, day: u32, success: bool) {
+        self.client
+            .submit_daily_result(&id, who, &day, &success, &self.proof());
+    }
+
     fn proof(&self) -> BytesN<32> {
         BytesN::from_array(&self.env, &[9; 32])
     }
@@ -258,4 +263,80 @@ fn active_challenge_cannot_be_cancelled() {
         s.client.try_cancel_challenge(&id),
         Err(Ok(Error::InvalidStatus))
     );
+}
+
+#[test]
+fn results_follow_day_windows_and_are_final() {
+    let s = Setup::new();
+    let id = s.active(2);
+    let start = s.client.get_challenge(&id).start_timestamp;
+    let try_submit = |who: &Address, day: u32| {
+        s.client
+            .try_submit_daily_result(&id, who, &day, &true, &s.proof())
+    };
+
+    s.at(start + DAY - 1);
+    assert_eq!(try_submit(&s.creator, 0), Err(Ok(Error::DayNotClosed)));
+    s.at(start + DAY);
+    assert_eq!(try_submit(&s.creator, 0), Ok(Ok(())));
+    assert_eq!(try_submit(&s.creator, 0), Err(Ok(Error::ResultExists)));
+    assert_eq!(try_submit(&s.creator, 1), Err(Ok(Error::DayNotClosed)));
+    assert_eq!(try_submit(&s.creator, 2), Err(Ok(Error::InvalidDay)));
+    let stranger = Address::generate(&s.env);
+    assert_eq!(try_submit(&stranger, 0), Err(Ok(Error::NotParticipant)));
+    s.at(s.end(id) + GRACE);
+    assert_eq!(try_submit(&s.creator, 1), Err(Ok(Error::SubmissionClosed)));
+
+    let challenge = s.client.get_challenge(&id);
+    assert_eq!((challenge.creator_score, challenge.opponent_score), (1, 0));
+    assert!(s.client.get_result(&id, &s.creator, &0).unwrap().success);
+}
+
+#[test]
+fn winner_takes_the_pool() {
+    let s = Setup::new();
+    let id = s.active(2);
+    s.at(s.end(id));
+    s.submit(id, &s.creator, 0, true);
+    s.submit(id, &s.creator, 1, false);
+    s.submit(id, &s.opponent, 0, true);
+    assert_eq!(
+        s.client.try_finalize_challenge(&id),
+        Err(Ok(Error::NotFinalizable))
+    );
+    s.submit(id, &s.opponent, 1, true);
+
+    s.env.set_auths(&[]);
+    s.client.finalize_challenge(&id);
+    assert_eq!(s.balances(), (FUNDS - STAKE, FUNDS + STAKE, 0));
+    assert_eq!(s.client.get_challenge(&id).status, Status::Settled);
+    assert_eq!(
+        s.client.try_finalize_challenge(&id),
+        Err(Ok(Error::InvalidStatus))
+    );
+}
+
+#[test]
+fn tie_refunds_both() {
+    let s = Setup::new();
+    let id = s.active(1);
+    s.at(s.end(id));
+    s.submit(id, &s.creator, 0, true);
+    s.submit(id, &s.opponent, 0, true);
+    s.client.finalize_challenge(&id);
+    assert_eq!(s.balances(), (FUNDS, FUNDS, 0));
+}
+
+#[test]
+fn missing_results_settle_after_grace() {
+    let s = Setup::new();
+    let id = s.active(3);
+    s.at(s.end(id) + GRACE - 1);
+    assert_eq!(
+        s.client.try_finalize_challenge(&id),
+        Err(Ok(Error::NotFinalizable))
+    );
+    s.at(s.end(id) + GRACE);
+    s.client.finalize_challenge(&id);
+    assert_eq!(s.balances(), (FUNDS, FUNDS, 0));
 }

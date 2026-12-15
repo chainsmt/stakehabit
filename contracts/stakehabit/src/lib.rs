@@ -161,8 +161,117 @@ impl StakeHabit {
         Ok(())
     }
 
+    /// Records one participant's result for one closed day (zero-based).
+    pub fn submit_daily_result(
+        env: Env,
+        id: u64,
+        participant: Address,
+        day: u32,
+        success: bool,
+        proof_hash: BytesN<32>,
+    ) -> Result<(), Error> {
+        storage::verifier(&env).require_auth();
+        storage::extend_instance(&env);
+
+        let mut challenge = storage::challenge(&env, id)?;
+        require_status(&challenge, Status::Active)?;
+        let is_creator = participant == challenge.creator;
+        if !is_creator && Some(participant.clone()) != challenge.opponent {
+            return Err(Error::NotParticipant);
+        }
+        if day >= challenge.params.duration_days {
+            return Err(Error::InvalidDay);
+        }
+        let timing = storage::timing(&env);
+        let now = env.ledger().timestamp();
+        if now < day_end(challenge.start_timestamp, timing.day_seconds, day)? {
+            return Err(Error::DayNotClosed);
+        }
+        if now >= grace_end(&challenge, &timing)? {
+            return Err(Error::SubmissionClosed);
+        }
+        if storage::result(&env, id, &participant, day).is_some() {
+            return Err(Error::ResultExists);
+        }
+
+        let result = DailyResult {
+            success,
+            proof_hash: proof_hash.clone(),
+        };
+        storage::set_result(&env, id, &participant, day, &result);
+        challenge.results_submitted += 1;
+        if success {
+            if is_creator {
+                challenge.creator_score += 1;
+            } else {
+                challenge.opponent_score += 1;
+            }
+        }
+        storage::set_challenge(&env, &challenge);
+
+        events::ResultSubmitted {
+            id,
+            participant,
+            day,
+            success,
+            proof_hash,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    /// Settles a completed challenge. Anyone can call it.
+    pub fn finalize_challenge(env: Env, id: u64) -> Result<(), Error> {
+        let mut challenge = storage::challenge(&env, id)?;
+        require_status(&challenge, Status::Active)?;
+        let now = env.ledger().timestamp();
+        let all_submitted = challenge.results_submitted == 2 * challenge.params.duration_days;
+        let ended = now >= challenge.end_timestamp;
+        let grace_over = now >= grace_end(&challenge, &storage::timing(&env))?;
+        if !(ended && all_submitted || grace_over) {
+            return Err(Error::NotFinalizable);
+        }
+        storage::extend_instance(&env);
+
+        challenge.status = Status::Settled;
+        storage::set_challenge(&env, &challenge);
+
+        let creator = challenge.creator;
+        // An active challenge always has an opponent.
+        let opponent = challenge.opponent.ok_or(Error::InvalidStatus)?;
+        let token = challenge.params.token;
+        let stake = challenge.params.stake_amount;
+        let total_pool = stake.checked_mul(2).ok_or(Error::Overflow)?;
+        let winner = match challenge.creator_score.cmp(&challenge.opponent_score) {
+            core::cmp::Ordering::Greater => Some(creator.clone()),
+            core::cmp::Ordering::Less => Some(opponent.clone()),
+            core::cmp::Ordering::Equal => None,
+        };
+        match &winner {
+            Some(winner) => pay(&env, &token, winner, total_pool)?,
+            None => {
+                pay(&env, &token, &creator, stake)?;
+                pay(&env, &token, &opponent, stake)?;
+            }
+        }
+
+        events::ChallengeSettled {
+            id,
+            winner,
+            creator_score: challenge.creator_score,
+            opponent_score: challenge.opponent_score,
+            total_pool,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
     pub fn get_challenge(env: Env, id: u64) -> Result<Challenge, Error> {
         storage::challenge(&env, id)
+    }
+
+    pub fn get_result(env: Env, id: u64, participant: Address, day: u32) -> Option<DailyResult> {
+        storage::result(&env, id, &participant, day)
     }
 }
 
@@ -229,6 +338,13 @@ fn day_end(start: u64, day_seconds: u64, day: u32) -> Result<u64, Error> {
     (u64::from(day) + 1)
         .checked_mul(day_seconds)
         .and_then(|elapsed| start.checked_add(elapsed))
+        .ok_or(Error::Overflow)
+}
+
+fn grace_end(challenge: &Challenge, timing: &Timing) -> Result<u64, Error> {
+    challenge
+        .end_timestamp
+        .checked_add(timing.grace_seconds)
         .ok_or(Error::Overflow)
 }
 
