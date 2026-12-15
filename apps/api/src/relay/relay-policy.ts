@@ -1,4 +1,4 @@
-import { xdr } from '@stellar/stellar-sdk';
+import { Address, xdr } from '@stellar/stellar-sdk';
 import { ACCOUNT_WASM_HASH, TESTNET_TOKENS } from '../config.js';
 
 const USER_FUNCTIONS = new Set([
@@ -53,7 +53,9 @@ export function checkRelayRequest(
 
 function isAllowed(host: xdr.HostFunction, stakehabitContractId: string) {
   if (host.type === 'hostFunctionTypeInvokeContract') {
-    const contract = host.invokeContract.contractAddress.toString();
+    const contract = Address.fromScAddress(
+      host.invokeContract.contractAddress,
+    ).toString();
     const name = host.invokeContract.functionName.toString();
     if (contract === stakehabitContractId) return USER_FUNCTIONS.has(name);
     return TOKENS.has(contract) && name === 'transfer';
