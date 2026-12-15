@@ -1,13 +1,13 @@
 # StakeHabit — Product Requirements Document (PRD)
 
 **Product:** StakeHabit  
-**Version:** 1.0  
+**Version:** 1.1  
 **Document Status:** MVP Scope  
-**Platform:** iOS, Android (Mobile-First)  
+**Platform:** Mobile-first web app (PWA) for the MVP; native iOS and Android in Phase 2  
 **Blockchain:** Stellar  
 **Smart Contract Platform:** Soroban  
 **Supported Assets:** XLM and USDC  
-**Wallet Infrastructure:** Stellar Passkey Smart Wallet  
+**Wallet Infrastructure:** Passkey smart account (Smart Account Kit, OpenZeppelin contracts)  
 **Target Audience:** Web3 users, fitness enthusiasts, and habit-building communities
 
 ---
@@ -66,7 +66,7 @@ Build a global Web3 habit-building platform where people do not simply set goals
 
 # 3. MVP Scope
 
-The primary objective of the MVP is to enable two users to create challenges, deposit stakes, submit daily progress, and receive rewards automatically based on their performance.
+The primary objective of the MVP is to enable two users to create challenges, deposit stakes, submit daily progress, and receive rewards automatically based on their performance. The MVP runs on Stellar Testnet only.
 
 ## 3.1. MVP Features
 
@@ -80,19 +80,22 @@ The primary objective of the MVP is to enable two users to create challenges, de
 | Friend invitations | P0 | MVP |
 | Challenge participation | P0 | MVP |
 | Daily check-ins | P0 | MVP |
-| Automatic data verification | P0 | MVP |
-| Manual check-ins | P0 | MVP |
+| Manual check-ins (trust-based challenges) | P0 | MVP |
+| Verification service and on-chain result submission | P0 | MVP |
+| Automatic health data verification | P0 | Phase 2 (requires native apps) |
 | Daily progress tracking | P0 | MVP |
 | Automatic reward distribution | P0 | MVP |
 | Refunds in case of a tie | P0 | MVP |
 | Transaction history | P1 | MVP |
-| Notifications | P1 | MVP |
+| Notifications | P1 | Phase 2 |
 | User profiles and statistics | P1 | MVP |
 
 ## 3.2. Out of Scope for MVP
 
 The following features will not be included in the initial release:
 
+- Native iOS and Android apps, and the Apple Health and Health Connect integrations that depend on them.
+- Mainnet deployment.
 - Challenges involving three or more participants.
 - Public challenge marketplace.
 - Tournament and league systems.
@@ -117,18 +120,18 @@ The user flow:
 
 1. The user creates a Passkey.
 2. The device performs biometric or PIN-based verification.
-3. A Stellar smart wallet is created.
-4. The wallet address is linked to the user's application profile.
+3. A smart account contract is deployed on Stellar, with network fees sponsored by the relayer.
+4. The backend verifies a Passkey assertion over a server-issued nonce, links the wallet address to the user's profile, and opens a session.
 5. The user is redirected to the dashboard.
 
 Technical requirements:
 
-- Use Stellar Passkey Kit.
-- Use a Soroban-based smart wallet.
+- Use Smart Account Kit (`smart-account-kit`) with the OpenZeppelin smart account contracts. Its predecessor, `passkey-kit`, is a legacy option and must not be used for new wallets.
 - Never transmit Passkey private key material to the backend.
-- Keep relayer API credentials exclusively on the server.
+- Route fee-sponsored transactions through a server-side relayer proxy. Relayer API credentials stay on the server, and the proxy only relays allowlisted contracts and functions, with per-user rate limits.
 - Do not mark wallet creation as complete until the blockchain transaction is confirmed.
-- Design a secure account recovery and device migration process.
+- Passkeys are bound to a domain (the WebAuthn relying party ID). Fix the production domain before onboarding pilot users, because changing it makes existing Passkeys unusable.
+- Synced Passkeys (iCloud Keychain, Google Password Manager) cover device migration in the MVP. Adding a second signer as a recovery key is required before Mainnet. Until then, users must be told that losing the Passkey means losing access to the wallet.
 
 ## 4.2. Challenge Creation
 
@@ -154,26 +157,36 @@ Example:
 - Duration: 10 days.
 - Stake: 10 XLM.
 - Participants: 2.
-- Verification: Automatic.
+- Verification: Manual (automatic in Phase 2).
 - Winner: Participant with the highest number of successful days.
 
-Once created, the challenge status becomes `Open`.
+The creator's stake is deposited in the same transaction that creates the challenge. The challenge status then becomes `Open`.
 
-The second participant accepts the invitation and deposits the required stake.
+The creator shares an invitation link containing a random secret. Only the hash of the secret is stored on-chain, so the opponent does not need a wallet address in advance.
 
-The challenge becomes `Active` only after both participants' deposits are confirmed.
+The second participant opens the link, reviews the terms, and joins. Joining deposits the matching stake and activates the challenge in a single transaction, so there is no state in which only part of the flow has happened.
+
+Invitation rules:
+
+- An invitation expires 48 hours after the challenge is created.
+- The creator can cancel an `Open` challenge at any time and receives the full stake back.
+- After expiry, nobody can join, and anyone can trigger the refund to the creator.
+
+Day 1 begins at the first midnight, in the challenge's fixed UTC offset, after the opponent joins. Both participants therefore always get full days.
 
 ## 4.3. Challenge Statuses
 
-| Status | Description |
-|---|---|
-| Open | Challenge created; waiting for the second participant. |
-| Active | Both participants have deposited their stakes. |
-| Completed | Challenge duration has ended. |
-| Settled | Reward distribution or refunds have been completed. |
-| Cancelled | Challenge has been validly cancelled. |
+| Status | Stored on-chain | Description |
+|---|---|---|
+| Open | Yes | Creator has deposited; waiting for the second participant. |
+| Active | Yes | Both participants have deposited their stakes. |
+| Completed | No (derived) | The end time has passed, but settlement has not run yet. |
+| Settled | Yes | The outcome is final and the pool has been paid out or credited for claiming. |
+| Cancelled | Yes | The challenge was cancelled or expired before activation, and the creator was refunded. |
 
-All status transitions must be validated by the smart contract.
+Allowed transitions: `Open` to `Active`, `Open` to `Cancelled`, and `Active` to `Settled`. All of them are enforced by the smart contract.
+
+A smart contract cannot run on a schedule. `Completed` is therefore computed from the ledger time, and a transaction is always needed to reach `Settled` (see 4.5).
 
 ## 4.4. Daily Check-ins
 
@@ -196,33 +209,39 @@ A successful day is recorded when the participant meets or exceeds the daily tar
 **Critical rules:**
 
 - Each participant can have only one final result per challenge day.
-- Users cannot create new manual check-ins for previous days.
+- Users cannot create or change manual check-ins for previous days.
 - Users cannot submit check-ins for future days.
-- Daily time windows must follow the timezone defined when the challenge is created.
-- Once a daily record is finalized, the user cannot submit another record for the same day.
-- Automatic data synchronization may update a result while the relevant day is still open, but finalized results cannot be changed after the day closes.
+- Day windows are fixed 24-hour periods based on the UTC offset stored when the challenge is created. Daylight saving changes during a challenge do not move the windows. The timezone name is kept off-chain for display only.
+- A check-in may be updated off-chain while its day is still open. It becomes final when the day closes.
+- After the day closes, the verifier submits one result per participant to the contract. On-chain results can never be changed.
+- A day without a check-in counts as unsuccessful.
 - Repeated submissions must be handled idempotently.
 
 ## 4.5. Challenge Finalization
 
-When the challenge ends, the system calculates each participant's total number of successful days.
+The contract increases a participant's score each time a successful day is recorded. When the challenge ends, finalization compares the two scores.
+
+- Finalization is possible after the end time once every daily result has been submitted, or after a 24-hour grace period, whichever comes first. Results that are still missing after the grace period count as unsuccessful.
+- Anyone can call finalization, because the outcome depends only on contract state. The backend runs a scheduled job that calls it, and either participant can call it if the backend is unavailable.
+- An active challenge cannot be cancelled. A participant who stops checking in keeps losing days and has no early exit.
+- A 0–0 score is a tie, so both stakes are refunded. This also protects users if the verifier is down for the whole challenge.
 
 Example:
 
 - User A: 8 successful days.
 - User B: 6 successful days.
-- Total stake: 20 XLM.
+- Total pool: 20 XLM.
 
 Result:
 
-- User A receives 20 XLM.
-- User B receives no reward.
+- User A receives 20 XLM (their own 10 XLM stake plus 10 XLM from User B).
+- User B receives nothing.
 
 Tie example:
 
 - User A: 8 successful days.
 - User B: 8 successful days.
-- Total stake: 20 XLM.
+- Total pool: 20 XLM.
 
 Result:
 
@@ -244,15 +263,24 @@ The MVP supports two assets:
 
 Token contract addresses must be validated against an allowlist.
 
-Mainnet and Testnet token configurations must be maintained separately.
+Mainnet and Testnet token configurations must be maintained separately. Both assets are used through their Stellar Asset Contracts (SAC).
+
+| Asset | Testnet contract | Notes |
+|---|---|---|
+| XLM | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | Native asset |
+| USDC | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` | Issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` |
+
+- Both assets use 7 decimals. Amounts are handled as integers (`i128` on-chain, strings in the API), never as floating-point numbers.
+- Smart accounts are contract addresses, so they hold USDC without a trustline.
+- The USDC issuer can freeze balances. The payout design in 9.3 accounts for a recipient that cannot receive a transfer.
 
 ## 5.2. Staking Rules
 
 - Both participants must deposit equal stake amounts.
-- The stake amount is defined when the challenge is created.
-- Deposited assets remain locked in escrow until the challenge is completed.
+- The stake amount is defined when the challenge is created and must be within the per-token minimum and maximum enforced by the contract.
+- Deposited assets remain locked in escrow until the challenge is settled or cancelled.
 - A challenge cannot become active until both participants have deposited their stakes.
-- Stake amounts cannot be changed after the challenge starts.
+- Stake amounts cannot be changed after the challenge is created.
 - The reward pool consists of both participants' stakes.
 - In case of a tie, each participant receives their original stake back.
 
@@ -275,56 +303,49 @@ Reliable daily progress verification is one of the most critical components of S
 
 A blockchain cannot independently determine whether a user actually walked, exercised, or read a book. Therefore, the application requires an external data source for verification.
 
-## 6.1. Automatic Verification
+## 6.1. Automatic Verification (Phase 2)
 
-For fitness-related challenges, the application will evaluate integrations with:
+For fitness-related challenges, the native applications will integrate with:
 
 - Apple Health.
 - Android Health Connect.
 
-Example:
+Both are on-device data stores that a backend or a web page cannot query. The native app must read the data with the user's permission and send the daily total to the backend. This is why automatic verification depends on native apps and is not part of the web MVP.
 
-A user creates a challenge with a daily target of 10,000 steps.
+Requirements:
 
-The application retrieves the relevant day's step data from the connected health platform.
+- Read only the data type and day the challenge needs.
+- Exclude samples that the user entered manually in the health app, where the platform exposes that information.
+- Use App Attest (iOS) and Play Integrity (Android) to check that requests come from a genuine app. This reduces spoofing but does not eliminate it.
+- Never store raw health data on-chain.
 
-The backend validates the data and generates a verification result.
-
-An authorized verifier signs and submits the result to the Soroban smart contract.
-
-Raw health data must never be stored on-chain.
+The MVP verification service must expose a source interface (`manual`, later `apple_health` and `health_connect`), so new sources do not require contract changes.
 
 ## 6.2. Manual Verification
 
-Users may also submit manual check-ins.
+Manual check-ins are self-reported and cannot be proven. They must not be presented as equally trustworthy as automatically verified data, and every record must be labeled with its source.
 
-However, manually submitted records must not be treated as equally trustworthy as automatically verified data.
+MVP policy:
 
-Manual records must be explicitly labeled by their verification source.
-
-MVP verification policy:
-
-- Automatic verification should be preferred for challenges involving real assets.
-- Manual verification may be supported for trust-based challenges.
-- The verification method must be clearly defined when the challenge is created.
-- The verification method cannot be changed after the challenge starts.
+- Manual verification is only for trust-based challenges between people who know each other.
+- Both participants see and accept this before depositing: the creator when creating, the opponent when joining.
+- The opponent can see every check-in, with an optional note, but cannot approve or reject it. An approval step would let a participant win the pool by rejecting honest check-ins.
+- Trust-based challenges have a low maximum stake.
+- The verification method is fixed when the challenge is created.
 
 ## 6.3. Verification Service
 
-The backend will operate as the verification service.
+The backend operates as the verification service. Its responsibilities are:
 
-Its responsibilities include:
+1. Receiving check-ins from the client and validating the challenge, participant, and day.
+2. Closing each day at its deadline and calculating whether the daily target was achieved.
+3. Preventing duplicate records.
+4. Generating a proof hash with a random salt. Without a salt, small values such as step counts could be recovered from the hash by brute force.
+5. Submitting the result for both participants to the contract, with retries.
 
-1. Retrieving data from connected health platforms.
-2. Validating the relevant challenge and day.
-3. Calculating whether the daily target has been achieved.
-4. Preventing duplicate records.
-5. Generating the verification result and required proof hash.
-6. Signing and submitting the result to the blockchain.
+The contract stores one authorized verifier address and calls `require_auth()` on it. Soroban authorization already binds each signature to the contract, function, arguments, and a single-use nonce. No custom signature scheme is needed. In addition, the contract rejects a second result for the same challenge, participant, and day.
 
-The Soroban contract must only accept results submitted by authorized verifiers.
-
-Verifier signatures must be bound to the challenge ID, user address, day index, and result to prevent replay attacks.
+The verifier key is stored only on the server, separate from the relayer and admin keys.
 
 ---
 
@@ -333,8 +354,8 @@ Verifier signatures must be bound to the challenge ID, user address, day index, 
 ## 7.1. Onboarding
 
 - Logo and short product description.
-- Continue with Passkey.
-- Create a new wallet.
+- Create a new wallet with a Passkey.
+- Sign in with an existing Passkey.
 - Links to Terms of Service and Privacy Policy.
 
 ## 7.2. Dashboard
@@ -403,25 +424,27 @@ The screen must display:
 
 | Layer | Technology |
 |---|---|
-| Mobile | React Native + Expo |
-| Web | Next.js |
+| Web (MVP) | Next.js, mobile-first PWA |
+| Mobile (Phase 2) | React Native + Expo |
 | Backend | NestJS |
 | Language | TypeScript |
 | Database | PostgreSQL |
 | ORM | Prisma |
 | Blockchain | Stellar |
 | Smart Contracts | Rust + Soroban SDK |
-| Wallet | Stellar Passkey Kit |
-| Health Integrations | Apple Health / Health Connect |
+| Wallet | Smart Account Kit + OpenZeppelin smart account contracts |
+| Fee sponsorship | OpenZeppelin Relayer (Channels) behind a server-side proxy |
+| Chain access | Stellar RPC |
+| Health Integrations (Phase 2) | Apple Health / Health Connect |
 | Hosting | Cloud infrastructure |
-| Notifications | Push notification service |
+| Notifications (Phase 2) | Push notification service |
 
 ## 8.2. Monorepo Structure
 
 ```text
 stakehabit/
 ├── apps/
-│   ├── mobile/
+│   ├── mobile/          # Phase 2
 │   ├── web/
 │   └── api/
 ├── contracts/
@@ -443,56 +466,52 @@ stakehabit/
 - Challenge Module
 - Participant Module
 - Check-in Module
-- Health Integration Module
+- Health Integration Module (Phase 2)
 - Verification Module
 - Settlement Module
-- Notification Module
+- Notification Module (Phase 2)
 - Blockchain Module
 
 ## 8.4. API Requirements
 
+Users sign every action that moves their funds, in the client. The backend never deposits, joins, or creates a challenge on a user's behalf. The client builds and signs the contract call, sends it through the relay endpoint, and the backend updates its records from the confirmed on-chain result.
+
 ### Authentication
 
-- POST /auth/session
+- POST /auth/challenge (issue a single-use nonce)
+- POST /auth/verify (verify the Passkey assertion and open a session)
 - POST /auth/logout
 - GET /auth/me
 
 ### Wallet
 
-- POST /wallet/create
-- POST /wallet/deploy
-- GET /wallet/:userId
-- GET /wallet/:userId/balance
-- GET /wallet/:userId/transactions
+- POST /relay (submit a signed, allowlisted transaction with sponsored fees)
+- GET /wallet/me
+- GET /wallet/me/balances
+- GET /wallet/me/transactions
 
 ### Challenge
 
-- POST /challenges
+- POST /challenges (save off-chain details as a draft and return the terms hash)
+- POST /challenges/:id/confirm (link the confirmed creation or join transaction, after checking it on-chain)
 - GET /challenges
 - GET /challenges/:id
-- POST /challenges/:id/invite
-- POST /challenges/:id/join
-- POST /challenges/:id/deposit
+- GET /invites/:code (preview the terms before joining)
 - GET /challenges/:id/progress
+- GET /challenges/:id/settlement
 
 ### Check-ins
 
-- POST /checkins/manual
-- POST /checkins/sync
-- GET /checkins/:challengeId
-- GET /checkins/:challengeId/:day
+- PUT /challenges/:id/checkins/today (create or update today's check-in; idempotent)
+- GET /challenges/:id/checkins
 
-### Verification
+### Internal jobs (not exposed over HTTP)
 
-- POST /verification/submit
-- GET /verification/:challengeId/:userId
+- Close finished days and submit results.
+- Finalize completed challenges and refund expired invitations.
+- Index contract events into the database. Stellar RPC keeps events only for a limited time, so the database is the source for transaction history.
 
-### Settlement
-
-- POST /challenges/:id/finalize
-- GET /challenges/:id/settlement
-
-These endpoints represent the logical API design. Authentication, authorization, and idempotency requirements must be enforced wherever applicable.
+All endpoints except authentication and the invitation preview require a session. Users can only read challenges they participate in.
 
 ---
 
@@ -502,17 +521,19 @@ The smart contract is responsible for securely managing stakes and distributing 
 
 ## 9.1. Core Functions
 
-- initialize()
-- create_challenge()
-- join_challenge()
-- deposit_stake()
-- submit_daily_result()
-- finalize_challenge()
-- claim_reward()
-- refund_stake()
-- set_verifier()
-- pause()
-- unpause()
+| Function | Caller | Purpose |
+|---|---|---|
+| `__constructor` | Deployer | Set admin, verifier, tokens with stake limits, and timing settings atomically at deployment |
+| `create_challenge` | Creator | Create the challenge and deposit the creator's stake |
+| `join_challenge` | Opponent | Check the invitation secret, deposit the matching stake, activate |
+| `cancel_challenge` | Creator; anyone after expiry | Refund the creator while the challenge is `Open` |
+| `submit_daily_result` | Verifier | Record one participant's result for one closed day |
+| `finalize_challenge` | Anyone | Determine the outcome and pay out |
+| `claim` | Anyone, paid only to the credited address | Retry a payout whose transfer failed |
+| `set_verifier`, `set_token`, `pause`, `unpause` | Admin | Administration |
+| `get_challenge`, `get_result`, `get_claimable` | Anyone | Read-only access |
+
+A constructor is used instead of a separate `initialize()` call, which could be front-run. The contract has no upgrade function in the MVP, and no admin function can move escrowed funds.
 
 ## 9.2. Challenge Data Model
 
@@ -520,56 +541,63 @@ Challenge:
 
 - id
 - creator
-- opponent
-- token_address
+- opponent (empty until joined)
+- token
 - stake_amount
 - daily_target
 - duration_days
-- start_timestamp
-- end_timestamp
+- verification_method
+- utc_offset_seconds
+- terms_hash (hash of the off-chain title, description, and category)
+- invite_hash
+- join_deadline
+- start_timestamp (set on join)
+- end_timestamp (set on join)
 - creator_score
 - opponent_score
+- results_submitted
 - status
-- verification_method
-- timezone_identifier
+
+Daily results are stored under `(challenge_id, participant, day_index)`. Failed payouts are stored under `(recipient, token)`.
+
+Timing settings (day length, invitation period, and grace period) are constructor parameters. Production values are 24 hours, 48 hours, and 24 hours. A separate Testnet demo deployment uses day lengths of a few minutes, so that a full challenge can be tested end to end in one session. They cannot be changed after deployment.
 
 ## 9.3. Business Rules
 
-- Only allowlisted tokens are accepted.
-- Each challenge is limited to two participants.
+- Only allowlisted tokens are accepted, and only within their stake limits. Removing a token blocks new challenges but does not affect existing ones.
+- Each challenge is limited to two different participants.
 - Both participants must deposit equal amounts.
 - A challenge starts only after both stakes are deposited.
-- Only one result per participant per day is accepted.
-- Daily results can only be submitted by an authorized verifier.
-- Invalid or repeated signatures must be rejected.
-- Settlement cannot occur before the challenge is completed.
-- The winner receives the entire reward pool.
-- In case of a tie, both participants receive their original stakes back.
-- If a transfer fails, the settlement must not be marked as completed.
-- Administrative permissions must be restricted.
+- Only one result per participant per day is accepted, only after that day closes, and only until the grace period ends.
+- Daily results can only be submitted by the authorized verifier.
+- Settlement cannot occur before the conditions in 4.5 are met, and can occur only once.
+- The winner receives the entire reward pool. In case of a tie, both participants receive their original stakes back.
+- If a payout transfer fails, for example because the issuer froze the recipient, the amount is credited to that recipient and can be claimed later. One blocked recipient must not prevent the other from being paid.
+- Pausing blocks only new challenges and joins. Results, settlement, cancellation, and claims must keep working, so a pause can never lock user funds.
+- Every state change emits an event.
 
 ## 9.4. Security Requirements
 
-- Reentrancy and unauthorized-call protections.
-- Replay protection.
-- Verifier authorization.
-- Token allowlist.
-- Escrow accounting.
-- Pause mechanism.
-- Settlement and refund validation.
-- Restricted administrative functions.
-- Smart contract security audit.
+- `require_auth()` on every privileged or fund-moving action.
+- State is updated before external token calls.
+- Checked arithmetic and input validation on all public functions.
+- Token allowlist and stake limits.
+- Escrow invariant: for each token, the contract balance is never lower than all unsettled stakes plus all claimable amounts. This must be covered by tests.
+- Storage lifetime: challenge data uses persistent storage with its TTL extended beyond the end of the challenge and grace period. The global configuration is extended on use.
+- Separate admin and verifier keys. Before Mainnet, the admin must be a multisig account, and verifier changes must be subject to a timelock.
+- An independent security audit is required before Mainnet. It is not required for the Testnet MVP.
 
 ---
 
 # 10. Database Schema
 
+The contract is the source of truth for stakes, scores, and settlement. The database stores off-chain details and an indexed copy of on-chain state. Token amounts are stored as `NUMERIC(39,0)` in the smallest unit.
+
 ## users
 
 - id
-- username
-- email
-- wallet_address
+- username (unique)
+- email (optional)
 - created_at
 - updated_at
 
@@ -577,7 +605,9 @@ Challenge:
 
 - id
 - user_id
-- contract_address
+- contract_address (unique)
+- credential_id (unique)
+- public_key
 - network
 - deployment_tx_hash
 - created_at
@@ -585,31 +615,41 @@ Challenge:
 ## challenges
 
 - id
+- contract_challenge_id (empty while a draft, unique with contract address)
+- contract_address
 - title
 - description
+- category
 - creator_id
-- opponent_id
 - daily_target
+- target_unit
 - duration_days
 - stake_amount
 - token_address
 - verification_method
 - timezone
+- utc_offset_seconds
+- terms_hash
+- invite_hash
+- join_deadline
 - start_at
 - end_at
 - status
-- contract_challenge_id
 - created_at
+
+The invitation secret itself is never stored on the backend. It stays in the link, after the `#` character.
 
 ## challenge_participants
 
 - id
 - challenge_id
 - user_id
-- stake_amount
+- role (creator or opponent)
 - deposit_tx_hash
 - successful_days
 - joined_at
+
+Unique constraints: `(challenge_id, user_id)` and `(challenge_id, role)`
 
 ## daily_checkins
 
@@ -618,28 +658,39 @@ Challenge:
 - user_id
 - day_index
 - measured_value
-- target_value
+- note
 - source
-- verification_status
+- status (open, final, submitted)
+- success
+- proof_salt
 - proof_hash
-- submitted_at
+- result_tx_hash
+- updated_at
 
-Unique constraint:
+Unique constraint: `(challenge_id, user_id, day_index)`
 
-`(challenge_id, user_id, day_index)`
-
-This constraint prevents a participant from creating multiple check-ins for the same challenge day.
+This constraint prevents a participant from having multiple check-ins for the same challenge day. Updates during an open day change the existing row.
 
 ## settlements
 
 - id
-- challenge_id
-- winner_id
+- challenge_id (unique)
+- outcome (creator_won, opponent_won, tie)
+- winner_id (empty for a tie)
 - total_pool
-- token_address
 - transaction_hash
-- settlement_status
 - settled_at
+
+## chain_events
+
+- id
+- contract_address
+- event_id (unique)
+- ledger
+- tx_hash
+- type
+- payload
+- created_at
 
 ---
 
@@ -652,13 +703,14 @@ Since StakeHabit manages real digital assets, security is a fundamental product 
 - Use Passkey-based smart wallets.
 - Never store private key material on the backend.
 - Keep relayer secrets exclusively on the server.
-- Design secure wallet recovery and Passkey loss scenarios.
+- Require a recovery signer before Mainnet (see 4.1).
+- Smart Account Kit has not been independently audited. This is acceptable on Testnet and must be reassessed before Mainnet.
 
 ## Blockchain Security
 
 - Stakes must be protected through escrow.
 - Only allowlisted tokens can be accepted.
-- Reward distribution must be atomic.
+- Settlement must be atomic: the outcome and every payout or claimable credit are recorded in one transaction.
 - Unauthorized settlement must be prevented.
 - The smart contract must undergo an independent security audit before Mainnet deployment.
 
@@ -674,9 +726,13 @@ Since StakeHabit manages real digital assets, security is a fundamental product 
 
 In the MVP, the backend verifier will have authorization to submit results.
 
-Therefore, health data verification will not be fully decentralized.
+Therefore, verification is not decentralized. A compromised verifier could decide who wins a challenge, but it could not send funds to anyone other than the two participants.
 
 This trust assumption must be clearly communicated to users and documented.
+
+## Legal and Store Compliance
+
+Staking money on the outcome of a competition may be regulated as gambling or a prize contest, depending on the country, and app stores apply their own rules to such apps. Before Mainnet or any store release, the product needs a legal review covering permitted countries, age limits, and identity checks. The Testnet MVP uses only assets without monetary value.
 
 ---
 
@@ -714,13 +770,16 @@ These are initial targets to validate during the pilot, not claims about existin
 
 | Risk | Mitigation |
 |---|---|
-| Fake manual check-ins | Prioritize automatic verification and distinguish record sources |
+| Fake manual check-ins | Trust-based challenges only, explicit consent, low stake limit, source labels; automatic verification in Phase 2 |
+| Spoofed health data | Exclude manual samples, app attestation |
+| Gambling or prize contest regulation | Testnet only until legal review is complete |
+| Testnet reset deletes contracts and wallets | Scripted redeployment and per-deployment configuration |
 | Health data synchronization failures | Retry mechanisms and error handling |
-| Lost Passkeys | Secure account recovery process |
-| Verifier downtime | Retry mechanisms and operational monitoring |
+| Lost Passkeys | Synced Passkeys in the MVP, recovery signer before Mainnet |
+| Verifier downtime | Retries, monitoring, 24-hour grace period, refund on a 0–0 tie |
 | Failed blockchain transactions | Transaction confirmation and idempotent operations |
 | Incorrect token addresses | Token allowlist and network-specific configuration |
-| Timezone inconsistencies | Fixed challenge-specific timezone |
+| Timezone inconsistencies | Fixed challenge-specific UTC offset |
 | Smart contract vulnerabilities | Independent audit and Testnet testing |
 | User disputes | Transparent verification rules and support procedures |
 
@@ -728,64 +787,36 @@ These are initial targets to validate during the pilot, not claims about existin
 
 # 14. Development Roadmap
 
-## Phase 1 — Wallet & Authentication
+## Phase 1 — Testnet MVP
 
-- Passkey integration.
-- Stellar smart wallet creation.
-- Testnet connection.
-- Wallet address and user profile management.
-- Transaction signing.
+Build in this order, because each step depends on the previous one:
 
-## Phase 2 — Smart Contract
+1. **Smart contract:** all functions in 9.1, with unit tests, then deployment to Testnet in production and demo timing.
+2. **Wallet:** Passkey wallet creation, sign-in, balances, and the relayer proxy.
+3. **Core flow in the web app:** create, invite, join, and challenge details.
+4. **Backend:** authentication, challenges, check-ins, verifier job, settlement job, and event indexing.
+5. **Remaining screens:** dashboard, check-in, wallet, transaction history, and statistics.
+6. **End-to-end test:** two users complete a full challenge on the demo deployment, covering a win, a tie, and an expired invitation.
 
-- Challenge creation.
-- Participant joining.
-- XLM and USDC escrow.
-- Daily result submission.
-- Winner determination.
-- Reward distribution and refunds.
+## Phase 2 — Native Apps and Automatic Verification
 
-## Phase 3 — Backend
+- React Native + Expo applications.
+- Apple Health and Android Health Connect integrations.
+- App attestation.
+- Push notifications.
 
-- User management.
-- Challenge API.
-- Check-in API.
-- Verification service.
-- Settlement service.
-- Database implementation.
+## Phase 3 — Mainnet Readiness
 
-## Phase 4 — Health Integration
-
-- Apple Health integration.
-- Android Health Connect integration.
-- Daily data synchronization.
-- Data verification.
-- Signed result submission.
-
-## Phase 5 — Frontend
-
-- Onboarding.
-- Dashboard.
-- Challenge creation.
-- Challenge details.
-- Daily check-ins.
-- Wallet screen.
-- Notifications.
-
-## Phase 6 — Testing & Deployment
-
-- Unit tests.
-- Integration tests.
-- Smart contract tests.
-- End-to-end Testnet testing.
-- Security audit.
-- Mainnet readiness.
+- Independent security audit.
+- Legal review.
+- Recovery signer, multisig admin, and verifier timelock.
+- Mainnet deployment.
 
 ---
 
 # 15. MVP Acceptance Criteria
 
-The MVP will not be considered complete until the following requirements are satisfied.
+The Testnet MVP will not be considered complete until the following requirements are satisfied.
 
 ### User & Wallet
 
@@ -801,6 +832,8 @@ The MVP will not be considered complete until the following requirements are sat
 - [ ] Invited users can join challenges.
 - [ ] Challenges cannot start until both participants deposit their stakes.
 - [ ] Each challenge is limited to two participants.
+- [ ] The creator can cancel an open challenge and is refunded in full.
+- [ ] Expired invitations cannot be joined and can be refunded.
 
 ### Check-ins
 
@@ -808,7 +841,8 @@ The MVP will not be considered complete until the following requirements are sat
 - [ ] Users can submit check-ins only for valid challenge days.
 - [ ] Duplicate daily submissions are prevented.
 - [ ] Manual backdated submissions are prohibited.
-- [ ] Automatic verification results are securely recorded.
+- [ ] Results are recorded on-chain only after the day closes, and cannot be changed.
+- [ ] Manual records are labeled as self-reported.
 
 ### Settlement
 
@@ -816,6 +850,8 @@ The MVP will not be considered complete until the following requirements are sat
 - [ ] Both participants receive their original stakes in case of a tie.
 - [ ] Reward transactions are confirmed on the blockchain.
 - [ ] Failed transactions cannot result in an incorrect settlement state.
+- [ ] A participant can finalize a completed challenge without the backend.
+- [ ] A blocked recipient does not prevent the other participant from being paid.
 
 ### Security
 
@@ -823,7 +859,14 @@ The MVP will not be considered complete until the following requirements are sat
 - [ ] Unauthorized verifiers cannot submit results.
 - [ ] Replay attacks are prevented.
 - [ ] Token allowlisting is implemented.
-- [ ] Security auditing is completed before Mainnet deployment.
+- [ ] Pausing the contract does not lock existing stakes.
+- [ ] The escrow invariant in 9.4 is covered by tests.
+
+### Mainnet Gate (not part of the MVP)
+
+- [ ] Independent security audit completed.
+- [ ] Legal review completed.
+- [ ] Recovery signer, multisig admin, and verifier timelock in place.
 
 ---
 
@@ -836,25 +879,27 @@ The following decisions define the current MVP scope:
 | Participants | 2 users |
 | Challenge duration | 1–30 days |
 | Stake assets | XLM + USDC |
-| Data verification | Automatic + manual |
+| MVP platform | Mobile-first web app |
+| Data verification | Manual (trust-based) in the MVP; automatic in Phase 2 |
 | Winner determination | Number of successful days |
 | Tie handling | Refund original stakes |
-| Challenge activation | After both deposits |
+| Challenge activation | After both deposits; day 1 starts at the next midnight |
+| Invitation expiry | 48 hours, then refundable |
+| Leaving an active challenge | Not possible; missed days count as unsuccessful |
+| Verifier downtime | 24-hour grace period, then missing results count as unsuccessful |
+| Manual check-in approval | None; the opponent can view but not veto |
 | Daily records | One final record per user per day |
 | Backdated records | Prohibited |
-| Wallet | Stellar Passkey Smart Wallet |
-| Blockchain | Soroban |
+| Wallet | Passkey smart account (Smart Account Kit) |
+| Blockchain | Stellar (Soroban) |
 | Initial network | Stellar Testnet |
 | Platform commission | None in MVP |
 
 ### Open Product Questions
 
-1. How long should the challenge creator wait for the invited participant to accept?
-2. Should a challenge automatically expire if the invitation is not accepted?
-3. Should users receive additional time if the automatic verification service experiences downtime?
-4. Should manual check-ins require approval from both participants, or should they only be available for trust-based challenges?
-5. What cancellation and refund rules should apply if a participant wants to leave after a challenge starts?
-6. Will the platform introduce a commission on reward pools in future versions?
+1. What are the minimum and maximum stakes per asset, especially for trust-based challenges?
+2. Which production domain will the Passkeys be bound to?
+3. Will the platform introduce a commission on reward pools in future versions?
 
 ---
 
