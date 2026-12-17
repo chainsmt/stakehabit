@@ -1,0 +1,107 @@
+import type { TokenCode } from './config';
+
+export interface User {
+  id: string;
+  name: string;
+  address: string;
+}
+
+export interface Side {
+  name: string;
+  successfulDays: number;
+  isYou: boolean;
+}
+
+export interface Terms {
+  id: string;
+  contractAddress: string;
+  contractChallengeId: string | null;
+  title: string;
+  description: string;
+  category: string;
+  dailyTarget: number;
+  targetUnit: string;
+  durationDays: number;
+  /** In the smallest unit. */
+  stakeAmount: string;
+  token: TokenCode;
+  status: 'draft' | 'open' | 'active' | 'settled' | 'cancelled';
+  joinDeadline: string | null;
+  startAt: string | null;
+  endAt: string | null;
+}
+
+export interface Challenge extends Terms {
+  creator: Side;
+  opponent: Side | null;
+}
+
+export interface Invite extends Terms {
+  creator: { name: string };
+}
+
+export interface NewChallenge {
+  title: string;
+  description: string;
+  category: string;
+  dailyTarget: number;
+  targetUnit: string;
+  durationDays: number;
+  token: TokenCode;
+  stakeAmount: string;
+  timezone: string;
+  utcOffsetSeconds: number;
+  inviteHash: string;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    ...(body !== undefined && {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  });
+  const text = await response.text();
+  if (!response.ok) {
+    let message = 'The server could not complete the request. Try again.';
+    try {
+      message = (JSON.parse(text) as { message?: string }).message ?? message;
+    } catch {
+      // Not a JSON error, keep the general message.
+    }
+    throw new ApiError(response.status, message);
+  }
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+export const api = {
+  me: () => request<User>('/auth/me'),
+  nonce: () => request<{ nonce: string }>('/auth/challenge', {}),
+  verify: (body: {
+    address: string;
+    nonce: string;
+    name?: string;
+    response: unknown;
+  }) => request<User>('/auth/verify', body),
+  signOut: () => request<void>('/auth/logout', {}),
+  challenges: () => request<Challenge[]>('/challenges'),
+  challenge: (id: string) => request<Challenge>(`/challenges/${id}`),
+  invite: (id: string) => request<Invite>(`/invites/${id}`),
+  createDraft: (body: NewChallenge) =>
+    request<{ id: string; termsHash: string; contractAddress: string }>(
+      '/challenges',
+      body,
+    ),
+  confirmCreated: (id: string, txHash: string) =>
+    request<Challenge>(`/challenges/${id}/confirm`, { txHash }),
+};

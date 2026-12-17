@@ -1,5 +1,6 @@
 'use client';
 
+import { startAuthentication } from '@simplewebauthn/browser';
 import {
   createContext,
   useCallback,
@@ -9,28 +10,57 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { api, ApiError, type User } from '@/lib/api';
 import { getKit, requireSuccess } from '@/lib/kit';
 
 interface Wallet {
   /** Undefined while the stored session is being restored. */
-  address: string | null | undefined;
+  user: User | null | undefined;
   create: (name: string) => Promise<void>;
-  signIn: () => Promise<void>;
+  signIn: (name: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
 const WalletContext = createContext<Wallet | null>(null);
 
+/** Restores a session only when the wallet and the server agree on it. */
+async function restore(): Promise<User | null> {
+  const wallet = await getKit().connectWallet();
+  if (!wallet) return null;
+  try {
+    const user = await api.me();
+    return user.address === wallet.contractId ? user : null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
+  }
+}
+
+async function openSession(
+  address: string,
+  credentialId: string,
+  name: string,
+): Promise<User> {
+  const { nonce } = await api.nonce();
+  const response = await startAuthentication({
+    optionsJSON: {
+      challenge: nonce,
+      allowCredentials: [{ id: credentialId, type: 'public-key' }],
+      userVerification: 'required',
+    },
+  });
+  return api.verify({ address, nonce, response, ...(name && { name }) });
+}
+
 export function WalletProvider({ children }: { children: ReactNode }) {
-  const [address, setAddress] = useState<string | null>();
+  const [user, setUser] = useState<User | null>();
 
   useEffect(() => {
-    getKit()
-      .connectWallet()
-      .then((wallet) => setAddress(wallet?.contractId ?? null))
+    restore()
+      .then(setUser)
       .catch((error) => {
-        console.error('Could not restore the wallet session', error);
-        setAddress(null);
+        console.error('Could not restore the session', error);
+        setUser(null);
       });
   }, []);
 
@@ -40,23 +70,24 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       authenticatorSelection: { residentKey: 'required' },
     });
     requireSuccess(wallet.submitResult);
-    setAddress(wallet.contractId);
+    setUser(await openSession(wallet.contractId, wallet.credentialId, name));
   }, []);
 
-  const signIn = useCallback(async () => {
+  const signIn = useCallback(async (name: string) => {
     const wallet = await getKit().connectWallet({ fresh: true });
     if (!wallet) throw new Error('No wallet was found for this Passkey.');
-    setAddress(wallet.contractId);
+    setUser(await openSession(wallet.contractId, wallet.credentialId, name));
   }, []);
 
   const signOut = useCallback(async () => {
+    await api.signOut();
     await getKit().disconnect();
-    setAddress(null);
+    setUser(null);
   }, []);
 
   const value = useMemo(
-    () => ({ address, create, signIn, signOut }),
-    [address, create, signIn, signOut],
+    () => ({ user, create, signIn, signOut }),
+    [user, create, signIn, signOut],
   );
   return <WalletContext value={value}>{children}</WalletContext>;
 }

@@ -1,8 +1,9 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/button';
+import { ErrorMessage } from '@/components/field';
+import { SignedIn } from '@/components/signed-in';
 import { useWallet } from '@/components/wallet-provider';
 import { formatAmount } from '@/lib/amount';
 import { getBalances, type Balances } from '@/lib/balances';
@@ -11,36 +12,24 @@ import { getKit, requireSuccess } from '@/lib/kit';
 import { useAction } from '@/lib/use-action';
 
 export default function WalletPage() {
-  const { address, signOut } = useWallet();
+  return <SignedIn>{(user) => <WalletView address={user.address} />}</SignedIn>;
+}
+
+function WalletView({ address }: { address: string }) {
+  const { signOut } = useWallet();
   const { pending, error, run } = useAction();
   const [balances, setBalances] = useState<Balances>();
   const [copied, setCopied] = useState(false);
-  const router = useRouter();
 
-  const refresh = useCallback(async () => {
-    if (address) setBalances(await getBalances(address));
-  }, [address]);
-
-  useEffect(() => {
-    if (address === null) router.replace('/');
-    else void run('refresh', refresh);
-  }, [address, refresh, router, run]);
-
-  if (!address) return null;
+  const refresh = useCallback(
+    async () => setBalances(await getBalances(address)),
+    [address],
+  );
+  useEffect(() => void run('refresh', refresh), [refresh, run]);
 
   return (
-    <main className="mx-auto max-w-xl px-5 py-8">
-      <header className="flex items-center justify-between">
-        <p className="text-xl font-bold">StakeHabit</p>
-        <button
-          className="min-h-11 px-2 font-semibold underline underline-offset-4"
-          onClick={() => void run('signOut', signOut)}
-        >
-          Sign out
-        </button>
-      </header>
-
-      <h1 className="mt-8 font-score text-6xl font-extrabold">Wallet</h1>
+    <>
+      <h1 className="font-score text-6xl font-extrabold">Wallet</h1>
       <dl className="mt-4 divide-y-2 divide-line border-y-2 border-line">
         {(['XLM', 'USDC'] as const).map((token) => (
           <div key={token} className="flex items-baseline justify-between py-3">
@@ -67,28 +56,28 @@ export default function WalletPage() {
       >
         {pending === 'fund' ? 'Adding test XLM' : 'Add test XLM'}
       </Button>
-      {error && (
-        <p role="alert" className="mt-4 font-semibold text-alert">
-          {error}
-        </p>
-      )}
+      <ErrorMessage>{error}</ErrorMessage>
 
       <h2 className="mt-10 text-xl font-bold">Your address</h2>
       <p data-testid="address" className="mt-1 break-all text-muted">
         {address}
       </p>
-      <Button
-        variant="secondary"
-        className="mt-3"
-        onClick={() =>
-          void run('copy', async () => {
-            await navigator.clipboard.writeText(address);
-            setCopied(true);
-          })
-        }
-      >
-        {copied ? 'Address copied' : 'Copy address'}
-      </Button>
-    </main>
+      <div className="mt-3 flex flex-wrap gap-3">
+        <Button
+          variant="secondary"
+          onClick={() =>
+            void run('copy', async () => {
+              await navigator.clipboard.writeText(address);
+              setCopied(true);
+            })
+          }
+        >
+          {copied ? 'Address copied' : 'Copy address'}
+        </Button>
+        <Button variant="secondary" onClick={() => void run('signOut', signOut)}>
+          Sign out
+        </Button>
+      </div>
+    </>
   );
 }

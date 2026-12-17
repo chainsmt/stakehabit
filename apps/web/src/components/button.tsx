@@ -1,19 +1,22 @@
 import type { ComponentProps } from 'react';
 
-const styles = {
+const variants = {
   primary: 'bg-ink text-white hover:bg-you',
   secondary: 'border-2 border-ink hover:bg-white',
 };
+type Variant = keyof typeof variants;
+
+/** Also used for links that lead to an action. */
+export function buttonClass(variant: Variant = 'primary'): string {
+  return `inline-flex min-h-12 items-center justify-center rounded-full px-6 py-2.5 text-center text-lg font-semibold transition-colors disabled:pointer-events-none disabled:opacity-60 ${variants[variant]}`;
+}
 
 export function Button({
-  variant = 'primary',
+  variant,
   className = '',
   ...props
-}: ComponentProps<'button'> & { variant?: keyof typeof styles }) {
+}: ComponentProps<'button'> & { variant?: Variant }) {
   return (
-    <button
-      className={`min-h-12 rounded-full px-6 py-2.5 text-lg font-semibold transition-colors disabled:pointer-events-none disabled:opacity-60 ${styles[variant]} ${className}`}
-      {...props}
-    />
+    <button className={`${buttonClass(variant)} ${className}`} {...props} />
   );
 }

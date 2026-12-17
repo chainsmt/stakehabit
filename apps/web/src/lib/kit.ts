@@ -33,11 +33,27 @@ export function requireSuccess(result: TransactionResult | undefined): string {
   return result.hash;
 }
 
+/** StakeHabit contract errors a person can run into, by code. */
+const CONTRACT_ERRORS: Record<string, string> = {
+  3: 'New challenges are paused right now. Existing stakes are safe.',
+  11: 'This invitation has expired.',
+  12: 'This invitation link is not valid. Ask your friend for the full link.',
+  13: 'You cannot join your own challenge. Send the link to a friend.',
+  19: 'Daily results are still being recorded. Try again in a few minutes.',
+};
+
 export function describeError(error: unknown): string {
-  const chain: unknown[] = [];
-  for (let e = error; e instanceof Error; e = e.cause) chain.push(e.name);
-  if (chain.includes('NotAllowedError')) {
-    return 'The Passkey request was cancelled or timed out. Try again.';
+  for (let e = error; e instanceof Error; e = e.cause) {
+    if (e.name === 'NotAllowedError') {
+      return 'The Passkey request was cancelled or timed out. Try again.';
+    }
+    const code = /Error\(Contract, #(\d+)\)/.exec(e.message)?.[1];
+    if (code) {
+      return (
+        CONTRACT_ERRORS[code] ??
+        `The contract rejected this action (code ${code}). Reload the page and try again.`
+      );
+    }
   }
   return error instanceof Error
     ? error.message
