@@ -2,9 +2,9 @@
 
 | Deployment | Day length | Invitation | Grace period | Contract |
 |---|---|---|---|---|
-| `production` | 24 hours | 48 hours | 24 hours | `CB2PHT4KWXB7RD4YEXM23NBKURKCE5ANK7MO5CZPXP5EWBAAW6PSKI7B` |
-| `demo` | 3 minutes | 1 hour | 3 minutes | `CAU6ZATRHORSB7DKMM5FJLN3LYWSGR2RAJVRWIPCGNGNHDALCFEKJ2ZF` |
-| `smoke` | 20 seconds | 10 minutes | 20 seconds | `CBM6A7ADFQ6KTW5XPUHHHDFZ3JASFDMN7KXSV6TEHFLV7764ZLTCK3ZG` |
+| `production` | 24 hours | 48 hours | 24 hours | `CAF3LJLV5IUDLTUPNFZEC6IQXBNSZU5NWD52NIVSC5MFSXBF6XLDW7WM` |
+| `demo` | 3 minutes | 1 hour | 3 minutes | `CAXPXMMZJLJN6YUESOGMWZU3C4J3VSTMNFBW4PBXOMMLJL2XF2THAPWV` |
+| `smoke` | 20 seconds | 10 minutes | 20 seconds | `CDICGKWQPYUYDUHRASSEO4MICU6RPOOYQTBCMSPT5HDNTLICRGOIWX3I` |
 
 Stake limits are 1–100 XLM and 1–20 USDC. Testnet resets delete these
 contracts; redeploy and update the table afterwards.

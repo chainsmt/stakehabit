@@ -30,19 +30,24 @@ for key in "$creator" "$opponent"; do
     stellar keys generate "$key" --network testnet --fund >/dev/null 2>&1
 done
 
-secret=$(openssl rand -hex 32)
-hash=$(printf '%s' "$secret" | xxd -r -p | openssl dgst -sha256 -r | cut -d' ' -f1)
-params="{\"token\":\"$xlm\",\"stake_amount\":\"$stake\",\"daily_target\":1,
-  \"duration_days\":1,\"verification\":0,\"utc_offset_seconds\":10800,
-  \"terms_hash\":\"$hash\",\"invite_hash\":\"$hash\"}"
+# Every challenge needs its own secret; its hash identifies the challenge.
+new_params() {
+  secret=$(openssl rand -hex 32)
+  hash=$(printf '%s' "$secret" | xxd -r -p | openssl dgst -sha256 -r | cut -d' ' -f1)
+  params="{\"token\":\"$xlm\",\"stake_amount\":\"$stake\",\"daily_target\":1,
+    \"duration_days\":1,\"verification\":0,\"utc_offset_seconds\":10800,
+    \"terms_hash\":\"$hash\",\"invite_hash\":\"$hash\"}"
+}
 before=$(escrow)
 
-id=$(invoke "$creator" create_challenge --creator "$creator" --params "$params")
+new_params
+id=$(invoke "$creator" create_challenge --creator "$creator" --params "$params" | tr -d '"')
 expect "creator stake is escrowed" "$(escrow)" "$((before + stake))"
 invoke "$creator" cancel_challenge --id "$id" >/dev/null
 expect "cancel refunds the creator" "$(escrow)" "$before"
 
-id=$(invoke "$creator" create_challenge --creator "$creator" --params "$params")
+new_params
+id=$(invoke "$creator" create_challenge --creator "$creator" --params "$params" | tr -d '"')
 invoke "$opponent" join_challenge --id "$id" --opponent "$opponent" \
   --invite_secret "$secret" >/dev/null
 expect "both stakes are escrowed" "$(escrow)" "$((before + 2 * stake))"
