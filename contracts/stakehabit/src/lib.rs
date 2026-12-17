@@ -41,12 +41,13 @@ impl StakeHabit {
         Ok(())
     }
 
-    /// Creates a challenge and deposits the creator's stake.
+    /// Creates a challenge and deposits the creator's stake. Returns the
+    /// invitation hash, which identifies the challenge.
     pub fn create_challenge(
         env: Env,
         creator: Address,
         params: ChallengeParams,
-    ) -> Result<u64, Error> {
+    ) -> Result<BytesN<32>, Error> {
         creator.require_auth();
         require_not_paused(&env)?;
         check_params(&env, &params)?;
@@ -57,13 +58,15 @@ impl StakeHabit {
             .timestamp()
             .checked_add(storage::timing(&env).invite_seconds)
             .ok_or(Error::Overflow)?;
-        let id = storage::next_id(&env)?;
+        let id = params.invite_hash.clone();
+        if storage::has_challenge(&env, &id) {
+            return Err(Error::ChallengeExists);
+        }
         let token = params.token.clone();
         let stake_amount = params.stake_amount;
         storage::set_challenge(
             &env,
             &Challenge {
-                id,
                 creator: creator.clone(),
                 opponent: None,
                 params,
@@ -79,7 +82,7 @@ impl StakeHabit {
         deposit(&env, &token, &creator, stake_amount);
 
         events::ChallengeCreated {
-            id,
+            id: id.clone(),
             creator,
             token,
             stake_amount,
@@ -92,7 +95,7 @@ impl StakeHabit {
     /// Deposits the opponent's stake and activates the challenge.
     pub fn join_challenge(
         env: Env,
-        id: u64,
+        id: BytesN<32>,
         opponent: Address,
         invite_secret: BytesN<32>,
     ) -> Result<(), Error> {
@@ -100,7 +103,7 @@ impl StakeHabit {
         require_not_paused(&env)?;
         storage::extend_instance(&env);
 
-        let mut challenge = storage::challenge(&env, id)?;
+        let mut challenge = storage::challenge(&env, &id)?;
         require_status(&challenge, Status::Open)?;
         let now = env.ledger().timestamp();
         if now >= challenge.join_deadline {
@@ -141,8 +144,8 @@ impl StakeHabit {
 
     /// Refunds an open challenge. Only the creator can cancel before the
     /// invitation expires; anyone can trigger the refund afterwards.
-    pub fn cancel_challenge(env: Env, id: u64) -> Result<(), Error> {
-        let mut challenge = storage::challenge(&env, id)?;
+    pub fn cancel_challenge(env: Env, id: BytesN<32>) -> Result<(), Error> {
+        let mut challenge = storage::challenge(&env, &id)?;
         require_status(&challenge, Status::Open)?;
         if env.ledger().timestamp() < challenge.join_deadline {
             challenge.creator.require_auth();
@@ -164,7 +167,7 @@ impl StakeHabit {
     /// Records one participant's result for one closed day (zero-based).
     pub fn submit_daily_result(
         env: Env,
-        id: u64,
+        id: BytesN<32>,
         participant: Address,
         day: u32,
         success: bool,
@@ -173,7 +176,7 @@ impl StakeHabit {
         storage::verifier(&env).require_auth();
         storage::extend_instance(&env);
 
-        let mut challenge = storage::challenge(&env, id)?;
+        let mut challenge = storage::challenge(&env, &id)?;
         require_status(&challenge, Status::Active)?;
         let is_creator = participant == challenge.creator;
         if !is_creator && Some(participant.clone()) != challenge.opponent {
@@ -190,7 +193,7 @@ impl StakeHabit {
         if now >= grace_end(&challenge, &timing)? {
             return Err(Error::SubmissionClosed);
         }
-        if storage::result(&env, id, &participant, day).is_some() {
+        if storage::result(&env, &id, &participant, day).is_some() {
             return Err(Error::ResultExists);
         }
 
@@ -198,7 +201,7 @@ impl StakeHabit {
             success,
             proof_hash: proof_hash.clone(),
         };
-        storage::set_result(&env, id, &participant, day, &result);
+        storage::set_result(&env, &id, &participant, day, &result);
         challenge.results_submitted += 1;
         if success {
             if is_creator {
@@ -221,8 +224,8 @@ impl StakeHabit {
     }
 
     /// Settles a completed challenge. Anyone can call it.
-    pub fn finalize_challenge(env: Env, id: u64) -> Result<(), Error> {
-        let mut challenge = storage::challenge(&env, id)?;
+    pub fn finalize_challenge(env: Env, id: BytesN<32>) -> Result<(), Error> {
+        let mut challenge = storage::challenge(&env, &id)?;
         require_status(&challenge, Status::Active)?;
         let now = env.ledger().timestamp();
         let all_submitted = challenge.results_submitted == 2 * challenge.params.duration_days;
@@ -319,12 +322,17 @@ impl StakeHabit {
         events::PausedSet { paused: false }.publish(&env);
     }
 
-    pub fn get_challenge(env: Env, id: u64) -> Result<Challenge, Error> {
-        storage::challenge(&env, id)
+    pub fn get_challenge(env: Env, id: BytesN<32>) -> Result<Challenge, Error> {
+        storage::challenge(&env, &id)
     }
 
-    pub fn get_result(env: Env, id: u64, participant: Address, day: u32) -> Option<DailyResult> {
-        storage::result(&env, id, &participant, day)
+    pub fn get_result(
+        env: Env,
+        id: BytesN<32>,
+        participant: Address,
+        day: u32,
+    ) -> Option<DailyResult> {
+        storage::result(&env, &id, &participant, day)
     }
 
     pub fn get_claimable(env: Env, recipient: Address, token: Address) -> i128 {

@@ -75,6 +75,13 @@ impl Setup {
         }
     }
 
+    /// Every challenge needs its own invitation secret.
+    fn renew_secret(&mut self) {
+        let mut bytes = self.secret.to_array();
+        bytes[0] += 1;
+        self.secret = BytesN::from_array(&self.env, &bytes);
+    }
+
     fn params(&self, days: u32) -> ChallengeParams {
         ChallengeParams {
             token: self.asset.address(),
@@ -92,12 +99,12 @@ impl Setup {
         }
     }
 
-    fn open(&self, days: u32) -> u64 {
+    fn open(&self, days: u32) -> BytesN<32> {
         self.client
             .create_challenge(&self.creator, &self.params(days))
     }
 
-    fn active(&self, days: u32) -> u64 {
+    fn active(&self, days: u32) -> BytesN<32> {
         let id = self.open(days);
         self.client
             .join_challenge(&id, &self.opponent, &self.secret);
@@ -108,13 +115,13 @@ impl Setup {
         self.env.ledger().set_timestamp(timestamp);
     }
 
-    fn end(&self, id: u64) -> u64 {
-        self.client.get_challenge(&id).end_timestamp
+    fn end(&self, id: &BytesN<32>) -> u64 {
+        self.client.get_challenge(id).end_timestamp
     }
 
-    fn submit(&self, id: u64, who: &Address, day: u32, success: bool) {
+    fn submit(&self, id: &BytesN<32>, who: &Address, day: u32, success: bool) {
         self.client
-            .submit_daily_result(&id, who, &day, &success, &self.proof());
+            .submit_daily_result(id, who, &day, &success, &self.proof());
     }
 
     fn proof(&self) -> BytesN<32> {
@@ -195,6 +202,23 @@ fn create_rejects_invalid_params() {
 }
 
 #[test]
+fn create_rejects_a_used_invitation() {
+    let s = Setup::new();
+    let id = s.open(1);
+    assert_eq!(id, s.params(1).invite_hash);
+    assert_eq!(
+        s.client.try_create_challenge(&s.opponent, &s.params(1)),
+        Err(Ok(Error::ChallengeExists))
+    );
+    // Also after the first challenge is over.
+    s.client.cancel_challenge(&id);
+    assert_eq!(
+        s.client.try_create_challenge(&s.creator, &s.params(1)),
+        Err(Ok(Error::ChallengeExists))
+    );
+}
+
+#[test]
 fn join_rejects_invalid_attempts() {
     let s = Setup::new();
     let id = s.open(1);
@@ -208,7 +232,8 @@ fn join_rejects_invalid_attempts() {
         Err(Ok(Error::SameParticipant))
     );
     assert_eq!(
-        s.client.try_join_challenge(&99, &s.opponent, &s.secret),
+        s.client
+            .try_join_challenge(&s.proof(), &s.opponent, &s.secret),
         Err(Ok(Error::ChallengeNotFound))
     );
     s.client.join_challenge(&id, &s.opponent, &s.secret);
@@ -284,7 +309,7 @@ fn results_follow_day_windows_and_are_final() {
     assert_eq!(try_submit(&s.creator, 2), Err(Ok(Error::InvalidDay)));
     let stranger = Address::generate(&s.env);
     assert_eq!(try_submit(&stranger, 0), Err(Ok(Error::NotParticipant)));
-    s.at(s.end(id) + GRACE);
+    s.at(s.end(&id) + GRACE);
     assert_eq!(try_submit(&s.creator, 1), Err(Ok(Error::SubmissionClosed)));
 
     let challenge = s.client.get_challenge(&id);
@@ -296,15 +321,15 @@ fn results_follow_day_windows_and_are_final() {
 fn winner_takes_the_pool() {
     let s = Setup::new();
     let id = s.active(2);
-    s.at(s.end(id));
-    s.submit(id, &s.creator, 0, true);
-    s.submit(id, &s.creator, 1, false);
-    s.submit(id, &s.opponent, 0, true);
+    s.at(s.end(&id));
+    s.submit(&id, &s.creator, 0, true);
+    s.submit(&id, &s.creator, 1, false);
+    s.submit(&id, &s.opponent, 0, true);
     assert_eq!(
         s.client.try_finalize_challenge(&id),
         Err(Ok(Error::NotFinalizable))
     );
-    s.submit(id, &s.opponent, 1, true);
+    s.submit(&id, &s.opponent, 1, true);
 
     s.env.set_auths(&[]);
     s.client.finalize_challenge(&id);
@@ -320,9 +345,9 @@ fn winner_takes_the_pool() {
 fn tie_refunds_both() {
     let s = Setup::new();
     let id = s.active(1);
-    s.at(s.end(id));
-    s.submit(id, &s.creator, 0, true);
-    s.submit(id, &s.opponent, 0, true);
+    s.at(s.end(&id));
+    s.submit(&id, &s.creator, 0, true);
+    s.submit(&id, &s.opponent, 0, true);
     s.client.finalize_challenge(&id);
     assert_eq!(s.balances(), (FUNDS, FUNDS, 0));
 }
@@ -331,12 +356,12 @@ fn tie_refunds_both() {
 fn missing_results_settle_after_grace() {
     let s = Setup::new();
     let id = s.active(3);
-    s.at(s.end(id) + GRACE - 1);
+    s.at(s.end(&id) + GRACE - 1);
     assert_eq!(
         s.client.try_finalize_challenge(&id),
         Err(Ok(Error::NotFinalizable))
     );
-    s.at(s.end(id) + GRACE);
+    s.at(s.end(&id) + GRACE);
     s.client.finalize_challenge(&id);
     assert_eq!(s.balances(), (FUNDS, FUNDS, 0));
 }
@@ -346,7 +371,7 @@ fn blocked_recipient_does_not_block_the_other() {
     let s = Setup::new();
     let id = s.active(1);
     s.block(&s.creator);
-    s.at(s.end(id) + GRACE);
+    s.at(s.end(&id) + GRACE);
     s.client.finalize_challenge(&id);
 
     let token = s.asset.address();
@@ -366,16 +391,18 @@ fn blocked_recipient_does_not_block_the_other() {
 
 #[test]
 fn escrow_covers_all_open_obligations() {
-    let s = Setup::new();
+    let mut s = Setup::new();
     let token = s.asset.address();
     let settled = s.active(1);
+    s.renew_secret();
     let running = s.active(30);
+    s.renew_secret();
     let open = s.open(5);
     assert_eq!(s.token.balance(&s.client.address), 5 * STAKE);
 
-    s.at(s.end(settled));
-    s.submit(settled, &s.creator, 0, true);
-    s.submit(settled, &s.opponent, 0, false);
+    s.at(s.end(&settled));
+    s.submit(&settled, &s.creator, 0, true);
+    s.submit(&settled, &s.opponent, 0, false);
     s.block(&s.creator);
     s.client.finalize_challenge(&settled);
     // Pool of `settled` is claimable, `running` holds two stakes, `open` one.
@@ -385,7 +412,7 @@ fn escrow_covers_all_open_obligations() {
     s.at(NOW + INVITE);
     s.client.cancel_challenge(&open);
     assert_eq!(s.client.get_claimable(&s.creator, &token), 3 * STAKE);
-    s.at(s.end(running) + GRACE);
+    s.at(s.end(&running) + GRACE);
     s.client.finalize_challenge(&running);
     assert_eq!(s.client.get_claimable(&s.creator, &token), 4 * STAKE);
     assert_eq!(s.token.balance(&s.client.address), 4 * STAKE);
@@ -393,8 +420,9 @@ fn escrow_covers_all_open_obligations() {
 
 #[test]
 fn pause_blocks_only_new_stakes() {
-    let s = Setup::new();
+    let mut s = Setup::new();
     let active = s.active(1);
+    s.renew_secret();
     let open = s.open(1);
     s.client.pause();
     assert_eq!(
@@ -406,13 +434,14 @@ fn pause_blocks_only_new_stakes() {
         Err(Ok(Error::Paused))
     );
     s.client.cancel_challenge(&open);
-    s.at(s.end(active));
-    s.submit(active, &s.creator, 0, true);
-    s.submit(active, &s.opponent, 0, false);
+    s.at(s.end(&active));
+    s.submit(&active, &s.creator, 0, true);
+    s.submit(&active, &s.opponent, 0, false);
     s.client.finalize_challenge(&active);
     assert_eq!(s.balances(), (FUNDS + STAKE, FUNDS - STAKE, 0));
 
     s.client.unpause();
+    s.renew_secret();
     s.open(1);
 }
 
@@ -426,17 +455,18 @@ fn removed_token_does_not_affect_existing_challenges() {
         Err(Ok(Error::TokenNotAllowed))
     );
     s.client.join_challenge(&id, &s.opponent, &s.secret);
-    s.at(s.end(id) + GRACE);
+    s.at(s.end(&id) + GRACE);
     s.client.finalize_challenge(&id);
     assert_eq!(s.balances(), (FUNDS, FUNDS, 0));
 }
 
 #[test]
 fn privileged_calls_require_auth() {
-    let s = Setup::new();
+    let mut s = Setup::new();
     let open = s.open(1);
+    s.renew_secret();
     let id = s.active(1);
-    s.at(s.end(id));
+    s.at(s.end(&id));
     s.env.set_auths(&[]);
     let c = &s.client;
     assert!(c.try_pause().is_err());
@@ -454,10 +484,10 @@ fn privileged_calls_require_auth() {
 fn results_are_authorized_by_the_current_verifier() {
     let s = Setup::new();
     let id = s.active(1);
-    s.at(s.end(id));
+    s.at(s.end(&id));
     let verifier = Address::generate(&s.env);
     s.client.set_verifier(&verifier);
-    s.submit(id, &s.creator, 0, true);
+    s.submit(&id, &s.creator, 0, true);
     let auths = s.env.auths();
     assert_eq!(auths.len(), 1);
     assert_eq!(auths[0].0, verifier);

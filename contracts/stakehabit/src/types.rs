@@ -55,14 +55,14 @@ pub struct ChallengeParams {
     pub utc_offset_seconds: i32,
     /// Hash of the off-chain title, description, and category.
     pub terms_hash: BytesN<32>,
-    /// SHA-256 of the 32-byte invitation secret.
+    /// SHA-256 of the 32-byte invitation secret. Also identifies the challenge,
+    /// so concurrent creations never compete for the same storage entry.
     pub invite_hash: BytesN<32>,
 }
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Challenge {
-    pub id: u64,
     pub creator: Address,
     pub opponent: Option<Address>,
     pub params: ChallengeParams,

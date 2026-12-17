@@ -25,4 +25,5 @@ pub enum Error {
     NotFinalizable = 19,
     NothingToClaim = 20,
     Overflow = 21,
+    ChallengeExists = 22,
 }

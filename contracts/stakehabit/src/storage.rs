@@ -1,4 +1,4 @@
-use soroban_sdk::{contracttype, Address, Env, IntoVal, TryFromVal, Val};
+use soroban_sdk::{contracttype, Address, BytesN, Env, IntoVal, TryFromVal, Val};
 
 use crate::{
     error::Error,
@@ -17,10 +17,9 @@ pub enum DataKey {
     Verifier,
     Timing,
     Paused,
-    NextId,
     Token(Address),
-    Challenge(u64),
-    Result(u64, Address, u32),
+    Challenge(BytesN<32>),
+    Result(BytesN<32>, Address, u32),
     Claimable(Address, Address),
 }
 
@@ -88,27 +87,40 @@ pub fn set_token_limits(env: &Env, token: &Address, limits: &Option<TokenLimits>
     }
 }
 
-pub fn next_id(env: &Env) -> Result<u64, Error> {
-    let id: u64 = env.storage().instance().get(&DataKey::NextId).unwrap_or(1);
-    let next = id.checked_add(1).ok_or(Error::Overflow)?;
-    env.storage().instance().set(&DataKey::NextId, &next);
-    Ok(id)
+pub fn challenge(env: &Env, id: &BytesN<32>) -> Result<Challenge, Error> {
+    get_persistent(env, &DataKey::Challenge(id.clone())).ok_or(Error::ChallengeNotFound)
 }
 
-pub fn challenge(env: &Env, id: u64) -> Result<Challenge, Error> {
-    get_persistent(env, &DataKey::Challenge(id)).ok_or(Error::ChallengeNotFound)
+pub fn has_challenge(env: &Env, id: &BytesN<32>) -> bool {
+    env.storage()
+        .persistent()
+        .has(&DataKey::Challenge(id.clone()))
 }
 
 pub fn set_challenge(env: &Env, challenge: &Challenge) {
-    set_persistent(env, &DataKey::Challenge(challenge.id), challenge);
+    set_persistent(
+        env,
+        &DataKey::Challenge(challenge.params.invite_hash.clone()),
+        challenge,
+    );
 }
 
-pub fn result(env: &Env, id: u64, participant: &Address, day: u32) -> Option<DailyResult> {
-    get_persistent(env, &DataKey::Result(id, participant.clone(), day))
+pub fn result(env: &Env, id: &BytesN<32>, participant: &Address, day: u32) -> Option<DailyResult> {
+    get_persistent(env, &DataKey::Result(id.clone(), participant.clone(), day))
 }
 
-pub fn set_result(env: &Env, id: u64, participant: &Address, day: u32, result: &DailyResult) {
-    set_persistent(env, &DataKey::Result(id, participant.clone(), day), result);
+pub fn set_result(
+    env: &Env,
+    id: &BytesN<32>,
+    participant: &Address,
+    day: u32,
+    result: &DailyResult,
+) {
+    set_persistent(
+        env,
+        &DataKey::Result(id.clone(), participant.clone(), day),
+        result,
+    );
 }
 
 pub fn claimable(env: &Env, recipient: &Address, token: &Address) -> i128 {

@@ -5,7 +5,7 @@ use crate::types::TokenLimits;
 #[contractevent]
 pub struct ChallengeCreated {
     #[topic]
-    pub id: u64,
+    pub id: BytesN<32>,
     #[topic]
     pub creator: Address,
     pub token: Address,
@@ -16,7 +16,7 @@ pub struct ChallengeCreated {
 #[contractevent]
 pub struct ChallengeJoined {
     #[topic]
-    pub id: u64,
+    pub id: BytesN<32>,
     #[topic]
     pub opponent: Address,
     pub start_timestamp: u64,
@@ -26,13 +26,13 @@ pub struct ChallengeJoined {
 #[contractevent]
 pub struct ChallengeCancelled {
     #[topic]
-    pub id: u64,
+    pub id: BytesN<32>,
 }
 
 #[contractevent]
 pub struct ResultSubmitted {
     #[topic]
-    pub id: u64,
+    pub id: BytesN<32>,
     #[topic]
     pub participant: Address,
     pub day: u32,
@@ -44,7 +44,7 @@ pub struct ResultSubmitted {
 #[contractevent]
 pub struct ChallengeSettled {
     #[topic]
-    pub id: u64,
+    pub id: BytesN<32>,
     pub winner: Option<Address>,
     pub creator_score: u32,
     pub opponent_score: u32,
