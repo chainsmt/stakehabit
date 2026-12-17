@@ -1,0 +1,109 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+  wallet       Wallet?
+  sessions     Session[]
+  participants Participant[]
+
+  @@map("users")
+}
+
+model Wallet {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @unique @map("user_id") @db.Uuid
+  contractAddress String   @unique @map("contract_address")
+  credentialId    String   @unique @map("credential_id")
+  publicKey       Bytes    @map("public_key")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user            User     @relation(fields: [userId], references: [id])
+
+  @@map("wallets")
+}
+
+/// Single-use values that a Passkey signs to open a session.
+model AuthNonce {
+  nonce     String   @id
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+
+  @@map("auth_nonces")
+}
+
+model Session {
+  /// SHA-256 of the cookie value.
+  tokenHash String   @id @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@map("sessions")
+}
+
+enum ChallengeStatus {
+  draft
+  open
+  active
+  settled
+  cancelled
+}
+
+/// Off-chain details plus a copy of the on-chain state.
+model Challenge {
+  id                  String          @id @default(uuid()) @db.Uuid
+  contractAddress     String          @map("contract_address")
+  /// Empty until the creation transaction is confirmed.
+  contractChallengeId BigInt?         @map("contract_challenge_id")
+  title               String
+  description         String
+  category            String
+  dailyTarget         Int             @map("daily_target")
+  targetUnit          String          @map("target_unit")
+  durationDays        Int             @map("duration_days")
+  stakeAmount         Decimal         @map("stake_amount") @db.Decimal(39, 0)
+  tokenAddress        String          @map("token_address")
+  verificationMethod  String          @default("manual") @map("verification_method")
+  timezone            String
+  utcOffsetSeconds    Int             @map("utc_offset_seconds")
+  termsHash           String          @map("terms_hash")
+  inviteHash          String          @unique @map("invite_hash")
+  joinDeadline        DateTime?       @map("join_deadline") @db.Timestamptz
+  startAt             DateTime?       @map("start_at") @db.Timestamptz
+  endAt               DateTime?       @map("end_at") @db.Timestamptz
+  status              ChallengeStatus @default(draft)
+  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  participants        Participant[]
+
+  @@unique([contractAddress, contractChallengeId])
+  @@map("challenges")
+}
+
+enum ParticipantRole {
+  creator
+  opponent
+}
+
+model Participant {
+  id             String          @id @default(uuid()) @db.Uuid
+  challengeId    String          @map("challenge_id") @db.Uuid
+  userId         String          @map("user_id") @db.Uuid
+  role           ParticipantRole
+  successfulDays Int             @default(0) @map("successful_days")
+  joinedAt       DateTime        @default(now()) @map("joined_at") @db.Timestamptz
+  challenge      Challenge       @relation(fields: [challengeId], references: [id])
+  user           User            @relation(fields: [userId], references: [id])
+
+  @@unique([challengeId, userId])
+  @@unique([challengeId, role])
+  @@map("challenge_participants")
+}

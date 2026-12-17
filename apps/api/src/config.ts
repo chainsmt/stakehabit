@@ -1,3 +1,5 @@
+import { Networks } from '@stellar/stellar-sdk';
+
 function required(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Missing environment variable ${name}`);
@@ -7,6 +9,9 @@ function required(name: string): string {
 export function loadConfig() {
   return {
     port: Number(process.env.PORT ?? 4000),
+    databaseUrl: required('DATABASE_URL'),
+    /** Origin of the web app. Passkeys are bound to its host name. */
+    webOrigin: required('WEB_ORIGIN'),
     relayerUrl: required('RELAYER_URL'),
     relayerApiKey: required('RELAYER_API_KEY'),
     stakehabitContractId: required('STAKEHABIT_CONTRACT_ID'),
@@ -16,9 +21,14 @@ export function loadConfig() {
 export type Config = ReturnType<typeof loadConfig>;
 export const CONFIG = Symbol('CONFIG');
 
+export const RPC_URL = 'https://soroban-testnet.stellar.org';
+export const NETWORK_PASSPHRASE = Networks.TESTNET;
+
 /** Smart account code that new wallets may be deployed with. */
 export const ACCOUNT_WASM_HASH =
   'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1';
+export const WEBAUTHN_VERIFIER =
+  'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F';
 
 export const TESTNET_TOKENS = {
   XLM: 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC',
