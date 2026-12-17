@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { contract, rpc, scValToNative } from '@stellar/stellar-sdk';
+import { contract } from '@stellar/stellar-sdk';
 import {
   CONFIG,
   NETWORK_PASSPHRASE,
@@ -9,7 +9,6 @@ import {
 } from '../config.js';
 
 export interface OnChainChallenge {
-  id: bigint;
   creator: string;
   opponent: string | null | undefined;
   params: { terms_hash: Uint8Array; invite_hash: Uint8Array };
@@ -23,7 +22,7 @@ export interface OnChainChallenge {
 
 type Call<A, R> = (args: A) => Promise<contract.AssembledTransaction<R>>;
 interface StakeHabitReads {
-  get_challenge: Call<{ id: bigint }, contract.Result<OnChainChallenge>>;
+  get_challenge: Call<{ id: Uint8Array }, contract.Result<OnChainChallenge>>;
 }
 interface SmartAccountReads {
   get_context_rule: Call<
@@ -34,29 +33,24 @@ interface SmartAccountReads {
 
 @Injectable()
 export class StellarService {
-  private readonly rpc = new rpc.Server(RPC_URL);
   private stakehabit?: Promise<StakeHabitReads>;
 
   constructor(@Inject(CONFIG) private readonly config: Config) {}
 
-  async getChallenge(id: bigint): Promise<OnChainChallenge> {
+  /** Undefined when the contract does not know the challenge. */
+  async getChallenge(
+    inviteHash: string,
+  ): Promise<OnChainChallenge | undefined> {
     this.stakehabit ??= client<StakeHabitReads>(
       this.config.stakehabitContractId,
     ).catch((error) => {
       this.stakehabit = undefined;
       throw error;
     });
-    const { result } = await (await this.stakehabit).get_challenge({ id });
-    return result.unwrap();
-  }
-
-  /** Return value of a confirmed transaction, or undefined. */
-  async getReturnValue(txHash: string): Promise<unknown> {
-    const tx = await this.rpc.pollTransaction(txHash, { attempts: 10 });
-    if (tx.status !== rpc.Api.GetTransactionStatus.SUCCESS || !tx.returnValue) {
-      return undefined;
-    }
-    return scValToNative(tx.returnValue);
+    const { result } = await (
+      await this.stakehabit
+    ).get_challenge({ id: Buffer.from(inviteHash, 'hex') });
+    return result.isOk() ? result.unwrap() : undefined;
   }
 
   /**

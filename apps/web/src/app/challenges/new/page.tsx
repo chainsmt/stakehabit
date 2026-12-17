@@ -44,8 +44,7 @@ function NewChallenge({ address }: { address: string }) {
     const draft = await api.createDraft(input);
     // Saved before the stake moves, so the link survives a closed tab.
     saveInviteSecret(draft.id, invite.secret);
-    const txHash = await createChallenge(address, input, draft);
-    await api.confirmCreated(draft.id, txHash);
+    await createChallenge(address, input, draft);
     router.push(`/challenges/${draft.id}`);
   }
 

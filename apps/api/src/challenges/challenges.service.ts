@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -15,6 +14,7 @@ import {
 } from '../stellar/stellar.service.js';
 import { hashTerms, tokenCode, type CreateInput } from './terms.js';
 
+const DRAFT_CHECK_MS = 60 * 60_000;
 const STATUSES = ['open', 'active', 'settled', 'cancelled'] as const;
 const withParticipants = {
   participants: { include: { user: { include: { wallet: true } } } },
@@ -50,35 +50,8 @@ export class ChallengesService {
     };
   }
 
-  /** Links a confirmed creation transaction to its draft. */
-  async confirmCreated(user: SessionUser, id: string, txHash: string) {
-    const draft = await this.load(id);
-    const isCreator = draft.participants.some(
-      (p) => p.role === 'creator' && p.userId === user.id,
-    );
-    if (!isCreator) throw new ForbiddenException();
-    if (draft.contractChallengeId !== null) return this.get(user, id);
-
-    const contractId = await this.stellar.getReturnValue(txHash);
-    if (typeof contractId !== 'bigint') {
-      throw new BadRequestException('Not a challenge creation transaction');
-    }
-    const chain = await this.stellar.getChallenge(contractId);
-    if (
-      chain.creator !== user.address ||
-      hex(chain.params.invite_hash) !== draft.inviteHash ||
-      hex(chain.params.terms_hash) !== draft.termsHash
-    ) {
-      throw new BadRequestException('The transaction is for another challenge');
-    }
-    await this.db.challenge.update({
-      where: { id },
-      data: { contractChallengeId: contractId, ...chainState(chain) },
-    });
-    return this.get(user, id);
-  }
-
   async list(user: SessionUser) {
+    await this.syncDrafts(user);
     const rows = await this.db.challenge.findMany({
       where: {
         contractAddress: this.config.stakehabitContractId,
@@ -116,15 +89,34 @@ export class ChallengesService {
     return row;
   }
 
+  /** Finds stakes that were made while the browser lost its connection. */
+  private async syncDrafts(user: SessionUser): Promise<void> {
+    const drafts = await this.db.challenge.findMany({
+      where: {
+        contractAddress: this.config.stakehabitContractId,
+        status: 'draft',
+        createdAt: { gt: new Date(Date.now() - DRAFT_CHECK_MS) },
+        participants: { some: { userId: user.id } },
+      },
+      include: withParticipants,
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+    });
+    await Promise.all(drafts.map((draft) => this.sync(draft)));
+  }
+
   private async sync(row: ChallengeRow): Promise<ChallengeRow> {
+    if (row.status === 'settled' || row.status === 'cancelled') return row;
+    const chain = await this.stellar.getChallenge(row.inviteHash);
+    if (!chain) return row;
+    const creator = row.participants.find((p) => p.role === 'creator');
     if (
-      row.contractChallengeId === null ||
-      row.status === 'settled' ||
-      row.status === 'cancelled'
+      chain.creator !== creator?.user.wallet?.contractAddress ||
+      hex(chain.params.terms_hash) !== row.termsHash
     ) {
+      // Someone else used this hash or changed the terms.
       return row;
     }
-    const chain = await this.stellar.getChallenge(row.contractChallengeId);
     const scores = {
       creator: chain.creator_score,
       opponent: chain.opponent_score,
@@ -196,7 +188,7 @@ function toView(row: ChallengeRow, user: SessionUser | null) {
   return {
     id: row.id,
     contractAddress: row.contractAddress,
-    contractChallengeId: row.contractChallengeId?.toString() ?? null,
+    inviteHash: row.inviteHash,
     title: row.title,
     description: row.description,
     category: row.category,

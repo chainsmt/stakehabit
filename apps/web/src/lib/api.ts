@@ -15,7 +15,8 @@ export interface Side {
 export interface Terms {
   id: string;
   contractAddress: string;
-  contractChallengeId: string | null;
+  /** Identifies the challenge in the contract. */
+  inviteHash: string;
   title: string;
   description: string;
   category: string;
@@ -102,6 +103,4 @@ export const api = {
       '/challenges',
       body,
     ),
-  confirmCreated: (id: string, txHash: string) =>
-    request<Challenge>(`/challenges/${id}/confirm`, { txHash }),
 };

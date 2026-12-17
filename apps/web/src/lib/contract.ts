@@ -15,12 +15,12 @@ type Call<A> = (args: A) => Promise<contract.AssembledTransaction<unknown>>;
 interface StakeHabitClient {
   create_challenge: Call<{ creator: string; params: object }>;
   join_challenge: Call<{
-    id: bigint;
+    id: Uint8Array;
     opponent: string;
     invite_secret: Uint8Array;
   }>;
-  cancel_challenge: Call<{ id: bigint }>;
-  finalize_challenge: Call<{ id: bigint }>;
+  cancel_challenge: Call<{ id: Uint8Array }>;
+  finalize_challenge: Call<{ id: Uint8Array }>;
 }
 
 const clients = new Map<string, Promise<StakeHabitClient>>();
@@ -80,13 +80,10 @@ export async function createChallenge(
   );
 }
 
-type OnChain = Pick<Terms, 'contractAddress' | 'contractChallengeId'>;
+type OnChain = Pick<Terms, 'contractAddress' | 'inviteHash'>;
 
-function target({ contractAddress, contractChallengeId }: OnChain) {
-  if (contractChallengeId === null) {
-    throw new Error('This challenge is not confirmed yet.');
-  }
-  return { id: BigInt(contractChallengeId), client: getClient(contractAddress) };
+function target({ contractAddress, inviteHash }: OnChain) {
+  return { id: hexToBytes(inviteHash), client: getClient(contractAddress) };
 }
 
 export async function joinChallenge(

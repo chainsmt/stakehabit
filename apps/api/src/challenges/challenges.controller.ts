@@ -2,21 +2,17 @@ import {
   Body,
   Controller,
   Get,
-  HttpCode,
   Inject,
   Param,
   ParseUUIDPipe,
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { z } from 'zod';
 import type { SessionUser } from '../auth/auth.service.js';
 import { CurrentUser, SessionGuard } from '../auth/session.guard.js';
 import { ZodPipe } from '../zod-pipe.js';
 import { ChallengesService } from './challenges.service.js';
 import { createSchema, type CreateInput } from './terms.js';
-
-const confirmSchema = z.object({ txHash: z.string().regex(/^[0-9a-f]{64}$/) });
 
 @Controller()
 export class ChallengesController {
@@ -31,17 +27,6 @@ export class ChallengesController {
     @Body(new ZodPipe(createSchema)) input: CreateInput,
   ) {
     return this.challenges.createDraft(user, input);
-  }
-
-  @Post('challenges/:id/confirm')
-  @HttpCode(200)
-  @UseGuards(SessionGuard)
-  confirm(
-    @CurrentUser() user: SessionUser,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body(new ZodPipe(confirmSchema)) body: z.output<typeof confirmSchema>,
-  ) {
-    return this.challenges.confirmCreated(user, id, body.txHash);
   }
 
   @Get('challenges')

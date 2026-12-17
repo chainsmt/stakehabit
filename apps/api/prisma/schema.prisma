@@ -62,8 +62,6 @@ enum ChallengeStatus {
 model Challenge {
   id                  String          @id @default(uuid()) @db.Uuid
   contractAddress     String          @map("contract_address")
-  /// Empty until the creation transaction is confirmed.
-  contractChallengeId BigInt?         @map("contract_challenge_id")
   title               String
   description         String
   category            String
@@ -76,6 +74,7 @@ model Challenge {
   timezone            String
   utcOffsetSeconds    Int             @map("utc_offset_seconds")
   termsHash           String          @map("terms_hash")
+  /// Also identifies the challenge in the contract.
   inviteHash          String          @unique @map("invite_hash")
   joinDeadline        DateTime?       @map("join_deadline") @db.Timestamptz
   startAt             DateTime?       @map("start_at") @db.Timestamptz
@@ -84,7 +83,6 @@ model Challenge {
   createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz
   participants        Participant[]
 
-  @@unique([contractAddress, contractChallengeId])
   @@map("challenges")
 }
 
