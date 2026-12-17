@@ -474,7 +474,7 @@ stakehabit/
 
 ## 8.4. API Requirements
 
-Users sign every action that moves their funds, in the client. The backend never deposits, joins, or creates a challenge on a user's behalf. The client builds and signs the contract call, sends it through the relay endpoint, and the backend updates its records from the confirmed on-chain result.
+Users sign every action that moves their funds, in the client. The backend never deposits, joins, or creates a challenge on a user's behalf. The client builds and signs the contract call, sends it through the relay endpoint, and the backend updates its records by reading the challenge from the contract.
 
 ### Authentication
 
@@ -493,7 +493,6 @@ Users sign every action that moves their funds, in the client. The backend never
 ### Challenge
 
 - POST /challenges (save off-chain details as a draft and return the terms hash)
-- POST /challenges/:id/confirm (link the confirmed creation or join transaction, after checking it on-chain)
 - GET /challenges
 - GET /challenges/:id
 - GET /invites/:code (preview the terms before joining)
@@ -539,7 +538,6 @@ A constructor is used instead of a separate `initialize()` call, which could be 
 
 Challenge:
 
-- id
 - creator
 - opponent (empty until joined)
 - token
@@ -549,7 +547,7 @@ Challenge:
 - verification_method
 - utc_offset_seconds
 - terms_hash (hash of the off-chain title, description, and category)
-- invite_hash
+- invite_hash (also identifies the challenge)
 - join_deadline
 - start_timestamp (set on join)
 - end_timestamp (set on join)
@@ -557,6 +555,8 @@ Challenge:
 - opponent_score
 - results_submitted
 - status
+
+The invitation hash is the challenge ID. A shared counter would make concurrent creations compete for the same storage entry and fail.
 
 Daily results are stored under `(challenge_id, participant, day_index)`. Failed payouts are stored under `(recipient, token)`.
 
@@ -596,8 +596,7 @@ The contract is the source of truth for stakes, scores, and settlement. The data
 ## users
 
 - id
-- username (unique)
-- email (optional)
+- name
 - created_at
 - updated_at
 
@@ -615,7 +614,6 @@ The contract is the source of truth for stakes, scores, and settlement. The data
 ## challenges
 
 - id
-- contract_challenge_id (empty while a draft, unique with contract address)
 - contract_address
 - title
 - description
@@ -630,7 +628,7 @@ The contract is the source of truth for stakes, scores, and settlement. The data
 - timezone
 - utc_offset_seconds
 - terms_hash
-- invite_hash
+- invite_hash (unique, identifies the challenge in the contract)
 - join_deadline
 - start_at
 - end_at
