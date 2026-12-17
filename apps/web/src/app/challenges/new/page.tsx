@@ -1,0 +1,96 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { Button } from '@/components/button';
+import { ErrorMessage, Field, SelectField } from '@/components/field';
+import { SignedIn } from '@/components/signed-in';
+import { parseAmount } from '@/lib/amount';
+import { api, type NewChallenge } from '@/lib/api';
+import type { TokenCode } from '@/lib/config';
+import { createChallenge } from '@/lib/contract';
+import { createInviteSecret, saveInviteSecret } from '@/lib/invite';
+import { useAction } from '@/lib/use-action';
+
+const MAX_STAKE: Record<TokenCode, number> = { XLM: 100, USDC: 20 };
+
+export default function NewChallengePage() {
+  return <SignedIn>{(user) => <NewChallenge address={user.address} />}</SignedIn>;
+}
+
+function NewChallenge({ address }: { address: string }) {
+  const router = useRouter();
+  const { pending, error, run } = useAction();
+  const [token, setToken] = useState<TokenCode>('XLM');
+
+  async function create(form: FormData) {
+    const text = (name: string) => String(form.get(name)).trim();
+    const stake = parseAmount(text('stake'));
+    if (stake === null) throw new Error('Enter the stake as a number, like 10.');
+    const invite = await createInviteSecret();
+    const input: NewChallenge = {
+      title: text('title'),
+      description: text('description'),
+      category: text('category'),
+      dailyTarget: Number(text('dailyTarget')),
+      targetUnit: text('targetUnit'),
+      durationDays: Number(text('durationDays')),
+      token,
+      stakeAmount: stake.toString(),
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      utcOffsetSeconds: -new Date().getTimezoneOffset() * 60,
+      inviteHash: invite.hash,
+    };
+    const draft = await api.createDraft(input);
+    // Saved before the stake moves, so the link survives a closed tab.
+    saveInviteSecret(draft.id, invite.secret);
+    const txHash = await createChallenge(address, input, draft);
+    await api.confirmCreated(draft.id, txHash);
+    router.push(`/challenges/${draft.id}`);
+  }
+
+  return (
+    <>
+      <h1 className="font-score text-6xl font-extrabold">Create challenge</h1>
+      <form
+        className="mt-6 space-y-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = new FormData(event.currentTarget);
+          void run('create', () => create(form));
+        }}
+      >
+        <Field label="Name" name="title" required maxLength={80} placeholder="Morning run" />
+        <Field label="Details" name="description" maxLength={500} hint="Optional. Say what counts and what does not." />
+        <SelectField label="Category" name="category">
+          <option value="fitness">Fitness</option>
+          <option value="reading">Reading</option>
+          <option value="study">Study</option>
+          <option value="health">Health</option>
+          <option value="other">Other</option>
+        </SelectField>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Daily target" name="dailyTarget" type="number" required min={1} max={1_000_000} placeholder="20" />
+          <Field label="Unit" name="targetUnit" required maxLength={20} placeholder="pages" />
+        </div>
+        <Field label="Number of days" name="durationDays" type="number" required min={1} max={30} defaultValue={7} />
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Stake each" name="stake" type="number" inputMode="decimal" required min={1} max={MAX_STAKE[token]} step="0.0000001" defaultValue={10} />
+          <SelectField label="Currency" value={token} onChange={(event) => setToken(event.target.value as TokenCode)}>
+            <option>XLM</option>
+            <option>USDC</option>
+          </SelectField>
+        </div>
+        <p className="border-l-4 border-pool pl-4">
+          Check-ins are self-reported and your friend cannot reject them. Only
+          challenge someone you trust. Your stake is locked until the challenge
+          ends, or until you cancel before your friend joins.
+        </p>
+        <Button type="submit" disabled={pending !== null} className="w-full">
+          {pending ? 'Creating and staking' : 'Create and stake'}
+        </Button>
+        <ErrorMessage>{error}</ErrorMessage>
+      </form>
+    </>
+  );
+}

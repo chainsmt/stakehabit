@@ -7,3 +7,11 @@ export function formatAmount(units: bigint): string {
   const fraction = digits.slice(-DECIMALS).replace(/0+$/, '');
   return fraction ? `${whole}.${fraction}` : whole;
 }
+
+/** Parses "10.5" into the smallest unit, or returns null when invalid. */
+export function parseAmount(text: string): bigint | null {
+  const match = /^(\d{1,12})(?:\.(\d{1,7}))?$/.exec(text.trim());
+  if (!match) return null;
+  const [, whole = '', fraction = ''] = match;
+  return BigInt(whole + fraction.padEnd(DECIMALS, '0'));
+}
