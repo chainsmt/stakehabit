@@ -16,10 +16,11 @@ import { hashTerms, tokenCode, type CreateInput } from './terms.js';
 
 const DRAFT_CHECK_MS = 60 * 60_000;
 const STATUSES = ['open', 'active', 'settled', 'cancelled'] as const;
-const withParticipants = {
+export const withParticipants = {
   participants: { include: { user: { include: { wallet: true } } } },
+  checkins: { orderBy: { dayIndex: 'asc' } },
 } satisfies Prisma.ChallengeInclude;
-type ChallengeRow = Prisma.ChallengeGetPayload<{
+export type ChallengeRow = Prisma.ChallengeGetPayload<{
   include: typeof withParticipants;
 }>;
 
@@ -105,7 +106,8 @@ export class ChallengesService {
     await Promise.all(drafts.map((draft) => this.sync(draft)));
   }
 
-  private async sync(row: ChallengeRow): Promise<ChallengeRow> {
+  /** Copies the contract state into the database. */
+  async sync(row: ChallengeRow): Promise<ChallengeRow> {
     if (row.status === 'settled' || row.status === 'cancelled') return row;
     const chain = await this.stellar.getChallenge(row.inviteHash);
     if (!chain) return row;
@@ -183,6 +185,17 @@ function toView(row: ChallengeRow, user: SessionUser | null) {
       name: participant.user.name,
       successfulDays: participant.successfulDays,
       isYou: participant.userId === user?.id,
+      days: Array.from({ length: row.durationDays }, (_, day) => {
+        const checkin = row.checkins.find(
+          (c) => c.userId === participant.userId && c.dayIndex === day,
+        );
+        return {
+          value: checkin?.measuredValue ?? null,
+          note: checkin?.note ?? '',
+          /** Null until the contract has the result. */
+          success: checkin?.submittedAt ? checkin.success : null,
+        };
+      }),
     };
   };
   return {
