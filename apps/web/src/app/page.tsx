@@ -6,14 +6,24 @@ import { DuelBoard } from '@/components/duel-board';
 import { PasskeyForm } from '@/components/passkey-form';
 import { useWallet } from '@/components/wallet-provider';
 
+const finished = (value: number) => ({ value, success: value >= 10_000 });
+const upcoming = { value: null, success: null };
 const example = {
   left: {
     name: 'You',
-    days: [true, true, false, true, true, true, null, null],
+    days: [
+      ...[10_500, 12_000, 9_000, 11_000, 10_200, 13_400].map(finished),
+      upcoming,
+      upcoming,
+    ],
   },
   right: {
     name: 'Deniz',
-    days: [false, true, true, false, true, true, null, null],
+    days: [
+      ...[8_000, 11_000, 10_500, 7_000, 10_000, 12_100].map(finished),
+      upcoming,
+      upcoming,
+    ],
   },
 };
 

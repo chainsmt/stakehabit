@@ -19,6 +19,19 @@ export function formatTime(iso: string): string {
   });
 }
 
+/** Zero-based day that is open for check-ins, with its closing time. */
+export function getOpenDay(
+  { status, startAt, endAt, durationDays }: Terms,
+  now: number,
+): { index: number; closesAt: number } | null {
+  if (status !== 'active' || !startAt || !endAt) return null;
+  const start = Date.parse(startAt);
+  const length = (Date.parse(endAt) - start) / durationDays;
+  const index = Math.floor((now - start) / length);
+  if (index < 0 || index >= durationDays) return null;
+  return { index, closesAt: start + (index + 1) * length };
+}
+
 export function describeStatus(terms: Terms, now: number): string {
   const { status, joinDeadline, startAt, endAt } = terms;
   switch (status) {
@@ -31,7 +44,7 @@ export function describeStatus(terms: Terms, now: number): string {
     case 'active':
       if (now < Date.parse(startAt!)) return `Starts ${formatTime(startAt!)}`;
       if (now < Date.parse(endAt!)) return `Ends ${formatTime(endAt!)}`;
-      return 'Finished, waiting for settlement';
+      return 'Finished. Results are being recorded on Stellar.';
     case 'settled':
       return 'Settled';
     case 'cancelled':

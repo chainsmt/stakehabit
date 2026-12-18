@@ -2,12 +2,18 @@
 
 import { use, useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/button';
-import { DuelBoard, type DayResult } from '@/components/duel-board';
+import { CheckinForm } from '@/components/checkin-form';
+import { DuelBoard, type BoardDay } from '@/components/duel-board';
 import { ErrorMessage } from '@/components/field';
 import { SignedIn } from '@/components/signed-in';
 import { api, type Challenge, type Side } from '@/lib/api';
 import { cancelChallenge, finalizeChallenge } from '@/lib/contract';
-import { describeGoal, describeStatus, formatStake } from '@/lib/describe';
+import {
+  describeGoal,
+  describeStatus,
+  formatStake,
+  getOpenDay,
+} from '@/lib/describe';
 import { getInviteLink } from '@/lib/invite';
 import { useAction } from '@/lib/use-action';
 
@@ -23,16 +29,20 @@ function ChallengeView({ id }: { id: string }) {
   const [now, setNow] = useState(() => Date.now());
   const { pending, error, run } = useAction();
 
-  const refresh = useCallback(async () => {
-    setChallenge(await api.challenge(id));
-    setNow(Date.now());
-  }, [id]);
+  const refresh = useCallback(
+    async () => setChallenge(await api.challenge(id)),
+    [id],
+  );
   useEffect(() => {
     void run('load', refresh);
     const timer = setInterval(() => {
       refresh().catch((cause) => console.error('Refresh failed', cause));
     }, REFRESH_MS);
-    return () => clearInterval(timer);
+    const clock = setInterval(() => setNow(Date.now()), 1_000);
+    return () => {
+      clearInterval(timer);
+      clearInterval(clock);
+    };
   }, [refresh, run]);
 
   if (!challenge) return <ErrorMessage>{error}</ErrorMessage>;
@@ -40,6 +50,7 @@ function ChallengeView({ id }: { id: string }) {
   const { status, creator, opponent, endAt } = challenge;
   const expired = Date.parse(challenge.joinDeadline ?? '') <= now;
   const finished = status === 'active' && Date.parse(endAt ?? '') <= now;
+  const day = getOpenDay(challenge, now);
   const [you, friend] = creator.isYou ? [creator, opponent] : [opponent, creator];
 
   return (
@@ -71,11 +82,21 @@ function ChallengeView({ id }: { id: string }) {
           </Button>
         </section>
       )}
+      {day && (
+        <CheckinForm
+          key={day.index}
+          challenge={challenge}
+          day={day}
+          saved={you?.days[day.index]}
+          onSaved={refresh}
+        />
+      )}
       {status === 'settled' && (
         <p className="mt-6 text-2xl font-bold">{describeOutcome(challenge, you, friend)}</p>
       )}
       {finished && (
         <Button
+          variant="secondary"
           className="mt-6 w-full"
           disabled={pending !== null}
           onClick={() =>
@@ -85,7 +106,7 @@ function ChallengeView({ id }: { id: string }) {
             })
           }
         >
-          {pending === 'settle' ? 'Settling' : 'Settle challenge'}
+          {pending === 'settle' ? 'Settling' : 'Settle it myself'}
         </Button>
       )}
       <ErrorMessage>{error}</ErrorMessage>
@@ -99,13 +120,42 @@ function ChallengeView({ id }: { id: string }) {
           />
         </section>
       )}
+      <Notes sides={[creator, ...(opponent ? [opponent] : [])]} />
     </>
   );
 }
 
-/** Daily results are not available yet, so only future days are drawn. */
-function toDays(_side: Side | null, challenge: Challenge): DayResult[] {
-  return Array<DayResult>(challenge.durationDays).fill(null);
+/** The friend's days are empty until someone joins. */
+function toDays(side: Side | null, challenge: Challenge): BoardDay[] {
+  return (
+    side?.days ??
+    Array<BoardDay>(challenge.durationDays).fill({ value: null, success: null })
+  );
+}
+
+function Notes({ sides }: { sides: Side[] }) {
+  const notes = sides
+    .flatMap((side) =>
+      side.days.map(({ note }, day) => ({ note, day, name: side.isYou ? 'You' : side.name })),
+    )
+    .filter(({ note }) => note)
+    .sort((a, b) => b.day - a.day);
+  if (notes.length === 0) return null;
+  return (
+    <section className="mt-10">
+      <h2 className="text-xl font-bold">Notes</h2>
+      <ul className="mt-2 space-y-2">
+        {notes.map(({ note, day, name }) => (
+          <li key={`${day}-${name}`} className="break-words">
+            <span className="font-semibold">
+              {name}, day {day + 1}:
+            </span>{' '}
+            {note}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 function describeOutcome(challenge: Challenge, you: Side | null, friend: Side | null) {

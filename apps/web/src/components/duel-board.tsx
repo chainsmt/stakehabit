@@ -1,9 +1,13 @@
-/** `null` marks a day that has no final result yet. */
-export type DayResult = boolean | null;
+export interface BoardDay {
+  /** What the participant reported, if anything. */
+  value: number | null;
+  /** `null` marks a day that has no final result yet. */
+  success: boolean | null;
+}
 
 interface Side {
   name: string;
-  days: DayResult[];
+  days: BoardDay[];
 }
 
 /** Two participants' days facing each other, with the pool between them. */
@@ -24,21 +28,22 @@ export function DuelBoard({
       </p>
       <Heading side={right} color="text-rival" align="text-right" />
       <ol className="col-span-3 mt-4 space-y-1.5">
-        {left.days.map((result, day) => (
+        {left.days.map((_, day) => (
           <li
             key={day}
             className="grid grid-cols-[1fr_2.5rem_1fr] items-center gap-2"
           >
-            <Mark result={result} name={left.name} color="bg-you" />
+            <Mark
+              side={left}
+              day={day}
+              metStyle="bg-you text-white"
+              align="text-right"
+            />
             <span className="text-center font-score text-xl font-semibold text-muted tabular-nums">
               <span className="sr-only">Day </span>
               {day + 1}
             </span>
-            <Mark
-              result={right.days[day] ?? null}
-              name={right.name}
-              color="bg-rival"
-            />
+            <Mark side={right} day={day} metStyle="bg-rival" />
           </li>
         ))}
       </ol>
@@ -55,7 +60,7 @@ function Heading({
   color: string;
   align?: string;
 }) {
-  const score = side.days.filter(Boolean).length;
+  const score = side.days.filter((day) => day.success).length;
   return (
     <div className={align}>
       <p className="truncate text-lg font-semibold">{side.name}</p>
@@ -70,27 +75,37 @@ function Heading({
 }
 
 function Mark({
-  result,
-  name,
-  color,
+  side,
+  day,
+  metStyle,
+  align = '',
 }: {
-  result: DayResult;
-  name: string;
-  color: string;
+  side: Side;
+  day: number;
+  metStyle: string;
+  align?: string;
 }) {
+  const { value, success } = side.days[day] ?? { value: null, success: null };
   const label =
-    result === null ? 'not finished' : result ? 'target met' : 'missed';
+    success === null ? 'not finished' : success ? 'target met' : 'missed';
   const style =
-    result === null
+    success === null
       ? 'border-2 border-dashed border-line'
-      : result
-        ? color
+      : success
+        ? metStyle
         : 'bg-line';
   return (
-    <span className={`h-5 rounded-sm ${style}`}>
+    <span
+      className={`flex h-7 items-center rounded-sm px-2 ${align && 'justify-end'} ${style}`}
+    >
       <span className="sr-only">
-        {name}: {label}
+        {side.name}: {label}
       </span>
+      {value !== null && (
+        <span className="truncate font-score text-xl font-semibold tabular-nums">
+          {value.toLocaleString('en-US')}
+        </span>
+      )}
     </span>
   );
 }

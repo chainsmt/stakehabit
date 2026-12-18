@@ -6,10 +6,18 @@ export interface User {
   address: string;
 }
 
+export interface Day {
+  value: number | null;
+  note: string;
+  /** Null until the result is recorded on Stellar. */
+  success: boolean | null;
+}
+
 export interface Side {
   name: string;
   successfulDays: number;
   isYou: boolean;
+  days: Day[];
 }
 
 export interface Terms {
@@ -64,9 +72,13 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, body?: unknown): Promise<T> {
+async function request<T>(
+  path: string,
+  body?: unknown,
+  method = body === undefined ? 'GET' : 'POST',
+): Promise<T> {
   const response = await fetch(`/api${path}`, {
-    method: body === undefined ? 'GET' : 'POST',
+    method,
     ...(body !== undefined && {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -97,6 +109,8 @@ export const api = {
   signOut: () => request<void>('/auth/logout', {}),
   challenges: () => request<Challenge[]>('/challenges'),
   challenge: (id: string) => request<Challenge>(`/challenges/${id}`),
+  checkIn: (id: string, body: { value: number; note: string }) =>
+    request<void>(`/challenges/${id}/checkins/today`, body, 'PUT'),
   invite: (id: string) => request<Invite>(`/invites/${id}`),
   createDraft: (body: NewChallenge) =>
     request<{ id: string; termsHash: string; contractAddress: string }>(
