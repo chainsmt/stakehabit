@@ -10,7 +10,7 @@ set -euo pipefail
 case "${1:-}" in
   production) day=86400 invite=172800 grace=86400 ;;
   demo)       day=180   invite=3600   grace=180 ;;
-  smoke)      day=20    invite=600    grace=20 ;;
+  smoke)      day=45    invite=600    grace=60 ;;
   *) echo "usage: $0 production|demo|smoke" >&2; exit 1 ;;
 esac
 

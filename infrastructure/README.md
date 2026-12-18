@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | `production` | 24 hours | 48 hours | 24 hours | `CAF3LJLV5IUDLTUPNFZEC6IQXBNSZU5NWD52NIVSC5MFSXBF6XLDW7WM` |
 | `demo` | 3 minutes | 1 hour | 3 minutes | `CAXPXMMZJLJN6YUESOGMWZU3C4J3VSTMNFBW4PBXOMMLJL2XF2THAPWV` |
-| `smoke` | 20 seconds | 10 minutes | 20 seconds | `CDICGKWQPYUYDUHRASSEO4MICU6RPOOYQTBCMSPT5HDNTLICRGOIWX3I` |
+| `smoke` | 45 seconds | 10 minutes | 1 minute | `CB7INZXKAPID2H7ODILX2XLUG3GTXHY53IZXV6XFJWHGECB2YFWJOKIH` |
 
 Stake limits are 1–100 XLM and 1–20 USDC. Testnet resets delete these
 contracts; redeploy and update the table afterwards.
