@@ -494,15 +494,12 @@ Users sign every action that moves their funds, in the client. The backend never
 
 - POST /challenges (save off-chain details as a draft and return the terms hash)
 - GET /challenges
-- GET /challenges/:id
+- GET /challenges/:id (includes both participants' check-ins and results)
 - GET /invites/:code (preview the terms before joining)
-- GET /challenges/:id/progress
-- GET /challenges/:id/settlement
 
 ### Check-ins
 
 - PUT /challenges/:id/checkins/today (create or update today's check-in; idempotent)
-- GET /challenges/:id/checkins
 
 ### Internal jobs (not exposed over HTTP)
 
