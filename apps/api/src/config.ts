@@ -15,6 +15,7 @@ export function loadConfig() {
     relayerUrl: required('RELAYER_URL'),
     relayerApiKey: required('RELAYER_API_KEY'),
     stakehabitContractId: required('STAKEHABIT_CONTRACT_ID'),
+    verifierSecret: required('VERIFIER_SECRET'),
   };
 }
 

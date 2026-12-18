@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { contract } from '@stellar/stellar-sdk';
+import { contract, Keypair } from '@stellar/stellar-sdk';
 import {
   CONFIG,
   NETWORK_PASSPHRASE,
@@ -21,9 +21,29 @@ export interface OnChainChallenge {
 }
 
 type Call<A, R> = (args: A) => Promise<contract.AssembledTransaction<R>>;
-interface StakeHabitReads {
-  get_challenge: Call<{ id: Uint8Array }, contract.Result<OnChainChallenge>>;
+type Result<T> = contract.Result<T>;
+interface StakeHabit {
+  get_challenge: Call<{ id: Uint8Array }, Result<OnChainChallenge>>;
+  get_result: Call<
+    { id: Uint8Array; participant: string; day: number },
+    unknown
+  >;
+  submit_daily_result: Call<
+    {
+      id: Uint8Array;
+      participant: string;
+      day: number;
+      success: boolean;
+      proof_hash: Uint8Array;
+    },
+    Result<void>
+  >;
+  finalize_challenge: Call<{ id: Uint8Array }, Result<void>>;
+  cancel_challenge: Call<{ id: Uint8Array }, Result<void>>;
 }
+
+/** The contract refused a call, e.g. because it is too early. */
+export class ContractRejected extends Error {}
 interface SmartAccountReads {
   get_context_rule: Call<
     { context_rule_id: number },
@@ -33,7 +53,7 @@ interface SmartAccountReads {
 
 @Injectable()
 export class StellarService {
-  private stakehabit?: Promise<StakeHabitReads>;
+  private stakehabit?: Promise<StakeHabit>;
 
   constructor(@Inject(CONFIG) private readonly config: Config) {}
 
@@ -41,16 +61,69 @@ export class StellarService {
   async getChallenge(
     inviteHash: string,
   ): Promise<OnChainChallenge | undefined> {
-    this.stakehabit ??= client<StakeHabitReads>(
-      this.config.stakehabitContractId,
-    ).catch((error) => {
+    const { result } = await (
+      await this.connect()
+    ).get_challenge({ id: bytes(inviteHash) });
+    return result.isOk() ? result.unwrap() : undefined;
+  }
+
+  async hasResult(
+    inviteHash: string,
+    participant: string,
+    day: number,
+  ): Promise<boolean> {
+    const stakehabit = await this.connect();
+    const { result } = await stakehabit.get_result({
+      id: bytes(inviteHash),
+      participant,
+      day,
+    });
+    return result !== undefined && result !== null;
+  }
+
+  /** Records a result with the verifier key and returns the transaction. */
+  async submitResult(input: {
+    inviteHash: string;
+    participant: string;
+    day: number;
+    success: boolean;
+    proofHash: string;
+  }): Promise<string> {
+    const { participant, day, success } = input;
+    return send(
+      await (
+        await this.connect()
+      ).submit_daily_result({
+        id: bytes(input.inviteHash),
+        participant,
+        day,
+        success,
+        proof_hash: bytes(input.proofHash),
+      }),
+    );
+  }
+
+  async finalize(inviteHash: string): Promise<string> {
+    const stakehabit = await this.connect();
+    return send(await stakehabit.finalize_challenge({ id: bytes(inviteHash) }));
+  }
+
+  /** Refunds the creator after the invitation has expired. */
+  async refundExpired(inviteHash: string): Promise<string> {
+    const stakehabit = await this.connect();
+    return send(await stakehabit.cancel_challenge({ id: bytes(inviteHash) }));
+  }
+
+  private connect(): Promise<StakeHabit> {
+    const verifier = Keypair.fromSecret(this.config.verifierSecret);
+    this.stakehabit ??= client<StakeHabit>(this.config.stakehabitContractId, {
+      publicKey: verifier.publicKey(),
+      ...contract.basicNodeSigner(verifier, NETWORK_PASSPHRASE),
+    }).catch((error) => {
       this.stakehabit = undefined;
       throw error;
     });
-    const { result } = await (
-      await this.stakehabit
-    ).get_challenge({ id: Buffer.from(inviteHash, 'hex') });
-    return result.isOk() ? result.unwrap() : undefined;
+    return this.stakehabit;
   }
 
   /**
@@ -78,8 +151,29 @@ export class StellarService {
   }
 }
 
-function client<T>(contractId: string): Promise<T> {
+function bytes(hex: string): Uint8Array {
+  return Buffer.from(hex, 'hex');
+}
+
+async function send(
+  transaction: contract.AssembledTransaction<Result<void>>,
+): Promise<string> {
+  if (transaction.result.isErr()) {
+    throw new ContractRejected(transaction.result.unwrapErr().message);
+  }
+  const { getTransactionResponse } = await transaction.signAndSend();
+  if (getTransactionResponse?.status !== 'SUCCESS') {
+    throw new Error(`Transaction ended as ${getTransactionResponse?.status}`);
+  }
+  return getTransactionResponse.txHash;
+}
+
+function client<T>(
+  contractId: string,
+  signer?: Partial<contract.ClientOptions>,
+): Promise<T> {
   return contract.Client.from<T>({
+    ...signer,
     contractId,
     networkPassphrase: NETWORK_PASSPHRASE,
     rpcUrl: RPC_URL,
