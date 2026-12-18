@@ -45,11 +45,23 @@ test('cancels an open challenge', async ({ browser }) => {
   });
 });
 
-test('shares and joins a challenge', async ({ browser }) => {
-  const creator = await newCreator(browser);
+async function checkIn(page: Page, value: string, note: string) {
+  // Joining can be up to one whole day before the start.
+  const form = page.getByRole('form', { name: 'Check-in' });
+  await expect(form).toBeVisible({ timeout: 60_000 });
+  await form.getByLabel('Your pages today').fill(value);
+  await form.getByLabel('Note').fill(note);
+  await form.getByRole('button', { name: 'Check in' }).click();
+  await expect(form.getByRole('button')).toHaveText('Update check-in');
+}
+
+test('plays a challenge from invitation to payout', async ({ browser }) => {
+  const [creator, friend] = await Promise.all([
+    newCreator(browser),
+    newUserPage(browser),
+  ]);
   const link = await create(creator, 'Read together');
 
-  const friend = await newUserPage(browser);
   await friend.goto(link);
   await expect(friend.getByRole('heading')).toHaveText('Ada challenged you');
   await signUp(friend, 'Deniz');
@@ -63,9 +75,22 @@ test('shares and joins a challenge', async ({ browser }) => {
   await expect(friend.getByTestId('status')).toContainText(/Starts|Ends/, {
     timeout: 45_000,
   });
-  await expect(creator.getByTestId('status')).toContainText(/Starts|Ends/, {
+
+  await Promise.all([
+    checkIn(creator, '25', 'Finished chapter 3'),
+    checkIn(friend, '12', ''),
+  ]);
+  await expect(creator.getByTestId('progress')).toContainText('Target met');
+  await expect(friend.getByTestId('progress')).toContainText('8 to go');
+
+  // The API records both results and settles without anyone's help.
+  await expect(creator.getByText('You won 20 XLM.')).toBeVisible({
+    timeout: 120_000,
+  });
+  await expect(friend.getByText('Ada won 20 XLM.')).toBeVisible({
     timeout: 20_000,
   });
-  await expect(creator.getByText('Deniz', { exact: true })).toBeVisible();
-  await expect(creator.getByText('20 XLM', { exact: true })).toBeVisible();
+  await expect(friend.getByText('Finished chapter 3')).toBeVisible();
+  await creator.getByRole('link', { name: 'Wallet' }).click();
+  await expect(creator.getByTestId('balance-XLM')).toHaveText(/^10,00\d/);
 });
