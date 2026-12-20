@@ -14,6 +14,7 @@ import {
 import { closedDays } from '../checkins/days.js';
 import { CONFIG, type Config } from '../config.js';
 import { Database } from '../database.js';
+import { repeat } from '../repeat.js';
 import {
   ContractRejected,
   StellarService,
@@ -34,7 +35,7 @@ export class VerificationJob
   implements OnApplicationBootstrap, OnApplicationShutdown
 {
   private readonly logger = new Logger(VerificationJob.name);
-  private timer?: NodeJS.Timeout;
+  private stop?: () => void;
   private stopped = false;
 
   constructor(
@@ -45,23 +46,12 @@ export class VerificationJob
   ) {}
 
   onApplicationBootstrap() {
-    void this.loop();
+    this.stop = repeat(() => this.run(), INTERVAL_MS, this.logger);
   }
 
   onApplicationShutdown() {
     this.stopped = true;
-    clearTimeout(this.timer);
-  }
-
-  private async loop(): Promise<void> {
-    try {
-      await this.run();
-    } catch (error) {
-      this.logger.error(`Run failed: ${String(error)}`);
-    }
-    if (!this.stopped) {
-      this.timer = setTimeout(() => void this.loop(), INTERVAL_MS);
-    }
+    this.stop?.();
   }
 
   private async run(): Promise<void> {
