@@ -132,3 +132,25 @@ model Checkin {
   @@unique([challengeId, userId, dayIndex])
   @@map("daily_checkins")
 }
+
+/// Contract events. Stellar RPC keeps them for about a week only.
+model ChainEvent {
+  id              String   @id
+  contractAddress String   @map("contract_address")
+  type            String
+  inviteHash      String?  @map("invite_hash")
+  txHash          String   @map("tx_hash")
+  occurredAt      DateTime @map("occurred_at") @db.Timestamptz
+  payload         Json
+
+  @@index([inviteHash])
+  @@map("chain_events")
+}
+
+/// Where event indexing continues for a contract.
+model EventCursor {
+  contractAddress String @id @map("contract_address")
+  cursor          String
+
+  @@map("event_cursors")
+}
