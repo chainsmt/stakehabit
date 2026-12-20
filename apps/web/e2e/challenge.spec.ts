@@ -43,7 +43,19 @@ test('cancels an open challenge', async ({ browser }) => {
   await expect(creator.getByTestId('status')).toContainText('Cancelled', {
     timeout: 45_000,
   });
+  await expectHistory(creator, ['+10 XLM', '−10 XLM']);
 });
+
+/** Opens the wallet until the indexed movements appear, newest first. */
+async function expectHistory(page: Page, amounts: string[]) {
+  const items = page
+    .getByRole('region', { name: 'Stakes and payouts' })
+    .getByRole('listitem');
+  await expect(async () => {
+    await page.goto('/wallet');
+    await expect(items).toContainText(amounts, { timeout: 5_000 });
+  }).toPass({ timeout: 45_000 });
+}
 
 async function checkIn(page: Page, value: string, note: string) {
   // Joining can be up to one whole day before the start.
@@ -91,6 +103,11 @@ test('plays a challenge from invitation to payout', async ({ browser }) => {
     timeout: 20_000,
   });
   await expect(friend.getByText('Finished chapter 3')).toBeVisible();
-  await creator.getByRole('link', { name: 'Wallet' }).click();
+
+  await expectHistory(creator, ['+20 XLM', '−10 XLM']);
   await expect(creator.getByTestId('balance-XLM')).toHaveText(/^10,00\d/);
+  await expectHistory(friend, ['−10 XLM']);
+  await creator.getByRole('link', { name: 'StakeHabit' }).click();
+  await expect(creator.getByText('Won so far')).toBeVisible();
+  await expect(creator.getByRole('definition').last()).toHaveText('20 XLM');
 });

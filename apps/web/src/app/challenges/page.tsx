@@ -1,13 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { buttonClass } from '@/components/button';
 import { ErrorMessage } from '@/components/field';
 import { SignedIn } from '@/components/signed-in';
 import { api, type Challenge } from '@/lib/api';
-import { describeStatus, formatStake } from '@/lib/describe';
+import { describeStatus, formatStake, formatTime } from '@/lib/describe';
+import { summarize, type Today } from '@/lib/summary';
 import { useAction } from '@/lib/use-action';
+
+const REFRESH_MS = 10_000;
 
 export default function ChallengesPage() {
   return <SignedIn>{() => <ChallengeList />}</SignedIn>;
@@ -15,19 +18,47 @@ export default function ChallengesPage() {
 
 function ChallengeList() {
   const [challenges, setChallenges] = useState<Challenge[]>();
+  const [now, setNow] = useState(() => Date.now());
   const { error, run } = useAction();
-  useEffect(
-    () => void run('load', async () => setChallenges(await api.challenges())),
-    [run],
-  );
+  const refresh = useCallback(async () => {
+    setChallenges(await api.challenges());
+    setNow(Date.now());
+  }, []);
+  useEffect(() => {
+    void run('load', refresh);
+    const timer = setInterval(() => {
+      refresh().catch((cause) => console.error('Refresh failed', cause));
+    }, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [refresh, run]);
+  const summary = summarize(challenges ?? [], now);
 
   return (
     <>
-      <h1 className="font-score text-6xl font-extrabold">Challenges</h1>
-      {challenges?.length === 0 && (
+      {summary.today.length > 0 && (
+        <section aria-label="Today" className="mb-10">
+          <h1 className="font-score text-6xl font-extrabold">Today</h1>
+          <ul className="mt-4 space-y-3">
+            {summary.today.map((item) => (
+              <TodayItem key={item.challenge.id} {...item} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <h2 className="font-score text-6xl font-extrabold">Challenges</h2>
+      {challenges?.length === 0 ? (
         <p className="mt-3 text-lg text-muted">
           Pick a daily goal, stake on it, and send the link to a friend.
         </p>
+      ) : (
+        challenges && (
+          <dl className="mt-4 text-lg">
+            <Total label="Active challenges" value={summary.active} />
+            <Total label="Staked now" value={summary.staked} />
+            <Total label="Won so far" value={summary.won} />
+          </dl>
+        )
       )}
       <Link href="/challenges/new" className={`mt-5 w-full ${buttonClass()}`}>
         Create challenge
@@ -45,16 +76,59 @@ function ChallengeList() {
                   {challenge.title}
                 </span>
                 <span className="block text-muted">
-                  {describeStatus(challenge, Date.now())}
+                  {describeStatus(challenge, now)}
                 </span>
               </span>
               <span className="rounded-full bg-pool px-3 py-1 font-bold whitespace-nowrap">
-                {formatStake(challenge, 2n)}
+                {formatStake(challenge, challenge.opponent ? 2n : 1n)}
               </span>
             </Link>
           </li>
         ))}
       </ul>
     </>
+  );
+}
+
+function Total({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="flex justify-between gap-4 py-0.5">
+      <dt className="text-muted">{label}</dt>
+      <dd className="font-semibold tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+function TodayItem({ challenge, value, closesAt }: Today) {
+  const { dailyTarget, targetUnit } = challenge;
+  const done = value ?? 0;
+  const met = done >= dailyTarget;
+  return (
+    <li>
+      <Link
+        href={`/challenges/${challenge.id}`}
+        className="block rounded-2xl bg-white p-4"
+      >
+        <span className="flex items-baseline justify-between gap-4">
+          <span className="truncate text-lg font-semibold">
+            {challenge.title}
+          </span>
+          <span className="font-semibold whitespace-nowrap underline underline-offset-4">
+            {value === null ? 'Check in' : 'Update'}
+          </span>
+        </span>
+        <progress
+          max={dailyTarget}
+          value={Math.min(done, dailyTarget)}
+          aria-label={`${challenge.title} progress`}
+          className="mt-2 block h-5 w-full appearance-none overflow-hidden rounded-sm [&::-moz-progress-bar]:bg-you [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-you"
+        />
+        <span className="mt-2 block text-muted">
+          {done.toLocaleString('en-US')} of{' '}
+          {dailyTarget.toLocaleString('en-US')} {targetUnit}
+          {met ? ', target met' : `, until ${formatTime(new Date(closesAt).toISOString())}`}
+        </span>
+      </Link>
+    </li>
   );
 }

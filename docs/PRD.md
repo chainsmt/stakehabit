@@ -486,9 +486,9 @@ Users sign every action that moves their funds, in the client. The backend never
 ### Wallet
 
 - POST /relay (submit a signed, allowlisted transaction with sponsored fees)
-- GET /wallet/me
-- GET /wallet/me/balances
-- GET /wallet/me/transactions
+- GET /wallet/me/transactions (stakes, refunds, and winnings)
+
+The web app reads balances directly from Stellar RPC.
 
 ### Challenge
 
