@@ -49,6 +49,17 @@ export interface Invite extends Terms {
   creator: { name: string };
 }
 
+export interface Movement {
+  id: string;
+  kind: 'stake' | 'refund' | 'win';
+  /** In the smallest unit, negative when it left the wallet. */
+  amount: string;
+  token: TokenCode;
+  challenge: { id: string; title: string };
+  txHash: string;
+  occurredAt: string;
+}
+
 export interface NewChallenge {
   title: string;
   description: string;
@@ -107,6 +118,7 @@ export const api = {
     response: unknown;
   }) => request<User>('/auth/verify', body),
   signOut: () => request<void>('/auth/logout', {}),
+  transactions: () => request<Movement[]>('/wallet/me/transactions'),
   challenges: () => request<Challenge[]>('/challenges'),
   challenge: (id: string) => request<Challenge>(`/challenges/${id}`),
   checkIn: (id: string, body: { value: number; note: string }) =>
