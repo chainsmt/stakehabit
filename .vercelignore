@@ -1,0 +1,8 @@
+# The Vercel CLI does not read .gitignore.
+.env
+.env.*
+contracts
+dist
+generated
+test-results
+playwright-report

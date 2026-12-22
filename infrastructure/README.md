@@ -39,3 +39,5 @@ the background jobs run four times a day and after API requests, which fits its
    ```bash
    DATABASE_URL_UNPOOLED=... pnpm --filter @stakehabit/api db:deploy
    ```
+4. Publish with `vercel deploy --prod`. The CLI does not read `.gitignore`;
+   `.vercelignore` keeps secrets and build output out of the upload.
