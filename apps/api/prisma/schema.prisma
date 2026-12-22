@@ -154,3 +154,11 @@ model EventCursor {
 
   @@map("event_cursors")
 }
+
+/// Keeps the background jobs from running twice at the same time.
+model JobLease {
+  name        String   @id
+  lockedUntil DateTime @map("locked_until") @db.Timestamptz
+
+  @@map("job_leases")
+}

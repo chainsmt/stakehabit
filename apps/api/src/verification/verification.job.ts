@@ -1,10 +1,4 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-  type OnApplicationBootstrap,
-  type OnApplicationShutdown,
-} from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import {
   ChallengesService,
@@ -14,29 +8,23 @@ import {
 import { closedDays } from '../checkins/days.js';
 import { CONFIG, type Config } from '../config.js';
 import { Database } from '../database.js';
-import { repeat } from '../repeat.js';
 import {
   ContractRejected,
   StellarService,
 } from '../stellar/stellar.service.js';
 
-const INTERVAL_MS = 10_000;
 /** Lets a check-in that arrived in the last moment finish saving. */
 const CLOSE_DELAY_MS = 5_000;
 
 /**
  * Submits the results of closed days, settles finished challenges, and
  * refunds expired invitations. Every step is safe to repeat, so failures are
- * retried on the next run. Run it in one API instance only: all transactions
- * use the verifier account and need consecutive sequence numbers.
+ * retried on the next run. Runs must not overlap: all transactions use the
+ * verifier account and need consecutive sequence numbers.
  */
 @Injectable()
-export class VerificationJob
-  implements OnApplicationBootstrap, OnApplicationShutdown
-{
+export class VerificationJob {
   private readonly logger = new Logger(VerificationJob.name);
-  private stop?: () => void;
-  private stopped = false;
 
   constructor(
     @Inject(CONFIG) private readonly config: Config,
@@ -45,16 +33,7 @@ export class VerificationJob
     @Inject(ChallengesService) private readonly challenges: ChallengesService,
   ) {}
 
-  onApplicationBootstrap() {
-    this.stop = repeat(() => this.run(), INTERVAL_MS, this.logger);
-  }
-
-  onApplicationShutdown() {
-    this.stopped = true;
-    this.stop?.();
-  }
-
-  private async run(): Promise<void> {
+  async run(signal: AbortSignal): Promise<void> {
     const rows = await this.db.challenge.findMany({
       where: {
         contractAddress: this.config.stakehabitContractId,
@@ -64,9 +43,9 @@ export class VerificationJob
       orderBy: { endAt: { sort: 'asc', nulls: 'last' } },
     });
     for (const row of rows) {
-      if (this.stopped) return;
+      if (signal.aborted) return;
       try {
-        await this.process(await this.challenges.sync(row));
+        await this.process(await this.challenges.sync(row), signal);
       } catch (error) {
         const reason = `${row.id}: ${String(error)}`;
         // Expected while the ledger clock is slightly behind.
@@ -76,7 +55,10 @@ export class VerificationJob
     }
   }
 
-  private async process(row: ChallengeRow): Promise<void> {
+  private async process(
+    row: ChallengeRow,
+    signal: AbortSignal,
+  ): Promise<void> {
     const now = new Date();
     if (row.status === 'open' && row.joinDeadline && row.joinDeadline <= now) {
       await this.stellar.refundExpired(row.inviteHash);
@@ -88,12 +70,13 @@ export class VerificationJob
     try {
       for (let day = 0; day < closed; day++) {
         for (const participant of row.participants) {
+          if (signal.aborted) return;
           await this.submit(row, participant, day);
         }
       }
     } finally {
       // Also reached when late results are refused after the grace period.
-      if (row.endAt && row.endAt <= now) {
+      if (!signal.aborted && row.endAt && row.endAt <= now) {
         await this.stellar.finalize(row.inviteHash);
         await this.challenges.sync(row);
         this.logger.log(`Settled ${row.id}`);

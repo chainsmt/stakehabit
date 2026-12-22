@@ -1,42 +1,23 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-  type OnApplicationBootstrap,
-  type OnApplicationShutdown,
-} from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { rpc, scValToNative } from '@stellar/stellar-sdk';
 import { CONFIG, RPC_URL, type Config } from '../config.js';
 import { Database } from '../database.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { repeat } from '../repeat.js';
 
-const INTERVAL_MS = 10_000;
 const PAGE_SIZE = 200;
 
 /** Copies the contract's events into the database. */
 @Injectable()
-export class EventIndexer
-  implements OnApplicationBootstrap, OnApplicationShutdown
-{
+export class EventIndexer {
   private readonly logger = new Logger(EventIndexer.name);
   private readonly rpc = new rpc.Server(RPC_URL);
-  private stop?: () => void;
 
   constructor(
     @Inject(CONFIG) private readonly config: Config,
     @Inject(Database) private readonly db: Database,
   ) {}
 
-  onApplicationBootstrap() {
-    this.stop = repeat(() => this.run(), INTERVAL_MS, this.logger);
-  }
-
-  onApplicationShutdown() {
-    this.stop?.();
-  }
-
-  private async run(): Promise<void> {
+  async run(signal: AbortSignal): Promise<void> {
     const contractAddress = this.config.stakehabitContractId;
     const filters: rpc.Api.EventFilter[] = [
       { type: 'contract', contractIds: [contractAddress] },
@@ -73,7 +54,7 @@ export class EventIndexer
         page.cursor === cursor ||
         cursorLedger(page.cursor) >= page.latestLedger;
       cursor = page.cursor;
-      if (done) return;
+      if (done || signal.aborted) return;
     }
   }
 }

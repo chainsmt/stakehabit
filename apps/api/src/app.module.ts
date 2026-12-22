@@ -11,6 +11,8 @@ import { CONFIG, loadConfig } from './config.js';
 import { Database } from './database.js';
 import { EventIndexer } from './history/event-indexer.js';
 import { HistoryController } from './history/history.controller.js';
+import { JobsController } from './jobs/jobs.controller.js';
+import { JobsService } from './jobs/jobs.service.js';
 import { RelayController } from './relay/relay.controller.js';
 import { StellarService } from './stellar/stellar.service.js';
 import { VerificationJob } from './verification/verification.job.js';
@@ -23,6 +25,7 @@ import { VerificationJob } from './verification/verification.job.js';
     ChallengesController,
     CheckinsController,
     HistoryController,
+    JobsController,
   ],
   providers: [
     { provide: CONFIG, useFactory: loadConfig },
@@ -34,6 +37,7 @@ import { VerificationJob } from './verification/verification.job.js';
     CheckinsService,
     VerificationJob,
     EventIndexer,
+    JobsService,
   ],
 })
 export class AppModule {}

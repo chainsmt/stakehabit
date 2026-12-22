@@ -8,7 +8,6 @@ function required(name: string): string {
 
 export function loadConfig() {
   return {
-    port: Number(process.env.PORT ?? 4000),
     databaseUrl: required('DATABASE_URL'),
     /** Origin of the web app. Passkeys are bound to its host name. */
     webOrigin: required('WEB_ORIGIN'),
@@ -16,6 +15,8 @@ export function loadConfig() {
     relayerApiKey: required('RELAYER_API_KEY'),
     stakehabitContractId: required('STAKEHABIT_CONTRACT_ID'),
     verifierSecret: required('VERIFIER_SECRET'),
+    /** Set on serverless hosting only, see JobsService. */
+    cronSecret: process.env.CRON_SECRET,
   };
 }
 
