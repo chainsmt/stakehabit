@@ -6,13 +6,13 @@ import {
   Inject,
   UnauthorizedException,
 } from '@nestjs/common';
-import { SkipThrottle } from '@nestjs/throttler';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { CONFIG, type Config } from '../config.js';
+import { RateLimit } from '../rate-limit.js';
 import { JobsService } from './jobs.service.js';
 
 @Controller('jobs')
-@SkipThrottle()
+@RateLimit(Infinity)
 export class JobsController {
   constructor(
     @Inject(CONFIG) private readonly config: Config,

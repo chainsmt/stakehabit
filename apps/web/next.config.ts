@@ -14,7 +14,6 @@ const config: NextConfig = {
     '@nestjs/common',
     '@nestjs/core',
     '@nestjs/platform-express',
-    '@nestjs/throttler',
   ],
 };
 

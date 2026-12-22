@@ -7,9 +7,9 @@ import {
   Logger,
   Post,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
 import { ChannelsClient } from '@openzeppelin/relayer-plugin-channels';
 import { CONFIG, type Config } from '../config.js';
+import { RateLimit } from '../rate-limit.js';
 import { checkRelayRequest, RelayRejected } from './relay-policy.js';
 
 @Controller('relay')
@@ -28,7 +28,7 @@ export class RelayController {
   /** Responses follow the shape Smart Account Kit's relayer client expects. */
   @Post()
   @HttpCode(200)
-  @Throttle({ default: { ttl: 60_000, limit: 30 } })
+  @RateLimit(30)
   async relay(@Body() body: unknown) {
     try {
       const request = checkRelayRequest(body, this.config.stakehabitContractId);
