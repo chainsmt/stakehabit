@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "pnpm --filter @stakehabit/api build && pnpm build",
+  "crons": [
+    { "path": "/api/jobs/run", "schedule": "0 0 * * *" },
+    { "path": "/api/jobs/run", "schedule": "0 6 * * *" },
+    { "path": "/api/jobs/run", "schedule": "0 12 * * *" },
+    { "path": "/api/jobs/run", "schedule": "0 18 * * *" }
+  ]
+}

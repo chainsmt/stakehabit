@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@simplewebauthn/browser": "^14.2.0",
+    "@stakehabit/api": "workspace:*",
     "@stellar/stellar-sdk": "^17.5.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
