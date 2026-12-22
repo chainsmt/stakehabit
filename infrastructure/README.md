@@ -16,3 +16,26 @@ infrastructure/smoke-test.sh SMOKE_CONTRACT_ID
 
 Both scripts need the Stellar CLI; the smoke test also needs `jq`. Keys are
 created as local Stellar CLI identities and are never stored in the repository.
+
+## Hosting on Vercel
+
+One Vercel project serves the web app, and the API runs inside it
+(`apps/web/src/app/api/[...path]/route.ts`). Use the `production` contract:
+the background jobs run four times a day and after API requests, which fits its
+24-hour grace period but not the few minutes of `demo` and `smoke`.
+
+1. Create a Vercel project with the root directory `apps/web`, and connect a
+   Neon database from the Vercel Marketplace. It sets `DATABASE_URL` and
+   `DATABASE_URL_UNPOOLED`.
+2. Set the remaining variables from `apps/api/.env.example` for the Production
+   environment:
+   - `WEB_ORIGIN`: the final `https://` address. Passkeys are bound to it, so
+     wallets created on one address do not work on another.
+   - `CRON_SECRET`: a long random value, for example `openssl rand -hex 32`.
+   - `VERIFIER_SECRET`: use a key that is only used here. Two databases must
+     not share a verifier, because their transactions would collide.
+3. Apply migrations before every deployment that adds one:
+
+   ```bash
+   DATABASE_URL_UNPOOLED=... pnpm --filter @stakehabit/api db:deploy
+   ```

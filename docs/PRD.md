@@ -436,7 +436,7 @@ The screen must display:
 | Fee sponsorship | OpenZeppelin Relayer (Channels) behind a server-side proxy |
 | Chain access | Stellar RPC |
 | Health Integrations (Phase 2) | Apple Health / Health Connect |
-| Hosting | Cloud infrastructure |
+| Hosting | One Vercel project for the web app and API, with Neon PostgreSQL |
 | Notifications (Phase 2) | Push notification service |
 
 ## 8.2. Monorepo Structure
