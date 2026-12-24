@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | `production` | 24 hours | 48 hours | 24 hours | `CAF3LJLV5IUDLTUPNFZEC6IQXBNSZU5NWD52NIVSC5MFSXBF6XLDW7WM` |
 | `demo` | 3 minutes | 1 hour | 3 minutes | `CAXPXMMZJLJN6YUESOGMWZU3C4J3VSTMNFBW4PBXOMMLJL2XF2THAPWV` |
-| `smoke` | 45 seconds | 10 minutes | 1 minute | `CB7INZXKAPID2H7ODILX2XLUG3GTXHY53IZXV6XFJWHGECB2YFWJOKIH` |
+| `smoke` | 45 seconds | 3 minutes | 2 minutes | `CAJMCBAVJB4VETMEQIKBENIA5PC6OSLNRMTOFSFH6P5ZXHPX44K6BGOQ` |
 
 Stake limits are 1–100 XLM and 1–20 USDC. Testnet resets delete these
 contracts; redeploy and update the table afterwards.
@@ -12,9 +12,11 @@ contracts; redeploy and update the table afterwards.
 ```bash
 infrastructure/deploy-testnet.sh production|demo|smoke
 infrastructure/smoke-test.sh SMOKE_CONTRACT_ID
+infrastructure/send-test-usdc.sh WALLET_ADDRESS AMOUNT
+psql "$DATABASE_URL" -f infrastructure/metrics.sql   # pilot metrics
 ```
 
-Both scripts need the Stellar CLI; the smoke test also needs `jq`. Keys are
+The scripts need the Stellar CLI; the smoke test also needs `jq`. Keys are
 created as local Stellar CLI identities and are never stored in the repository.
 
 ## Hosting on Vercel
@@ -34,10 +36,7 @@ the background jobs run four times a day and after API requests, which fits its
    - `CRON_SECRET`: a long random value, for example `openssl rand -hex 32`.
    - `VERIFIER_SECRET`: use a key that is only used here. Two databases must
      not share a verifier, because their transactions would collide.
-3. Apply migrations before every deployment that adds one:
-
-   ```bash
-   DATABASE_URL_UNPOOLED=... pnpm --filter @stakehabit/api db:deploy
-   ```
-4. Publish with `vercel deploy --prod`. The CLI does not read `.gitignore`;
-   `.vercelignore` keeps secrets and build output out of the upload.
+3. Connect the GitHub repository in the project's Git settings, so every push
+   to `main` is published. The build applies new migrations first. To publish
+   by hand, run `vercel deploy --prod` in a clean clone. The CLI does not read
+   `.gitignore`; `.vercelignore` keeps secrets out of the upload.

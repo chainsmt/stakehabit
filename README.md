@@ -34,5 +34,5 @@ Open http://localhost:3000. The verifier key must belong to the contract in
 ```bash
 pnpm test                                  # API and web unit tests
 (cd contracts && cargo test)               # contract tests
-pnpm --filter @stakehabit/web test:e2e     # full flow on Testnet, about 3 minutes
+pnpm --filter @stakehabit/web test:e2e     # full flow on Testnet, about 5 minutes; needs the Stellar CLI
 ```

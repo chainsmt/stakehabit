@@ -1,7 +1,7 @@
 # StakeHabit — Product Requirements Document (PRD)
 
 **Product:** StakeHabit  
-**Version:** 1.1  
+**Version:** 1.2  
 **Document Status:** MVP Scope  
 **Platform:** Mobile-first web app (PWA) for the MVP; native iOS and Android in Phase 2  
 **Blockchain:** Stellar  
@@ -128,7 +128,7 @@ Technical requirements:
 
 - Use Smart Account Kit (`smart-account-kit`) with the OpenZeppelin smart account contracts. Its predecessor, `passkey-kit`, is a legacy option and must not be used for new wallets.
 - Never transmit Passkey private key material to the backend.
-- Route fee-sponsored transactions through a server-side relayer proxy. Relayer API credentials stay on the server, and the proxy only relays allowlisted contracts and functions, with per-user rate limits.
+- Route fee-sponsored transactions through a server-side relayer proxy. Relayer API credentials stay on the server, and the proxy only relays allowlisted contracts and functions, with rate limits per client address, because a new user has no session yet.
 - Do not mark wallet creation as complete until the blockchain transaction is confirmed.
 - Passkeys are bound to a domain (the WebAuthn relying party ID). Fix the production domain before onboarding pilot users, because changing it makes existing Passkeys unusable.
 - Synced Passkeys (iCloud Keychain, Google Password Manager) cover device migration in the MVP. Adding a second signer as a recovery key is required before Mainnet. Until then, users must be told that losing the Passkey means losing access to the wallet.
@@ -449,28 +449,24 @@ stakehabit/
 │   └── api/
 ├── contracts/
 │   └── stakehabit/
-├── packages/
-│   ├── wallet/
-│   ├── stellar/
-│   ├── shared-types/
-│   └── validation/
 ├── infrastructure/
 └── docs/
 ```
 
+Shared packages are added when a second client, such as the mobile app, needs the same code.
+
 ## 8.3. Backend Modules
 
-- Auth Module
-- Wallet Module
-- User Module
-- Challenge Module
-- Participant Module
-- Check-in Module
-- Health Integration Module (Phase 2)
-- Verification Module
-- Settlement Module
-- Notification Module (Phase 2)
-- Blockchain Module
+- Auth: Passkey sessions
+- Users: profile and account closure
+- Relay: fee sponsorship policy
+- Challenges: drafts, invitations, and the copy of the contract state
+- Check-ins
+- Verification: results, settlement, and expired invitations
+- History: event indexing, transactions, and held payouts
+- Jobs: starts the verification and history jobs, one run at a time
+- Stellar: contract access
+- Health integration and notifications (Phase 2)
 
 ## 8.4. API Requirements
 
@@ -487,21 +483,31 @@ Users sign every action that moves their funds, in the client. The backend never
 
 - POST /relay (submit a signed, allowlisted transaction with sponsored fees)
 - GET /wallet/me/transactions (stakes, refunds, and winnings)
+- GET /wallet/me/claimable (payouts that could not be delivered)
 
 The web app reads balances directly from Stellar RPC.
+
+### Profile
+
+- PATCH /users/me (change the name)
+- DELETE /users/me (close the account, see section 11)
+
+Statistics are computed in the web app from the user's challenges.
 
 ### Challenge
 
 - POST /challenges (save off-chain details as a draft and return the terms hash)
 - GET /challenges
 - GET /challenges/:id (includes both participants' check-ins and results)
-- GET /invites/:code (preview the terms before joining)
+- GET /invites/:id (preview the terms before joining)
 
 ### Check-ins
 
 - PUT /challenges/:id/checkins/today (create or update today's check-in; idempotent)
 
-### Internal jobs (not exposed over HTTP)
+### Internal jobs
+
+On a server, the jobs run every 10 seconds. Serverless hosting has no long-running process, so there they start at GET /jobs/run, which requires a secret token. A scheduler calls it four times a day, and every API request triggers it as well.
 
 - Close finished days and submit results.
 - Finalize completed challenges and refund expired invitations.
@@ -604,8 +610,6 @@ The contract is the source of truth for stakes, scores, and settlement. The data
 - contract_address (unique)
 - credential_id (unique)
 - public_key
-- network
-- deployment_tx_hash
 - created_at
 
 ## challenges
@@ -640,7 +644,6 @@ The invitation secret itself is never stored on the backend. It stays in the lin
 - challenge_id
 - user_id
 - role (creator or opponent)
-- deposit_tx_hash
 - successful_days
 - joined_at
 
@@ -655,10 +658,10 @@ Unique constraints: `(challenge_id, user_id)` and `(challenge_id, role)`
 - measured_value
 - note
 - source
-- status (open, final, submitted)
 - success
 - proof_salt
-- proof_hash
+- proof_hash (set when the day closes, the row is final then)
+- submitted_at (set once the contract has the result)
 - result_tx_hash
 - updated_at
 
@@ -666,26 +669,26 @@ Unique constraint: `(challenge_id, user_id, day_index)`
 
 This constraint prevents a participant from having multiple check-ins for the same challenge day. Updates during an open day change the existing row.
 
-## settlements
-
-- id
-- challenge_id (unique)
-- outcome (creator_won, opponent_won, tie)
-- winner_id (empty for a tie)
-- total_pool
-- transaction_hash
-- settled_at
-
 ## chain_events
 
-- id
+- id (event ID from Stellar RPC, contains the ledger)
 - contract_address
-- event_id (unique)
-- ledger
-- tx_hash
 - type
+- invite_hash
+- tx_hash
+- occurred_at
 - payload
+
+Settlements have no table of their own: the `challenge_settled` event holds the winner, the pool, and the transaction.
+
+## relay_requests
+
+- id
+- name (contract function or `deploy_wallet`)
+- succeeded
 - created_at
+
+Used only for the metrics in section 12. It holds no personal data.
 
 ---
 
@@ -715,7 +718,7 @@ Since StakeHabit manages real digital assets, security is a fundamental product 
 - Only necessary verification results and proof hashes should be recorded.
 - Access to health data must require explicit user consent.
 - User data must be stored securely.
-- Data deletion and account closure processes must be defined.
+- Users can close their account in Profile when they have no open or active challenge. This erases the name, check-in values, notes, proof salts, sessions, and Passkey data. Finished challenges stay visible to the other participant without a name. Records on Stellar cannot be deleted.
 
 ## Centralized Verification Risk
 
@@ -745,6 +748,8 @@ The MVP will be evaluated using the following metrics:
 | Repeat challenge rate | Percentage of users creating additional challenges |
 | Settlement success rate | Successful reward and refund transactions |
 | Verification failure rate | Percentage of failed verification attempts |
+
+`infrastructure/metrics.sql` computes these metrics from the database.
 
 ## MVP Success Targets
 
@@ -811,51 +816,52 @@ Build in this order, because each step depends on the previous one:
 
 # 15. MVP Acceptance Criteria
 
-The Testnet MVP will not be considered complete until the following requirements are satisfied.
+The Testnet MVP will not be considered complete until the following requirements are satisfied. Checked items are covered by contract tests or by the end-to-end tests on Testnet.
 
 ### User & Wallet
 
-- [ ] Users can register using Passkeys.
-- [ ] Users can reconnect to their existing wallets.
-- [ ] Users can sign transactions using their Stellar wallets.
-- [ ] Users can view their XLM and USDC balances.
+- [x] Users can register using Passkeys.
+- [x] Users can reconnect to their existing wallets.
+- [x] Users can sign transactions using their Stellar wallets.
+- [x] Users can view their XLM and USDC balances.
+- [ ] Registration and sign-in work with Touch ID, Face ID, and Android on real devices. Automated tests use a virtual Passkey.
 
 ### Challenges
 
-- [ ] Users can create challenges lasting between 1 and 30 days.
-- [ ] Users can invite friends.
-- [ ] Invited users can join challenges.
-- [ ] Challenges cannot start until both participants deposit their stakes.
-- [ ] Each challenge is limited to two participants.
-- [ ] The creator can cancel an open challenge and is refunded in full.
-- [ ] Expired invitations cannot be joined and can be refunded.
+- [x] Users can create challenges lasting between 1 and 30 days.
+- [x] Users can invite friends.
+- [x] Invited users can join challenges.
+- [x] Challenges cannot start until both participants deposit their stakes.
+- [x] Each challenge is limited to two participants.
+- [x] The creator can cancel an open challenge and is refunded in full.
+- [x] Expired invitations cannot be joined and can be refunded.
 
 ### Check-ins
 
-- [ ] Users can view their daily targets.
-- [ ] Users can submit check-ins only for valid challenge days.
-- [ ] Duplicate daily submissions are prevented.
-- [ ] Manual backdated submissions are prohibited.
-- [ ] Results are recorded on-chain only after the day closes, and cannot be changed.
-- [ ] Manual records are labeled as self-reported.
+- [x] Users can view their daily targets.
+- [x] Users can submit check-ins only for valid challenge days.
+- [x] Duplicate daily submissions are prevented.
+- [x] Manual backdated submissions are prohibited.
+- [x] Results are recorded on-chain only after the day closes, and cannot be changed.
+- [x] Manual records are labeled as self-reported.
 
 ### Settlement
 
-- [ ] The participant with more successful days receives the entire reward pool.
-- [ ] Both participants receive their original stakes in case of a tie.
-- [ ] Reward transactions are confirmed on the blockchain.
-- [ ] Failed transactions cannot result in an incorrect settlement state.
-- [ ] A participant can finalize a completed challenge without the backend.
-- [ ] A blocked recipient does not prevent the other participant from being paid.
+- [x] The participant with more successful days receives the entire reward pool.
+- [x] Both participants receive their original stakes in case of a tie.
+- [x] Reward transactions are confirmed on the blockchain.
+- [x] Failed transactions cannot result in an incorrect settlement state.
+- [x] A participant can finalize a completed challenge without the backend.
+- [x] A blocked recipient does not prevent the other participant from being paid.
 
 ### Security
 
-- [ ] Unauthorized users cannot withdraw stakes.
-- [ ] Unauthorized verifiers cannot submit results.
-- [ ] Replay attacks are prevented.
-- [ ] Token allowlisting is implemented.
-- [ ] Pausing the contract does not lock existing stakes.
-- [ ] The escrow invariant in 9.4 is covered by tests.
+- [x] Unauthorized users cannot withdraw stakes.
+- [x] Unauthorized verifiers cannot submit results.
+- [x] Replay attacks are prevented.
+- [x] Token allowlisting is implemented.
+- [x] Pausing the contract does not lock existing stakes.
+- [x] The escrow invariant in 9.4 is covered by tests.
 
 ### Mainnet Gate (not part of the MVP)
 
@@ -889,12 +895,12 @@ The following decisions define the current MVP scope:
 | Blockchain | Stellar (Soroban) |
 | Initial network | Stellar Testnet |
 | Platform commission | None in MVP |
+| Stake limits | 1–100 XLM and 1–20 USDC |
+| Pilot domain | `stakehabit-app.vercel.app`; moving to another domain requires new wallets |
 
 ### Open Product Questions
 
-1. What are the minimum and maximum stakes per asset, especially for trust-based challenges?
-2. Which production domain will the Passkeys be bound to?
-3. Will the platform introduce a commission on reward pools in future versions?
+1. Will the platform introduce a commission on reward pools in future versions?
 
 ---
 
