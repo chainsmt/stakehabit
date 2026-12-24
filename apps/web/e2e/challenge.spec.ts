@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { newUserPage } from './passkey';
 
 async function signUp(page: Page, name: string) {
@@ -13,12 +14,17 @@ async function fund(page: Page) {
   });
 }
 
-async function create(page: Page, title: string): Promise<string> {
+async function create(
+  page: Page,
+  title: string,
+  token = 'XLM',
+): Promise<string> {
   await page.goto('/challenges/new');
   await page.getByLabel('Name').fill(title);
   await page.getByLabel('Daily target').fill('20');
   await page.getByLabel('Unit').fill('pages');
   await page.getByLabel('Number of days').fill('1');
+  await page.getByLabel('Currency').selectOption(token);
   await page.getByRole('button', { name: 'Create and stake' }).click();
   await expect(page.getByTestId('status')).toContainText('Waiting', {
     timeout: 45_000,
@@ -110,4 +116,60 @@ test('plays a challenge from invitation to payout', async ({ browser }) => {
   await creator.getByRole('link', { name: 'StakeHabit' }).click();
   await expect(creator.getByText('Won so far')).toBeVisible();
   await expect(creator.getByRole('definition').last()).toHaveText('20 XLM');
+});
+
+test('returns both USDC stakes after a tie', async ({ browser }) => {
+  const [creator, friend] = await Promise.all([
+    newUserPage(browser),
+    newUserPage(browser),
+  ]);
+  for (const [page, name] of [
+    [creator, 'Ada'],
+    [friend, 'Deniz'],
+  ] as const) {
+    await page.goto('/');
+    await signUp(page, name);
+    await expect(page).toHaveURL('/challenges', { timeout: 60_000 });
+    await page.getByRole('link', { name: 'Wallet' }).click();
+    const address = await page.getByTestId('address').textContent();
+    execFileSync('../../infrastructure/send-test-usdc.sh', [address!, '12'], {
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+  }
+
+  const link = await create(creator, 'Tied challenge', 'USDC');
+  await friend.goto(link);
+  await friend.getByRole('button', { name: 'Join and stake 10 USDC' }).click();
+  await expect(friend.getByTestId('status')).toContainText(/Starts|Ends/, {
+    timeout: 45_000,
+  });
+  await Promise.all([checkIn(creator, '20', ''), checkIn(friend, '30', '')]);
+
+  for (const page of [creator, friend]) {
+    await expect(
+      page.getByText('It is a tie. You got your 10 USDC back.'),
+    ).toBeVisible({ timeout: 150_000 });
+    await expectHistory(page, ['+10 USDC', '−10 USDC']);
+    await expect(page.getByTestId('balance-USDC')).toHaveText('12');
+  }
+
+  await creator.getByRole('link', { name: 'Profile' }).click();
+  const statistics = creator.getByRole('region', { name: 'Statistics' });
+  await expect(statistics).toContainText('Challenges tied1');
+  await expect(statistics).toContainText('Successful days1 of 1');
+});
+
+test('refunds an expired invitation', async ({ browser }) => {
+  const creator = await newCreator(browser);
+  const link = await create(creator, 'Nobody joins');
+  // The `smoke` deployment keeps invitations open for 3 minutes.
+  await expect(creator.getByTestId('status')).toContainText('Cancelled', {
+    timeout: 240_000,
+  });
+  await expectHistory(creator, ['+10 XLM', '−10 XLM']);
+  const visitor = await newUserPage(browser);
+  await visitor.goto(link);
+  await expect(
+    visitor.getByText('This invitation is no longer open.'),
+  ).toBeVisible();
 });
