@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useAction } from '@/lib/use-action';
 import { Button } from './button';
 import { ErrorMessage, Field } from './field';
+import { LegalLinks } from './legal';
 import { useWallet } from './wallet-provider';
 
 export function PasskeyForm() {
@@ -46,7 +47,8 @@ export function PasskeyForm() {
       <ErrorMessage>{error}</ErrorMessage>
       <p className="mt-4 text-muted">
         StakeHabit runs on Stellar Testnet, so stakes have no real value. If
-        you lose your Passkey, you lose access to this wallet.
+        you lose your Passkey, you lose access to this wallet. By continuing,
+        you accept the <LegalLinks />.
       </p>
     </form>
   );
