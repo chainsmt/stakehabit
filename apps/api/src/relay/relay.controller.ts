@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ChannelsClient } from '@openzeppelin/relayer-plugin-channels';
 import { CONFIG, type Config } from '../config.js';
+import { Database } from '../database.js';
 import { RateLimit } from '../rate-limit.js';
 import { checkRelayRequest, RelayRejected } from './relay-policy.js';
 
@@ -17,7 +18,10 @@ export class RelayController {
   private readonly logger = new Logger(RelayController.name);
   private readonly channels: ChannelsClient;
 
-  constructor(@Inject(CONFIG) private readonly config: Config) {
+  constructor(
+    @Inject(CONFIG) private readonly config: Config,
+    @Inject(Database) private readonly db: Database,
+  ) {
     this.channels = new ChannelsClient({
       baseUrl: config.relayerUrl,
       apiKey: config.relayerApiKey,
@@ -31,9 +35,13 @@ export class RelayController {
   @RateLimit(30)
   async relay(@Body() body: unknown) {
     try {
-      const request = checkRelayRequest(body, this.config.stakehabitContractId);
-      const { transactionId, hash, status } =
-        await this.channels.submitSorobanTransaction(request);
+      const { name, ...request } = checkRelayRequest(
+        body,
+        this.config.stakehabitContractId,
+      );
+      const { transactionId, hash, status } = await this.record(name, () =>
+        this.channels.submitSorobanTransaction(request),
+      );
       return { success: true, data: { transactionId, hash, status } };
     } catch (error) {
       if (error instanceof RelayRejected) {
@@ -42,6 +50,22 @@ export class RelayController {
       const { message, code } = describe(error);
       this.logger.warn(`Relayer failed: ${code} ${message}`);
       throw failure(502, message, code);
+    }
+  }
+
+  /** Stores the outcome. A failed insert must not hide the transaction. */
+  private async record<T>(name: string, submit: () => Promise<T>): Promise<T> {
+    let succeeded = false;
+    try {
+      const result = await submit();
+      succeeded = true;
+      return result;
+    } finally {
+      await this.db.relayRequest
+        .create({ data: { name, succeeded } })
+        .catch((error: unknown) =>
+          this.logger.warn(`Could not record a request: ${String(error)}`),
+        );
     }
   }
 }

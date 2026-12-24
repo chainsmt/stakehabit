@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { AuthenticationResponseJSON } from '@simplewebauthn/server';
 import { createHash, randomBytes } from 'node:crypto';
+import { z } from 'zod';
 import { CONFIG, type Config } from '../config.js';
 import { Database } from '../database.js';
 import { StellarService } from '../stellar/stellar.service.js';
@@ -14,6 +15,8 @@ import { verifyPasskey } from './passkey.js';
 
 const NONCE_TTL_MS = 5 * 60_000;
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60_000;
+
+export const nameSchema = z.string().trim().min(1).max(40);
 
 export interface SessionUser {
   id: string;

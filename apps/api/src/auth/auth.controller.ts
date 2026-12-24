@@ -17,6 +17,7 @@ import { CONFIG, type Config } from '../config.js';
 import { ZodPipe } from '../zod-pipe.js';
 import {
   AuthService,
+  nameSchema,
   SESSION_TTL_MS,
   type SessionUser,
 } from './auth.service.js';
@@ -25,7 +26,7 @@ import { CurrentUser, SESSION_COOKIE, SessionGuard } from './session.guard.js';
 const verifySchema = z.object({
   address: z.string().refine((value) => StrKey.isValidContract(value)),
   nonce: z.string().max(100),
-  name: z.string().trim().min(1).max(40).optional(),
+  name: nameSchema.optional(),
   // Checked in detail by the WebAuthn library.
   response: z.custom<AuthenticationResponseJSON>(
     (value) => typeof (value as { id?: unknown } | null)?.id === 'string',

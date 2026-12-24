@@ -15,6 +15,8 @@ import { JobsService } from './jobs/jobs.service.js';
 import { RateLimitGuard } from './rate-limit.js';
 import { RelayController } from './relay/relay.controller.js';
 import { StellarService } from './stellar/stellar.service.js';
+import { UsersController } from './users/users.controller.js';
+import { UsersService } from './users/users.service.js';
 import { VerificationJob } from './verification/verification.job.js';
 
 @Module({
@@ -25,6 +27,7 @@ import { VerificationJob } from './verification/verification.job.js';
     CheckinsController,
     HistoryController,
     JobsController,
+    UsersController,
   ],
   providers: [
     { provide: CONFIG, useFactory: loadConfig },
@@ -37,6 +40,7 @@ import { VerificationJob } from './verification/verification.job.js';
     VerificationJob,
     EventIndexer,
     JobsService,
+    UsersService,
   ],
 })
 export class AppModule {}

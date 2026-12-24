@@ -40,6 +40,7 @@ interface StakeHabit {
   >;
   finalize_challenge: Call<{ id: Uint8Array }, Result<void>>;
   cancel_challenge: Call<{ id: Uint8Array }, Result<void>>;
+  get_claimable: Call<{ recipient: string; token: string }, bigint>;
 }
 
 /** The contract refused a call, e.g. because it is too early. */
@@ -79,6 +80,12 @@ export class StellarService {
       day,
     });
     return result !== undefined && result !== null;
+  }
+
+  /** Payouts the contract still holds because their transfer failed. */
+  async getClaimable(recipient: string, token: string): Promise<bigint> {
+    const stakehabit = await this.connect();
+    return (await stakehabit.get_claimable({ recipient, token })).result;
   }
 
   /** Records a result with the verifier key and returns the transaction. */

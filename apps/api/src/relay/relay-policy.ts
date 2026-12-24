@@ -12,6 +12,8 @@ const TOKENS = new Set(Object.values(TESTNET_TOKENS));
 const MAX_AUTH_ENTRIES = 4;
 
 export interface RelayRequest {
+  /** Contract function, or `deploy_wallet`. */
+  name: string;
   func: string;
   auth: string[];
 }
@@ -45,28 +47,33 @@ export function checkRelayRequest(
   } catch {
     throw new RelayRejected('Invalid XDR');
   }
-  if (!isAllowed(host, stakehabitContractId)) {
-    throw new RelayRejected('This transaction is not sponsored');
-  }
-  return { func, auth };
+  const name = getAllowedName(host, stakehabitContractId);
+  if (!name) throw new RelayRejected('This transaction is not sponsored');
+  return { name, func, auth };
 }
 
-function isAllowed(host: xdr.HostFunction, stakehabitContractId: string) {
+function getAllowedName(
+  host: xdr.HostFunction,
+  stakehabitContractId: string,
+): string | null {
   if (host.type === 'hostFunctionTypeInvokeContract') {
     const contract = Address.fromScAddress(
       host.invokeContract.contractAddress,
     ).toString();
     const name = host.invokeContract.functionName.toString();
-    if (contract === stakehabitContractId) return USER_FUNCTIONS.has(name);
-    return TOKENS.has(contract) && name === 'transfer';
+    const allowed =
+      contract === stakehabitContractId
+        ? USER_FUNCTIONS.has(name)
+        : TOKENS.has(contract) && name === 'transfer';
+    return allowed ? name : null;
   }
   if (host.type === 'hostFunctionTypeCreateContractV2') {
     const { executable } = host.createContractV2;
-    return (
+    const allowed =
       executable.type === 'contractExecutableWasm' &&
       Buffer.from(executable.wasmHash.toXdr()).toString('hex') ===
-        ACCOUNT_WASM_HASH
-    );
+        ACCOUNT_WASM_HASH;
+    return allowed ? 'deploy_wallet' : null;
   }
-  return false;
+  return null;
 }

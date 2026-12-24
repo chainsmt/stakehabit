@@ -31,11 +31,11 @@ const check = (func: unknown, auth: unknown = []) =>
   checkRelayRequest({ func, auth }, STAKEHABIT);
 
 test.each([
-  ['a StakeHabit user call', call(STAKEHABIT, 'create_challenge')],
-  ['a token transfer', call(TESTNET_TOKENS.USDC, 'transfer')],
-  ['an approved wallet deployment', deploy(ACCOUNT_WASM_HASH)],
-])('sponsors %s', (_, func) => {
-  expect(check(func)).toEqual({ func, auth: [] });
+  ['a StakeHabit user call', 'create_challenge', call(STAKEHABIT, 'create_challenge')],
+  ['a token transfer', 'transfer', call(TESTNET_TOKENS.USDC, 'transfer')],
+  ['an approved wallet deployment', 'deploy_wallet', deploy(ACCOUNT_WASM_HASH)],
+])('sponsors %s', (_, name, func) => {
+  expect(check(func)).toEqual({ name, func, auth: [] });
 });
 
 test.each([

@@ -162,3 +162,15 @@ model JobLease {
 
   @@map("job_leases")
 }
+
+/// Outcome of every sponsored transaction, for the pilot metrics. Holds no
+/// personal data.
+model RelayRequest {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// Contract function, or `deploy_wallet`.
+  name      String
+  succeeded Boolean
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("relay_requests")
+}
