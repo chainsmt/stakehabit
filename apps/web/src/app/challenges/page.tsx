@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { buttonClass } from '@/components/button';
+import { Details } from '@/components/details';
 import { ErrorMessage } from '@/components/field';
 import { SignedIn } from '@/components/signed-in';
 import { api, type Challenge } from '@/lib/api';
@@ -53,11 +54,13 @@ function ChallengeList() {
         </p>
       ) : (
         challenges && (
-          <dl className="mt-4 text-lg">
-            <Total label="Active challenges" value={summary.active} />
-            <Total label="Staked now" value={summary.staked} />
-            <Total label="Won so far" value={summary.won} />
-          </dl>
+          <Details
+            rows={[
+              ['Active challenges', summary.active],
+              ['Staked now', summary.staked],
+              ['Won so far', summary.won],
+            ]}
+          />
         )
       )}
       <Link href="/challenges/new" className={`mt-5 w-full ${buttonClass()}`}>
@@ -87,15 +90,6 @@ function ChallengeList() {
         ))}
       </ul>
     </>
-  );
-}
-
-function Total({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="flex justify-between gap-4 py-0.5">
-      <dt className="text-muted">{label}</dt>
-      <dd className="font-semibold tabular-nums">{value}</dd>
-    </div>
   );
 }
 

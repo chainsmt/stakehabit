@@ -55,4 +55,10 @@ async function runJobs(origin: string): Promise<void> {
   }
 }
 
-export { handle as GET, handle as POST, handle as PUT };
+export {
+  handle as DELETE,
+  handle as GET,
+  handle as PATCH,
+  handle as POST,
+  handle as PUT,
+};

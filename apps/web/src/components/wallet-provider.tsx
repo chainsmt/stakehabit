@@ -19,6 +19,8 @@ interface Wallet {
   create: (name: string) => Promise<void>;
   signIn: (name: string) => Promise<void>;
   signOut: () => Promise<void>;
+  rename: (name: string) => Promise<void>;
+  closeAccount: () => Promise<void>;
 }
 
 const WalletContext = createContext<Wallet | null>(null);
@@ -85,9 +87,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  const rename = useCallback(
+    async (name: string) => setUser(await api.rename(name)),
+    [],
+  );
+
+  const closeAccount = useCallback(async () => {
+    await api.closeAccount();
+    await getKit().disconnect();
+    setUser(null);
+  }, []);
+
   const value = useMemo(
-    () => ({ user, create, signIn, signOut }),
-    [user, create, signIn, signOut],
+    () => ({ user, create, signIn, signOut, rename, closeAccount }),
+    [user, create, signIn, signOut, rename, closeAccount],
   );
   return <WalletContext value={value}>{children}</WalletContext>;
 }

@@ -60,6 +60,13 @@ export interface Movement {
   occurredAt: string;
 }
 
+/** A payout whose transfer failed, waiting in the contract. */
+export interface HeldPayout {
+  contractAddress: string;
+  token: TokenCode;
+  amount: string;
+}
+
 export interface NewChallenge {
   title: string;
   description: string;
@@ -119,6 +126,9 @@ export const api = {
   }) => request<User>('/auth/verify', body),
   signOut: () => request<void>('/auth/logout', {}),
   transactions: () => request<Movement[]>('/wallet/me/transactions'),
+  heldPayouts: () => request<HeldPayout[]>('/wallet/me/claimable'),
+  rename: (name: string) => request<User>('/users/me', { name }, 'PATCH'),
+  closeAccount: () => request<void>('/users/me', undefined, 'DELETE'),
   challenges: () => request<Challenge[]>('/challenges'),
   challenge: (id: string) => request<Challenge>(`/challenges/${id}`),
   checkIn: (id: string, body: { value: number; note: string }) =>

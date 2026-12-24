@@ -40,6 +40,7 @@ const CONTRACT_ERRORS: Record<string, string> = {
   12: 'This invitation link is not valid. Ask your friend for the full link.',
   13: 'You cannot join your own challenge. Send the link to a friend.',
   19: 'Daily results are still being recorded. Try again in a few minutes.',
+  20: 'There is nothing to claim.',
 };
 
 export function describeError(error: unknown): string {

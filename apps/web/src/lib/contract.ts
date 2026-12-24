@@ -8,7 +8,7 @@ import {
 } from './config';
 import { hexToBytes } from './hex';
 import { getKit, requireSuccess } from './kit';
-import type { NewChallenge, Terms } from './api';
+import type { HeldPayout, NewChallenge, Terms } from './api';
 
 type Call<A> = (args: A) => Promise<contract.AssembledTransaction<unknown>>;
 
@@ -21,6 +21,7 @@ interface StakeHabitClient {
   }>;
   cancel_challenge: Call<{ id: Uint8Array }>;
   finalize_challenge: Call<{ id: Uint8Array }>;
+  claim: Call<{ recipient: string; token: string }>;
 }
 
 const clients = new Map<string, Promise<StakeHabitClient>>();
@@ -110,4 +111,14 @@ export async function cancelChallenge(challenge: OnChain): Promise<string> {
 export async function finalizeChallenge(challenge: OnChain): Promise<string> {
   const { id, client } = target(challenge);
   return submit((await client).finalize_challenge({ id }));
+}
+
+export async function claimPayout(
+  address: string,
+  { contractAddress, token }: HeldPayout,
+): Promise<string> {
+  const client = await getClient(contractAddress);
+  return submit(
+    client.claim({ recipient: address, token: TOKENS[token].contract }),
+  );
 }

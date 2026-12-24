@@ -82,7 +82,8 @@ function NewChallenge({ address }: { address: string }) {
         </div>
         <p className="border-l-4 border-pool pl-4">
           Check-ins are self-reported and your friend cannot reject them. Only
-          challenge someone you trust. Your stake is locked until the challenge
+          challenge someone you trust. StakeHabit&apos;s server records each
+          day&apos;s result on Stellar. Your stake is locked until the challenge
           ends, or until you cancel before your friend joins.
         </p>
         <Button type="submit" disabled={pending !== null} className="w-full">

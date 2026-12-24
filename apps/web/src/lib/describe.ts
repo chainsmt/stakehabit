@@ -19,6 +19,27 @@ export function formatTime(iso: string): string {
   });
 }
 
+const UNITS = [
+  ['day', 86_400],
+  ['hour', 3_600],
+  ['minute', 60],
+  ['second', 1],
+] as const;
+
+/** The two largest units, like "2 days 3 hours". */
+export function formatDuration(ms: number): string {
+  let rest = Math.max(0, Math.ceil(ms / 1000));
+  const first = UNITS.findIndex(([, seconds]) => rest >= seconds);
+  if (first === -1) return '0 seconds';
+  const parts: string[] = [];
+  for (const [unit, seconds] of UNITS.slice(first, first + 2)) {
+    const count = Math.floor(rest / seconds);
+    rest %= seconds;
+    if (count > 0) parts.push(`${count} ${unit}${count === 1 ? '' : 's'}`);
+  }
+  return parts.join(' ');
+}
+
 /** Zero-based day that is open for check-ins, with its closing time. */
 export function getOpenDay(
   { status, startAt, endAt, durationDays }: Terms,

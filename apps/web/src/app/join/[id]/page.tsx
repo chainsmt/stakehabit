@@ -55,6 +55,7 @@ export default function JoinPage({ params }: PageProps<'/join/[id]'>) {
             <>
               <p className="mt-6 mb-6 border-l-4 border-pool pl-4">
                 Check-ins are self-reported and neither of you can reject them.
+                StakeHabit&apos;s server records each day&apos;s result on Stellar.
                 Your stake is locked until the challenge ends, and you cannot
                 leave early. Join before {formatTime(invite.joinDeadline!)}.
               </p>

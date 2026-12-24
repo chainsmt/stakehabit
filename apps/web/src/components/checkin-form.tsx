@@ -47,7 +47,7 @@ export function CheckinForm({
         {describeProgress(done, dailyTarget, targetUnit)}
       </p>
       <p className="mb-4 text-muted">
-        You can change this until {formatTime(new Date(day.closesAt).toISOString())}.
+        Self-reported, not verified. You can change it until {formatTime(new Date(day.closesAt).toISOString())}.
       </p>
       <Field
         label={`Your ${targetUnit} today`}

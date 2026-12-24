@@ -2,15 +2,23 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/button';
+import { Details } from '@/components/details';
 import { ErrorMessage } from '@/components/field';
 import { SignedIn } from '@/components/signed-in';
 import { useWallet } from '@/components/wallet-provider';
 import { formatAmount } from '@/lib/amount';
-import { api, type Movement } from '@/lib/api';
+import {
+  api,
+  type Challenge,
+  type HeldPayout,
+  type Movement,
+} from '@/lib/api';
 import { getBalances, type Balances } from '@/lib/balances';
 import { TOKENS } from '@/lib/config';
+import { claimPayout } from '@/lib/contract';
 import { formatTime } from '@/lib/describe';
 import { getKit, requireSuccess } from '@/lib/kit';
+import { summarize } from '@/lib/summary';
 import { useAction } from '@/lib/use-action';
 
 export default function WalletPage() {
@@ -45,6 +53,8 @@ function WalletView({ address }: { address: string }) {
           </div>
         ))}
       </dl>
+      <Stakes />
+      <HeldPayouts address={address} onClaimed={refresh} />
 
       <Button
         className="mt-6 w-full"
@@ -82,6 +92,72 @@ function WalletView({ address }: { address: string }) {
       </div>
 
       <History />
+    </>
+  );
+}
+
+function Stakes() {
+  const [challenges, setChallenges] = useState<Challenge[]>();
+  const { error, run } = useAction();
+  useEffect(
+    () => void run('load', async () => setChallenges(await api.challenges())),
+    [run],
+  );
+  if (!challenges) return <ErrorMessage>{error}</ErrorMessage>;
+  const { staked, won } = summarize(challenges, 0);
+  return (
+    <Details
+      rows={[
+        ['Locked in challenges', staked],
+        ['Won so far', won],
+      ]}
+    />
+  );
+}
+
+/** Appears only when a payout failed, for example to a frozen wallet. */
+function HeldPayouts({
+  address,
+  onClaimed,
+}: {
+  address: string;
+  onClaimed: () => Promise<void>;
+}) {
+  const [payouts, setPayouts] = useState<HeldPayout[]>([]);
+  const { pending, error, run } = useAction();
+  const load = useCallback(
+    async () => setPayouts(await api.heldPayouts()),
+    [],
+  );
+  useEffect(() => void run('load', load), [load, run]);
+
+  return (
+    <>
+      {payouts.map((payout) => {
+        const amount = `${formatAmount(BigInt(payout.amount))} ${payout.token}`;
+        return (
+          <section key={payout.token} className="mt-6 rounded-2xl bg-white p-5">
+            <h2 className="text-xl font-bold">{amount} is waiting for you</h2>
+            <p className="mt-1">
+              The payout could not be delivered to your wallet, so the contract
+              keeps it for you.
+            </p>
+            <Button
+              className="mt-4 w-full"
+              disabled={pending !== null}
+              onClick={() =>
+                void run('claim', async () => {
+                  await claimPayout(address, payout);
+                  await Promise.all([load(), onClaimed()]);
+                })
+              }
+            >
+              {pending === 'claim' ? 'Claiming' : `Claim ${amount}`}
+            </Button>
+          </section>
+        );
+      })}
+      <ErrorMessage>{error}</ErrorMessage>
     </>
   );
 }

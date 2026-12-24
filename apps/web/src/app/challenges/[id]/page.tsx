@@ -3,6 +3,7 @@
 import { use, useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/button';
 import { CheckinForm } from '@/components/checkin-form';
+import { Details } from '@/components/details';
 import { DuelBoard, type BoardDay } from '@/components/duel-board';
 import { ErrorMessage } from '@/components/field';
 import { SignedIn } from '@/components/signed-in';
@@ -11,7 +12,9 @@ import { cancelChallenge, finalizeChallenge } from '@/lib/contract';
 import {
   describeGoal,
   describeStatus,
+  formatDuration,
   formatStake,
+  formatTime,
   getOpenDay,
 } from '@/lib/describe';
 import { getInviteLink } from '@/lib/invite';
@@ -63,6 +66,8 @@ function ChallengeView({ id }: { id: string }) {
         {describeStatus(challenge, now)}
       </p>
       {challenge.description && <p className="mt-3">{challenge.description}</p>}
+
+      <Details rows={describeTerms(challenge, now)} />
 
       {status === 'open' && (
         <section className="mt-6">
@@ -118,11 +123,44 @@ function ChallengeView({ id }: { id: string }) {
             right={{ name: friend?.name ?? 'Your friend', days: toDays(friend, challenge) }}
             pool={formatStake(challenge, opponent ? 2n : 1n)}
           />
+          <p className="mt-4 text-muted">
+            All numbers are self-reported, not verified. StakeHabit&apos;s
+            server records each day&apos;s result on Stellar after the day
+            ends.
+          </p>
         </section>
       )}
       <Notes sides={[creator, ...(opponent ? [opponent] : [])]} />
     </>
   );
+}
+
+function describeTerms(
+  challenge: Challenge,
+  now: number,
+): [string, string][] {
+  const { status, category, joinDeadline, startAt, endAt } = challenge;
+  const rows: [string, string][] = [
+    ['Category', category.charAt(0).toUpperCase() + category.slice(1)],
+    ['Stake each', formatStake(challenge)],
+  ];
+  if (startAt && endAt) {
+    rows.push(['Starts', formatTime(startAt)], ['Ends', formatTime(endAt)]);
+  }
+  const deadlines: [string, string | null][] =
+    status === 'open'
+      ? [['Time left to join', joinDeadline]]
+      : status === 'active'
+        ? [
+            ['Time until the start', startAt],
+            ['Time left', endAt],
+          ]
+        : [];
+  const next = deadlines.find(([, at]) => at && Date.parse(at) > now);
+  if (next?.[1]) {
+    rows.push([next[0], formatDuration(Date.parse(next[1]) - now)]);
+  }
+  return rows;
 }
 
 /** The friend's days are empty until someone joins. */
