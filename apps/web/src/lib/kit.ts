@@ -56,7 +56,9 @@ export function describeError(error: unknown): string {
       );
     }
   }
-  return error instanceof Error
-    ? error.message
+  // Stellar RPC errors are plain objects with a message.
+  const { message } = (error ?? {}) as { message?: unknown };
+  return typeof message === 'string' && message
+    ? message
     : 'Something went wrong. Try again.';
 }
