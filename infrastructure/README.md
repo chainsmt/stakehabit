@@ -12,6 +12,7 @@ contracts; redeploy and update the table afterwards.
 ```bash
 infrastructure/deploy-testnet.sh production|demo|smoke
 infrastructure/smoke-test.sh SMOKE_CONTRACT_ID
+infrastructure/claim-test.sh SMOKE_CONTRACT_ID   # frozen recipient, about 4 minutes
 infrastructure/send-test-usdc.sh WALLET_ADDRESS AMOUNT
 psql "$DATABASE_URL" -f infrastructure/metrics.sql   # pilot metrics
 ```
