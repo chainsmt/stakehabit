@@ -575,7 +575,7 @@ Timing settings (day length, invitation period, and grace period) are constructo
 - Daily results can only be submitted by the authorized verifier.
 - Settlement cannot occur before the conditions in 4.5 are met, and can occur only once.
 - The winner receives the entire reward pool. In case of a tie, both participants receive their original stakes back.
-- If a payout transfer fails, for example because the issuer froze the recipient, the amount is credited to that recipient and can be claimed later. One blocked recipient must not prevent the other from being paid.
+- If a payout transfer fails, for example because the issuer froze the recipient, the amount is credited to that recipient and can be claimed later. One blocked recipient must not prevent the other from being paid. Transaction simulation underestimates the write limit when a transfer is rolled back, so the backend raises the limit of every settlement and refund. Clients that only use the simulated limits cannot settle a challenge with a blocked recipient.
 - Pausing blocks only new challenges and joins. Results, settlement, cancellation, and claims must keep working, so a pause can never lock user funds.
 - Every state change emits an event.
 

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { contract, Keypair } from '@stellar/stellar-sdk';
+import { contract, Keypair, rpc } from '@stellar/stellar-sdk';
 import {
   CONFIG,
   NETWORK_PASSPHRASE,
@@ -112,13 +112,21 @@ export class StellarService {
 
   async finalize(inviteHash: string): Promise<string> {
     const stakehabit = await this.connect();
-    return send(await stakehabit.finalize_challenge({ id: bytes(inviteHash) }));
+    return send(
+      withPayoutHeadroom(
+        await stakehabit.finalize_challenge({ id: bytes(inviteHash) }),
+      ),
+    );
   }
 
   /** Refunds the creator after the invitation has expired. */
   async refundExpired(inviteHash: string): Promise<string> {
     const stakehabit = await this.connect();
-    return send(await stakehabit.cancel_challenge({ id: bytes(inviteHash) }));
+    return send(
+      withPayoutHeadroom(
+        await stakehabit.cancel_challenge({ id: bytes(inviteHash) }),
+      ),
+    );
   }
 
   private connect(): Promise<StakeHabit> {
@@ -160,6 +168,36 @@ export class StellarService {
 
 function bytes(hex: string): Uint8Array {
   return Buffer.from(hex, 'hex');
+}
+
+/** Covers two payouts, which is the most that one call makes. */
+const EXTRA_WRITE_BYTES = 2_048;
+/** In stroops. More than the network charges for the extra bytes. */
+const EXTRA_RESOURCE_FEE = 100_000n;
+
+/**
+ * Raises the simulated limits of a call that pays out. When the recipient is
+ * frozen, the contract keeps the payout and rolls the transfer back. The
+ * simulation leaves the rolled-back writes out, but the network counts them
+ * and would reject the call. Must run before the result is read, because the
+ * SDK copies the limits then.
+ */
+function withPayoutHeadroom<T>(
+  transaction: contract.AssembledTransaction<T>,
+): contract.AssembledTransaction<T> {
+  const { simulation } = transaction;
+  if (simulation && rpc.Api.isSimulationSuccess(simulation)) {
+    const { transactionData } = simulation;
+    const { resources, resourceFee } = transactionData.build();
+    transactionData
+      .setResources(
+        Number(resources.instructions),
+        Number(resources.diskReadBytes),
+        Number(resources.writeBytes) + EXTRA_WRITE_BYTES,
+      )
+      .setResourceFee(BigInt(resourceFee) + EXTRA_RESOURCE_FEE);
+  }
+  return transaction;
 }
 
 async function send(
