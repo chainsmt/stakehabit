@@ -9,7 +9,7 @@ interface EventRow {
 interface Row {
   participants: {
     role: 'creator' | 'opponent';
-    user: { name: string };
+    user: { name: string; wallet: { contractAddress: string } | null };
   }[];
 }
 
@@ -30,8 +30,16 @@ function describe({ type, payload }: EventRow, row: Row): string {
     case 'challenge_cancelled':
       return `${name('creator')} got the stake back`;
     case 'result_submitted': {
-      const { day, success } = payload as { day: number; success: boolean };
-      return `Day ${day + 1} recorded: target ${success ? 'met' : 'missed'}`;
+      const { day, success, actor } = payload as {
+        day: number;
+        success: boolean;
+        actor?: string;
+      };
+      const player = row.participants.find(
+        ({ user }) => actor && user.wallet?.contractAddress === actor,
+      );
+      const who = player ? `${player.user.name}, day` : 'Day';
+      return `${who} ${day + 1}: target ${success ? 'met' : 'missed'}`;
     }
     case 'challenge_settled': {
       const result = payload as {

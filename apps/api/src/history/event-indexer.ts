@@ -72,7 +72,7 @@ function cursorLedger(cursor: string): number {
 }
 
 function toRow(event: rpc.Api.EventResponse, contractAddress: string) {
-  const [type, subject] = event.topic.map((topic) => scValToNative(topic));
+  const [type, subject, actor] = event.topic.map((topic) => scValToNative(topic));
   return {
     id: event.id,
     contractAddress,
@@ -80,7 +80,8 @@ function toRow(event: rpc.Api.EventResponse, contractAddress: string) {
     inviteHash: subject instanceof Uint8Array ? toHex(subject) : null,
     txHash: event.txHash,
     occurredAt: new Date(event.ledgerClosedAt),
-    payload: toJson(scValToNative(event.value)),
+    // The third topic is the address that the event is about.
+    payload: toJson({ ...scValToNative(event.value), actor }),
   };
 }
 

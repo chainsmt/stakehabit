@@ -33,7 +33,7 @@ test('plays a practice round alone', async ({ browser }) => {
 
   const record = page.getByRole('region', { name: 'Record on Stellar' });
   await expect(record.getByRole('listitem')).toContainText(
-    ['Ada staked', 'Practice opponent staked', 'Day 1', 'Day 1', 'Day 2', 'Day 2', 'Pool paid to Ada'],
+    ['Ada staked', 'Practice opponent staked', 'Ada, day 1', 'opponent, day 1', 'Ada, day 2', 'opponent, day 2', 'Pool paid to Ada'],
     { timeout: 45_000 },
   );
   // It does not count in the statistics.

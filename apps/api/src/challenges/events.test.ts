@@ -3,8 +3,8 @@ import { describeEvent } from './events.js';
 
 const row = {
   participants: [
-    { role: 'creator' as const, user: { name: 'Ada' } },
-    { role: 'opponent' as const, user: { name: 'Deniz' } },
+    { role: 'creator' as const, user: { name: 'Ada', wallet: { contractAddress: 'CA' } } },
+    { role: 'opponent' as const, user: { name: 'Deniz', wallet: null } },
   ],
 };
 const describe = (type: string, payload: unknown = {}) =>
@@ -16,7 +16,8 @@ const describe = (type: string, payload: unknown = {}) =>
 test.each([
   ['challenge_created', {}, 'Ada staked'],
   ['challenge_joined', {}, 'Deniz staked'],
-  ['result_submitted', { day: 0, success: true }, 'Day 1 recorded: target met'],
+  ['result_submitted', { day: 0, success: true, actor: 'CA' }, 'Ada, day 1: target met'],
+  ['result_submitted', { day: 1, success: false }, 'Day 2: target missed'],
   ['challenge_settled', { creator_score: 2, opponent_score: 1 }, 'Pool paid to Ada'],
   ['challenge_settled', { creator_score: 0, opponent_score: 1 }, 'Pool paid to Deniz'],
   ['challenge_settled', { creator_score: 1, opponent_score: 1 }, 'Tie, both stakes returned'],
