@@ -27,6 +27,12 @@ export class SessionGuard implements CanActivate {
   }
 }
 
+/** Identifies the session that a request belongs to. */
+export const SessionToken = createParamDecorator(
+  (_: unknown, context: ExecutionContext): string =>
+    context.switchToHttp().getRequest<AuthedRequest>().cookies[SESSION_COOKIE],
+);
+
 export const CurrentUser = createParamDecorator(
   (_: unknown, context: ExecutionContext) =>
     context.switchToHttp().getRequest<AuthedRequest>().user,

@@ -35,10 +35,13 @@ export class RelayController {
   @RateLimit(30)
   async relay(@Body() body: unknown) {
     try {
-      const { name, ...request } = checkRelayRequest(
+      const { name, wallet, ...request } = checkRelayRequest(
         body,
         this.config.stakehabitContractId,
       );
+      if (wallet && !(await this.isKnown(wallet))) {
+        throw new RelayRejected('This transaction is not sponsored');
+      }
       const { transactionId, hash, status } = await this.record(name, () =>
         this.channels.submitSorobanTransaction(request),
       );
@@ -51,6 +54,10 @@ export class RelayController {
       this.logger.warn(`Relayer failed: ${code} ${message}`);
       throw failure(502, message, code);
     }
+  }
+
+  private async isKnown(contractAddress: string): Promise<boolean> {
+    return (await this.db.wallet.count({ where: { contractAddress } })) > 0;
   }
 
   /** Stores the outcome. A failed insert must not hide the transaction. */

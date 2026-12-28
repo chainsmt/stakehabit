@@ -45,11 +45,30 @@ interface StakeHabit {
 
 /** The contract refused a call, e.g. because it is too early. */
 export class ContractRejected extends Error {}
+interface ContextRule {
+  context_type: { tag: string };
+  valid_until?: number | null;
+  signers: { tag: string; values: readonly unknown[] }[];
+  policies: string[];
+}
+
 interface SmartAccountReads {
   get_context_rule: Call<
     { context_rule_id: number },
-    { signers: { tag: string; values: readonly unknown[] }[] }
+    ContextRule | { error: unknown }
   >;
+  /** Rules that exist now. IDs of removed rules are not used again. */
+  get_context_rules_count: () => Promise<contract.AssembledTransaction<number>>;
+}
+
+/** Rules are read in batches, up to a limit that bounds a sign-in. */
+const RULE_BATCH = 4;
+const MAX_RULE_IDS = 40;
+
+export interface WalletPasskey {
+  ruleId: number;
+  credentialId: string;
+  publicKey: Uint8Array;
 }
 
 @Injectable()
@@ -142,28 +161,67 @@ export class StellarService {
   }
 
   /**
-   * Public key of a Passkey that controls the wallet, read from the wallet's
-   * default rule. Undefined when the Passkey is not a signer.
+   * The Passkeys that control the wallet alone. A rule without a policy needs
+   * all of its signers, so each Passkey has a rule of its own.
    */
-  async getPasskeyPublicKey(
-    wallet: string,
-    credentialId: Uint8Array,
-  ): Promise<Uint8Array | undefined> {
+  async getPasskeys(wallet: string): Promise<WalletPasskey[]> {
     const account = await client<SmartAccountReads>(wallet);
-    const { result } = await account.get_context_rule({ context_rule_id: 0 });
-    for (const { tag, values } of result.signers) {
-      const [verifier, keyData] = values;
-      if (
-        tag === 'External' &&
-        verifier === WEBAUTHN_VERIFIER &&
-        keyData instanceof Uint8Array &&
-        Buffer.from(keyData.subarray(65)).equals(credentialId)
-      ) {
-        return keyData.subarray(0, 65);
-      }
+    const count = (await account.get_context_rules_count()).result;
+    const passkeys: (WalletPasskey | null)[] = [];
+    let found = 0;
+    for (let first = 0; found < count && first < MAX_RULE_IDS; ) {
+      const size = Math.min(RULE_BATCH, first === 0 ? count : RULE_BATCH);
+      const rules = await Promise.all(
+        Array.from({ length: size }, (_, i) => readRule(account, first + i)),
+      );
+      rules.forEach((rule, i) => {
+        if (rule) found++;
+        passkeys.push(toPasskey(first + i, rule));
+      });
+      first += size;
     }
-    return undefined;
+    return passkeys.filter((passkey) => passkey !== null);
   }
+}
+
+/** Null when the wallet has no rule with this ID. */
+async function readRule(
+  account: SmartAccountReads,
+  id: number,
+): Promise<ContextRule | null> {
+  const { result } = await account.get_context_rule({ context_rule_id: id });
+  // The SDK returns the errors that the contract declares.
+  return 'signers' in result ? result : null;
+}
+
+function toPasskey(
+  ruleId: number,
+  rule: ContextRule | null,
+): WalletPasskey | null {
+  const [signer, ...others] = rule?.signers ?? [];
+  if (
+    !rule ||
+    !signer ||
+    others.length > 0 ||
+    rule.policies.length > 0 ||
+    rule.context_type.tag !== 'Default' ||
+    typeof rule.valid_until === 'number'
+  ) {
+    return null;
+  }
+  const [verifier, keyData] = signer.values;
+  if (
+    signer.tag !== 'External' ||
+    verifier !== WEBAUTHN_VERIFIER ||
+    !(keyData instanceof Uint8Array)
+  ) {
+    return null;
+  }
+  return {
+    ruleId,
+    credentialId: Buffer.from(keyData.subarray(65)).toString('base64url'),
+    publicKey: keyData.subarray(0, 65),
+  };
 }
 
 function bytes(hex: string): Uint8Array {

@@ -12,6 +12,8 @@ import { EventIndexer } from './history/event-indexer.js';
 import { HistoryController } from './history/history.controller.js';
 import { JobsController } from './jobs/jobs.controller.js';
 import { JobsService } from './jobs/jobs.service.js';
+import { PasskeysController } from './passkeys/passkeys.controller.js';
+import { PasskeysService } from './passkeys/passkeys.service.js';
 import { RateLimitGuard } from './rate-limit.js';
 import { RelayController } from './relay/relay.controller.js';
 import { StellarService } from './stellar/stellar.service.js';
@@ -27,6 +29,7 @@ import { VerificationJob } from './verification/verification.job.js';
     CheckinsController,
     HistoryController,
     JobsController,
+    PasskeysController,
     UsersController,
   ],
   providers: [
@@ -40,6 +43,7 @@ import { VerificationJob } from './verification/verification.job.js';
     VerificationJob,
     EventIndexer,
     JobsService,
+    PasskeysService,
     UsersService,
   ],
 })

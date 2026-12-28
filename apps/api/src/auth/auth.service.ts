@@ -3,6 +3,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import type { AuthenticationResponseJSON } from '@simplewebauthn/server';
@@ -50,7 +51,8 @@ export class AuthService {
 
   /** Verifies a wallet's Passkey and returns a new session token. */
   async signIn(input: {
-    address: string;
+    /** Left out when the Passkey has signed in here before. */
+    address?: string | undefined;
     nonce: string;
     name?: string | undefined;
     response: AuthenticationResponseJSON;
@@ -60,8 +62,9 @@ export class AuthService {
     });
     if (count === 0) throw new UnauthorizedException('Sign-in request expired');
 
-    const publicKey = await this.verify(input);
-    const { address } = input;
+    const address = input.address ?? (await this.findWallet(input.response.id));
+    if (!address) throw new NotFoundException('This Passkey is new here');
+    const publicKey = await this.verify({ ...input, address });
     const wallet = await this.db.wallet.findUnique({
       where: { contractAddress: address },
       include: { user: true },
@@ -104,8 +107,23 @@ export class AuthService {
     return { id, name, address: wallet.contractAddress };
   }
 
+  async signOutOthers(user: SessionUser, token: string): Promise<void> {
+    await this.db.session.deleteMany({
+      where: { userId: user.id, tokenHash: { not: hash(token) } },
+    });
+  }
+
   async signOut(token: string): Promise<void> {
     await this.db.session.deleteMany({ where: { tokenHash: hash(token) } });
+  }
+
+  private async findWallet(credentialId: string): Promise<string | undefined> {
+    const wallet = await this.db.wallet.findFirst({
+      where: {
+        OR: [{ credentialId }, { backupPasskeys: { some: { credentialId } } }],
+      },
+    });
+    return wallet?.contractAddress;
   }
 
   private async verify(input: {
@@ -114,10 +132,10 @@ export class AuthService {
     response: AuthenticationResponseJSON;
   }): Promise<Uint8Array> {
     try {
-      const publicKey = await this.stellar.getPasskeyPublicKey(
-        input.address,
-        Buffer.from(input.response.id, 'base64url'),
-      );
+      const passkeys = await this.stellar.getPasskeys(input.address);
+      const publicKey = passkeys.find(
+        ({ credentialId }) => credentialId === input.response.id,
+      )?.publicKey;
       const { nonce, response } = input;
       const origin = this.config.webOrigin;
       if (

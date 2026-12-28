@@ -29,8 +29,23 @@ model Wallet {
   publicKey       Bytes    @map("public_key")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
   user            User     @relation(fields: [userId], references: [id])
+  backupPasskeys  BackupPasskey[]
 
   @@map("wallets")
+}
+
+/// Passkeys added after the wallet was created. Stellar decides which ones
+/// control the wallet. This is what a new device needs to recognize them.
+model BackupPasskey {
+  credentialId String   @id @map("credential_id")
+  walletId     String   @map("wallet_id") @db.Uuid
+  name         String
+  /// How the wallet was created on Stellar. Public, and checked by the device.
+  birth        Json
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  wallet       Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@map("backup_passkeys")
 }
 
 /// Single-use values that a Passkey signs to open a session.

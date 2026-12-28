@@ -38,6 +38,12 @@ test.each([
   expect(check(func)).toEqual({ name, func, auth: [] });
 });
 
+test('names the wallet whose Passkeys change', () => {
+  const func = call(OTHER, 'add_context_rule');
+  const name = 'add_context_rule';
+  expect(check(func)).toEqual({ name, wallet: OTHER, func, auth: [] });
+});
+
 test.each([
   ['an admin call', call(STAKEHABIT, 'pause')],
   ['another contract', call(OTHER, 'create_challenge')],

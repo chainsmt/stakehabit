@@ -24,7 +24,10 @@ import {
 import { CurrentUser, SESSION_COOKIE, SessionGuard } from './session.guard.js';
 
 const verifySchema = z.object({
-  address: z.string().refine((value) => StrKey.isValidContract(value)),
+  address: z
+    .string()
+    .refine((value) => StrKey.isValidContract(value))
+    .optional(),
   nonce: z.string().max(100),
   name: nameSchema.optional(),
   // Checked in detail by the WebAuthn library.
