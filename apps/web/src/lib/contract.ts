@@ -24,12 +24,16 @@ interface StakeHabitClient {
   claim: Call<{ recipient: string; token: string }>;
 }
 
-const clients = new Map<string, Promise<StakeHabitClient>>();
+interface TokenClient {
+  transfer: Call<{ from: string; to: string; amount: bigint }>;
+}
 
-function getClient(contractId: string): Promise<StakeHabitClient> {
-  let client = clients.get(contractId);
+const clients = new Map<string, Promise<unknown>>();
+
+function getClient<T = StakeHabitClient>(contractId: string): Promise<T> {
+  let client = clients.get(contractId) as Promise<T> | undefined;
   if (!client) {
-    client = contract.Client.from<StakeHabitClient>({
+    client = contract.Client.from<T>({
       contractId,
       networkPassphrase: NETWORK_PASSPHRASE,
       rpcUrl: RPC_URL,
@@ -51,7 +55,7 @@ async function requireBalance(address: string, token: TokenCode, stake: bigint) 
   const balances = await getBalances(address);
   if (balances[token] < stake) {
     throw new Error(
-      `Your wallet does not have enough ${token} for this stake. Add ${token} in Wallet first.`,
+      `Your wallet does not have enough ${token} for this. Add ${token} in Wallet first.`,
     );
   }
 }
@@ -121,4 +125,26 @@ export async function claimPayout(
   return submit(
     client.claim({ recipient: address, token: TOKENS[token].contract }),
   );
+}
+
+/** Token contract errors that depend on the recipient, by code. */
+const RECIPIENT_ERRORS: Record<string, string> = {
+  6: 'This address does not exist on Stellar yet.',
+  11: 'This address is not allowed to receive this currency.',
+  13: 'This address has not been set up to receive this currency.',
+};
+
+export async function sendTokens(
+  address: string,
+  { token, to, amount }: { token: TokenCode; to: string; amount: bigint },
+): Promise<string> {
+  await requireBalance(address, token, amount);
+  const client = await getClient<TokenClient>(TOKENS[token].contract);
+  try {
+    return await submit(client.transfer({ from: address, to, amount }));
+  } catch (cause) {
+    const code = /Error\(Contract, #(\d+)\)/.exec(String(cause))?.[1];
+    const message = RECIPIENT_ERRORS[code ?? ''];
+    throw message ? new Error(message) : cause;
+  }
 }

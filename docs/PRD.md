@@ -131,7 +131,7 @@ Technical requirements:
 - Route fee-sponsored transactions through a server-side relayer proxy. Relayer API credentials stay on the server, and the proxy only relays allowlisted contracts and functions, with rate limits per client address, because a new user has no session yet.
 - Do not mark wallet creation as complete until the blockchain transaction is confirmed.
 - Passkeys are bound to a domain (the WebAuthn relying party ID). Fix the production domain before onboarding pilot users, because changing it makes existing Passkeys unusable.
-- Synced Passkeys (iCloud Keychain, Google Password Manager) cover device migration in the MVP. Adding a second signer as a recovery key is required before Mainnet. Until then, users must be told that losing the Passkey means losing access to the wallet.
+- Synced Passkeys (iCloud Keychain, Google Password Manager) cover device migration. Users can also add backup Passkeys and remove lost ones. Each Passkey needs its own context rule: a rule without a policy requires all of its signers, so a second signer in the default rule would lock the wallet. Users must be told that losing every Passkey means losing the wallet.
 
 ## 4.2. Challenge Creation
 
@@ -701,7 +701,7 @@ Since StakeHabit manages real digital assets, security is a fundamental product 
 - Use Passkey-based smart wallets.
 - Never store private key material on the backend.
 - Keep relayer secrets exclusively on the server.
-- Require a recovery signer before Mainnet (see 4.1).
+- Require a backup Passkey before Mainnet (see 4.1). On Testnet it is optional.
 - Smart Account Kit has not been independently audited. This is acceptable on Testnet and must be reassessed before Mainnet.
 
 ## Blockchain Security
@@ -775,7 +775,7 @@ These are initial targets to validate during the pilot, not claims about existin
 | Gambling or prize contest regulation | Testnet only until legal review is complete |
 | Testnet reset deletes contracts and wallets | Scripted redeployment and per-deployment configuration |
 | Health data synchronization failures | Retry mechanisms and error handling |
-| Lost Passkeys | Synced Passkeys in the MVP, recovery signer before Mainnet |
+| Lost Passkeys | Synced Passkeys and backup Passkeys, required before Mainnet |
 | Verifier downtime | Retries, monitoring, 24-hour grace period, refund on a 0–0 tie |
 | Failed blockchain transactions | Transaction confirmation and idempotent operations |
 | Incorrect token addresses | Token allowlist and network-specific configuration |

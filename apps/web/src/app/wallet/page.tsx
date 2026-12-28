@@ -1,7 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Button } from '@/components/button';
+import { Button, buttonClass } from '@/components/button';
 import { Details } from '@/components/details';
 import { ErrorMessage } from '@/components/field';
 import { SignedIn } from '@/components/signed-in';
@@ -68,6 +69,12 @@ function WalletView({ address }: { address: string }) {
       >
         {pending === 'fund' ? 'Adding test XLM' : 'Add test XLM'}
       </Button>
+      <Link
+        href="/wallet/send"
+        className={`mt-3 w-full ${buttonClass('secondary')}`}
+      >
+        Send
+      </Link>
       <ErrorMessage>{error}</ErrorMessage>
 
       <h2 className="mt-10 text-xl font-bold">Your address</h2>
@@ -90,6 +97,18 @@ function WalletView({ address }: { address: string }) {
           Sign out
         </Button>
       </div>
+
+      <h2 className="mt-10 text-xl font-bold">Passkeys</h2>
+      <p className="mt-1">
+        Without a Passkey, nobody can open this wallet, not even StakeHabit.
+        Keep a backup on another device.
+      </p>
+      <Link
+        href="/wallet/passkeys"
+        className={`mt-3 ${buttonClass('secondary')}`}
+      >
+        Manage Passkeys
+      </Link>
 
       <History />
     </>

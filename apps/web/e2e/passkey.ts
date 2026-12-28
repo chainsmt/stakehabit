@@ -2,6 +2,11 @@ import type { Browser, Page } from '@playwright/test';
 
 /** Opens a page in its own profile with a virtual Passkey authenticator. */
 export async function newUserPage(browser: Browser): Promise<Page> {
+  return (await newDevice(browser)).page;
+}
+
+/** Like newUserPage, with access to the Passkeys that it stores. */
+export async function newDevice(browser: Browser) {
   const page = await (await browser.newContext()).newPage();
   page.on('console', async (message) => {
     if (message.type() !== 'error') return;
@@ -12,7 +17,7 @@ export async function newUserPage(browser: Browser): Promise<Page> {
   });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
     options: {
       protocol: 'ctap2',
       transport: 'internal',
@@ -22,5 +27,5 @@ export async function newUserPage(browser: Browser): Promise<Page> {
       automaticPresenceSimulation: true,
     },
   });
-  return page;
+  return { page, cdp, authenticatorId };
 }

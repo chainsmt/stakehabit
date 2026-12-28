@@ -11,6 +11,7 @@ import {
 } from './config';
 
 let kit: SmartAccountKit | undefined;
+export const storage = new IndexedDBStorage();
 
 /** Browser only: Passkeys and stored sessions need the window. */
 export function getKit(): SmartAccountKit {
@@ -21,7 +22,7 @@ export function getKit(): SmartAccountKit {
     webauthnVerifierAddress: WEBAUTHN_VERIFIER,
     relayerUrl: `${window.location.origin}/api/relay`,
     rpName: 'StakeHabit',
-    storage: new IndexedDBStorage(),
+    storage,
   });
   return kit;
 }

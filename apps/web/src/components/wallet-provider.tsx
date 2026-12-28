@@ -11,7 +11,8 @@ import {
   type ReactNode,
 } from 'react';
 import { api, ApiError, type User } from '@/lib/api';
-import { getKit, requireSuccess } from '@/lib/kit';
+import { hexToBytes } from '@/lib/hex';
+import { getKit, requireSuccess, storage } from '@/lib/kit';
 
 interface Wallet {
   /** Undefined while the stored session is being restored. */
@@ -54,6 +55,48 @@ async function openSession(
   return api.verify({ address, nonce, response, ...(name && { name }) });
 }
 
+/** Signs in with a Passkey that the server knows. Null when it does not. */
+async function reopenSession(): Promise<User | null> {
+  const { nonce } = await api.nonce();
+  const response = await startAuthentication({
+    optionsJSON: { challenge: nonce, userVerification: 'required' },
+  });
+  let user: User;
+  try {
+    user = await api.verify({ nonce, response });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+  const credentialId = response.id;
+  if (!(await storage.get(credentialId))) {
+    await recognizeBackup(user.address, credentialId);
+  }
+  await getKit().connectWallet({ contractId: user.address, credentialId });
+  return user;
+}
+
+/**
+ * The kit finds a wallet by the Passkey that created it. For a backup it
+ * needs this record, and it still checks the wallet and the signer on Stellar.
+ */
+async function recognizeBackup(contractId: string, credentialId: string) {
+  const passkeys = await api.passkeys();
+  const passkey = passkeys.find((p) => p.credentialId === credentialId);
+  if (!passkey?.birth) return;
+  await storage.save({
+    ...passkey.birth,
+    credentialId,
+    publicKey: hexToBytes(passkey.publicKey),
+    contractId,
+    createdAt: Date.now(),
+    isPrimary: false,
+    contextRuleId: passkey.ruleId,
+    associationVerified: true,
+    deploymentStatus: 'deployed',
+  });
+}
+
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>();
 
@@ -76,6 +119,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(async (name: string) => {
+    const known = await reopenSession();
+    if (known) {
+      setUser(known);
+      return;
+    }
+    // The wallet exists on Stellar, but has no account here.
     const wallet = await getKit().connectWallet({ fresh: true });
     if (!wallet) throw new Error('No wallet was found for this Passkey.');
     setUser(await openSession(wallet.contractId, wallet.credentialId, name));

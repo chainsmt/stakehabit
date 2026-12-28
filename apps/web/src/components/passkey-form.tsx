@@ -47,8 +47,8 @@ export function PasskeyForm() {
       <ErrorMessage>{error}</ErrorMessage>
       <p className="mt-4 text-muted">
         StakeHabit runs on Stellar Testnet, so stakes have no real value. If
-        you lose your Passkey, you lose access to this wallet. By continuing,
-        you accept the <LegalLinks />.
+        you lose every Passkey of a wallet, you lose the wallet, so add a
+        backup after you create it. By continuing, you accept the <LegalLinks />.
       </p>
     </form>
   );

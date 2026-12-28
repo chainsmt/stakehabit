@@ -67,6 +67,25 @@ export interface HeldPayout {
   amount: string;
 }
 
+/** Public facts about how a wallet was created. The device verifies them. */
+export interface WalletBirth {
+  birthWasmHash: string;
+  creationTransactionHash: string;
+  creationLedger: number;
+  birthConstructorArgsHash: string;
+}
+
+export interface Passkey {
+  /** The wallet rule that lets this Passkey approve everything alone. */
+  ruleId: number;
+  credentialId: string;
+  /** Hex. */
+  publicKey: string;
+  /** Null for the Passkey that created the wallet. */
+  name: string | null;
+  birth: WalletBirth | null;
+}
+
 export interface NewChallenge {
   title: string;
   description: string;
@@ -119,7 +138,7 @@ export const api = {
   me: () => request<User>('/auth/me'),
   nonce: () => request<{ nonce: string }>('/auth/challenge', {}),
   verify: (body: {
-    address: string;
+    address?: string;
     nonce: string;
     name?: string;
     response: unknown;
@@ -127,6 +146,14 @@ export const api = {
   signOut: () => request<void>('/auth/logout', {}),
   transactions: () => request<Movement[]>('/wallet/me/transactions'),
   heldPayouts: () => request<HeldPayout[]>('/wallet/me/claimable'),
+  passkeys: () => request<Passkey[]>('/wallet/me/passkeys'),
+  addPasskey: (body: {
+    credentialId: string;
+    name: string;
+    birth: WalletBirth;
+  }) => request<void>('/wallet/me/passkeys', body),
+  removePasskey: (credentialId: string) =>
+    request<void>(`/wallet/me/passkeys/${credentialId}`, undefined, 'DELETE'),
   rename: (name: string) => request<User>('/users/me', { name }, 'PATCH'),
   closeAccount: () => request<void>('/users/me', undefined, 'DELETE'),
   challenges: () => request<Challenge[]>('/challenges'),
