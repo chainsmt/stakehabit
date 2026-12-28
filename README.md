@@ -84,7 +84,7 @@ on the live contract takes 24 hours. Live contract:
 [`CAF3LJLV…`](https://stellar.expert/explorer/testnet/contract/CAF3LJLV5IUDLTUPNFZEC6IQXBNSZU5NWD52NIVSC5MFSXBF6XLDW7WM).
 All addresses are in [`infrastructure/README.md`](infrastructure/README.md).
 
-Tests: 19 for the contract, 26 for the API, 24 for the web app, and 9 end-to-end
+Tests: 19 for the contract, 30 for the API, 24 for the web app, and 9 end-to-end
 tests that create real Passkey wallets and move funds on Testnet.
 
 Two findings from that testing:

@@ -35,9 +35,15 @@ the background jobs run four times a day and after API requests, which fits its
    - `WEB_ORIGIN`: the final `https://` address. Passkeys are bound to it, so
      wallets created on one address do not work on another.
    - `CRON_SECRET`: a long random value, for example `openssl rand -hex 32`.
+   - `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: a new pair for this site. A
+     changed pair ends all existing reminders.
    - `VERIFIER_SECRET`: use a key that is only used here. Two databases must
      not share a verifier, because their transactions would collide.
 3. Connect the GitHub repository in the project's Git settings, so every push
    to `main` is published. The build applies new migrations first. To publish
    by hand, run `vercel deploy --prod` in a clean clone. The CLI does not read
    `.gitignore`; `.vercelignore` keeps secrets out of the upload.
+
+GitHub Actions opens `/api/health` every hour (`.github/workflows/health.yml`).
+It fails when the database is away or a finished challenge is not settled after
+12 hours, and it starts the background jobs, so reminders arrive on time.

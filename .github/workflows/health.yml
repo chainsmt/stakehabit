@@ -1,0 +1,18 @@
+# Opens the live API every hour. GitHub emails the owner when it fails. Each
+# request also starts the background jobs, so reminders do not have to wait
+# for the four daily cron runs.
+name: Health
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail-with-body --silent --show-error --retry 3 --max-time 60 https://stakehabit-app.vercel.app/api/health
