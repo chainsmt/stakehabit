@@ -42,7 +42,7 @@ export function PracticeRound({ address }: { address: string }) {
 
   if (!available) return null;
   return (
-    <section className="mt-6 rounded-2xl bg-white p-5">
+    <section className="mt-6 rounded-2xl bg-surface p-5">
       <h2 className="text-xl font-bold">Try it alone first</h2>
       <p className="mt-1">
         Play two one-minute days against a practice opponent. You stake 5 test

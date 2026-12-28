@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 
 const control =
-  'mt-1.5 block min-h-12 w-full rounded-xl border-2 border-ink bg-white px-4 text-lg';
+  'mt-1.5 block min-h-12 w-full rounded-xl border-2 border-ink bg-surface px-4 text-lg';
 
 export function Field({
   label,

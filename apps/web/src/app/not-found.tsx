@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { buttonClass } from '@/components/button';
+import { Logo } from '@/components/site';
 
 export default function NotFound() {
   return (
     <main className="mx-auto max-w-xl px-5 py-6">
-      <p className="text-xl font-bold">StakeHabit</p>
+      <Logo href="/" />
       <h1 className="mt-8 font-score text-6xl leading-none font-extrabold">
         This page does not exist
       </h1>

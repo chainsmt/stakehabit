@@ -29,14 +29,32 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 };
 
-export const viewport: Viewport = { themeColor: '#e8eef6' };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#e8eef6' },
+    { media: '(prefers-color-scheme: dark)', color: '#0e1730' },
+  ],
+};
+
+// Runs before the first paint, so the page never flashes in the wrong theme.
+const themeScript = `(() => {
+  let theme;
+  try { theme = localStorage.getItem('theme'); } catch {}
+  document.documentElement.dataset.theme =
+    theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+})()`;
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
       className={`${sofia.variable} ${sofiaCondensed.variable}`}
+      // The script below sets data-theme before React starts.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <WalletProvider>{children}</WalletProvider>
       </body>

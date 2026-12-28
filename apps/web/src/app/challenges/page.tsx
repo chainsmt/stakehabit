@@ -78,7 +78,7 @@ function ChallengeList({ address }: { address: string }) {
           <li key={challenge.id}>
             <Link
               href={`/challenges/${challenge.id}`}
-              className="flex items-center justify-between gap-4 py-4 hover:bg-white"
+              className="flex items-center justify-between gap-4 py-4 hover:bg-surface"
             >
               <span className="min-w-0">
                 <span className="block truncate text-lg font-semibold">
@@ -88,7 +88,7 @@ function ChallengeList({ address }: { address: string }) {
                   {describeStatus(challenge, now)}
                 </span>
               </span>
-              <span className="rounded-full bg-pool px-3 py-1 font-bold whitespace-nowrap">
+              <span className="rounded-full bg-pool text-night px-3 py-1 font-bold whitespace-nowrap">
                 {formatStake(challenge, challenge.opponent ? 2n : 1n)}
               </span>
             </Link>
@@ -111,7 +111,7 @@ function TodayItem({ challenge, value, closesAt }: Today) {
     <li>
       <Link
         href={`/challenges/${challenge.id}`}
-        className="block rounded-2xl bg-white p-4"
+        className="block rounded-2xl bg-surface p-4"
       >
         <span className="flex items-baseline justify-between gap-4">
           <span className="truncate text-lg font-semibold">

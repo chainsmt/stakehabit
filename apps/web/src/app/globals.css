@@ -1,16 +1,50 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 @theme inline {
-  --color-paper: #e8eef6;
-  --color-ink: #14213d;
-  --color-muted: #4d5b78;
-  --color-line: #c3cfe0;
-  --color-you: #2447f9;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-you: var(--you);
+  --color-on-you: var(--on-you);
   --color-rival: #ff6b1a;
+  --color-rival-text: var(--rival-text);
   --color-pool: #ffd23f;
-  --color-alert: #b3261e;
+  --color-alert: var(--alert);
+  /* Text on the rival and pool colors, in both themes. */
+  --color-night: #14213d;
   --font-sans: var(--font-sofia), sans-serif;
   --font-score: var(--font-sofia-condensed), sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --paper: #e8eef6;
+  --surface: #ffffff;
+  --ink: #14213d;
+  --muted: #4d5b78;
+  --line: #c3cfe0;
+  --you: #2447f9;
+  --on-you: #ffffff;
+  --rival-text: #c74600;
+  --alert: #b3261e;
+}
+
+/* Set before the first paint by the script in layout.tsx. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0e1730;
+  --surface: #1a2647;
+  --ink: #edf2fb;
+  --muted: #aab7d2;
+  --line: #3a4a72;
+  --you: #7d95ff;
+  --on-you: #0e1730;
+  --rival-text: #ff8a47;
+  --alert: #ff9d93;
 }
 
 @layer base {

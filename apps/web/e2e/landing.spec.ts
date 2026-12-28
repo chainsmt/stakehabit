@@ -1,0 +1,21 @@
+import { expect, test } from '@playwright/test';
+
+test('shows what each score pays', async ({ page }) => {
+  await page.goto('/');
+  const week = page.getByRole('region', { name: 'Example week' });
+  await expect(week).toContainText('Deniz is taking your 10 XLM.');
+  await week.getByRole('button', { name: 'Your day 2' }).click();
+  await expect(week).toContainText('A tie.');
+  await week.getByRole('button', { name: 'Your day 4' }).click();
+  await expect(week).toContainText('You win.');
+});
+
+test('keeps the chosen theme, and leads to the start page', async ({ page }) => {
+  await page.goto('/tr');
+  await page.getByRole('button', { name: 'Açık ve koyu' }).click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('link', { name: 'Dört dakikada' }).first().click();
+  await expect(page).toHaveURL('/start');
+  await expect(page.getByLabel('Your name')).toBeVisible();
+});

@@ -261,7 +261,7 @@ function InviteLink({ challengeId, title }: { challengeId: string; title: string
   return (
     <>
       <p className="font-semibold">Send this link to one friend:</p>
-      <p data-testid="invite-link" className="mt-1 rounded-xl bg-white p-4 break-all">
+      <p data-testid="invite-link" className="mt-1 rounded-xl bg-surface p-4 break-all">
         {link}
       </p>
       {'share' in navigator && (

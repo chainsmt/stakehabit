@@ -6,6 +6,7 @@ import { use, useEffect, useState } from 'react';
 import { Button, buttonClass } from '@/components/button';
 import { ErrorMessage } from '@/components/field';
 import { PasskeyForm } from '@/components/passkey-form';
+import { Logo } from '@/components/site';
 import { useWallet } from '@/components/wallet-provider';
 import { api, type Invite } from '@/lib/api';
 import { joinChallenge } from '@/lib/contract';
@@ -36,7 +37,7 @@ export default function JoinPage({ params }: PageProps<'/join/[id]'>) {
 
   return (
     <main className="mx-auto max-w-xl px-5 py-8">
-      <p className="text-xl font-bold">StakeHabit</p>
+      <Logo href="/" />
       {invite && (
         <>
           <h1 className="mt-6 font-score text-6xl leading-[0.92] font-extrabold break-words">
@@ -47,7 +48,7 @@ export default function JoinPage({ params }: PageProps<'/join/[id]'>) {
           {invite.description && <p className="mt-2">{invite.description}</p>}
           <p className="mt-4 text-lg">
             You each stake{' '}
-            <strong className="rounded-full bg-pool px-3 py-0.5 whitespace-nowrap">
+            <strong className="rounded-full bg-pool text-night px-3 py-0.5 whitespace-nowrap">
               {formatStake(invite)}
             </strong>
           </p>

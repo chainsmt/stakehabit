@@ -34,7 +34,7 @@ async function create(
 
 async function newCreator(browser: Browser): Promise<Page> {
   const page = await newUserPage(browser);
-  await page.goto('/');
+  await page.goto('/start');
   await signUp(page, 'Ada');
   await expect(page).toHaveURL('/challenges', { timeout: 60_000 });
   await page.getByRole('link', { name: 'Wallet' }).click();
@@ -130,7 +130,7 @@ test('returns both USDC stakes after a tie', async ({ browser }) => {
     [creator, 'Ada'],
     [friend, 'Deniz'],
   ] as const) {
-    await page.goto('/');
+    await page.goto('/start');
     await signUp(page, name);
     await expect(page).toHaveURL('/challenges', { timeout: 60_000 });
     await page.getByRole('link', { name: 'Wallet' }).click();

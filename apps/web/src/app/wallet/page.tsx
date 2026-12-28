@@ -155,7 +155,7 @@ function HeldPayouts({
       {payouts.map((payout) => {
         const amount = `${formatAmount(BigInt(payout.amount))} ${payout.token}`;
         return (
-          <section key={payout.token} className="mt-6 rounded-2xl bg-white p-5">
+          <section key={payout.token} className="mt-6 rounded-2xl bg-surface p-5">
             <h2 className="text-xl font-bold">{amount} is waiting for you</h2>
             <p className="mt-1">
               The payout could not be delivered to your wallet, so the contract

@@ -1,8 +1,8 @@
 import type { ComponentProps } from 'react';
 
 const variants = {
-  primary: 'bg-ink text-white hover:bg-you',
-  secondary: 'border-2 border-ink hover:bg-white',
+  primary: 'bg-ink text-paper hover:bg-you hover:text-on-you',
+  secondary: 'border-2 border-ink hover:bg-surface',
 };
 type Variant = keyof typeof variants;
 

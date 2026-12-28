@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'StakeHabit',
     short_name: 'StakeHabit',
     description: 'Stake on your habits against a friend.',
-    start_url: '/',
+    start_url: '/challenges',
     display: 'standalone',
     background_color: '#e8eef6',
     theme_color: '#e8eef6',

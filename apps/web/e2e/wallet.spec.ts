@@ -5,7 +5,7 @@ test('creates, funds, and signs back in to a Passkey wallet', async ({
   browser,
 }) => {
   const page = await newUserPage(browser);
-  await page.goto('/');
+  await page.goto('/start');
   await page.getByLabel('Your name').fill('Test user');
   await page.getByRole('button', { name: 'Create wallet' }).click();
   await expect(page).toHaveURL('/challenges', { timeout: 60_000 });
@@ -24,7 +24,7 @@ test('creates, funds, and signs back in to a Passkey wallet', async ({
   await expect(page.getByTestId('address')).toHaveText(address!);
 
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/start');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL('/challenges', { timeout: 30_000 });
   await page.getByRole('link', { name: 'Wallet' }).click();
@@ -88,7 +88,7 @@ test('recovers a wallet with a backup Passkey', async ({ browser }) => {
     authenticatorId: fresh.authenticatorId,
     credential: backup!,
   });
-  await fresh.page.goto('/');
+  await fresh.page.goto('/start');
   await fresh.page.getByRole('button', { name: 'Sign in' }).click();
   await expect(fresh.page).toHaveURL('/challenges', { timeout: 30_000 });
   await fresh.page.getByRole('link', { name: 'Wallet' }).click();
@@ -106,14 +106,14 @@ test('recovers a wallet with a backup Passkey', async ({ browser }) => {
   });
 
   await old.page.reload();
-  await expect(old.page).toHaveURL('/');
+  await expect(old.page).toHaveURL('/start');
   await old.page.getByRole('button', { name: 'Create wallet' }).waitFor();
 });
 
 async function openWallet(browser: Browser, name: string) {
   const device = await newDevice(browser);
   const { page } = device;
-  await page.goto('/');
+  await page.goto('/start');
   await page.getByLabel('Your name').fill(name);
   await page.getByRole('button', { name: 'Create wallet' }).click();
   await expect(page).toHaveURL('/challenges', { timeout: 60_000 });

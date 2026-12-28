@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useAction } from '@/lib/use-action';
 import { Button } from './button';
 import { ErrorMessage, Field } from './field';
-import { LegalLinks } from './legal';
+import { LegalLinks } from './legal-links';
 import { useWallet } from './wallet-provider';
 
 export function PasskeyForm() {

@@ -23,10 +23,10 @@ export function DuelBoard({
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] gap-x-3 sm:gap-x-5">
       <Heading side={left} color="text-you" />
-      <p className="self-end rounded-full bg-pool px-4 py-1.5 text-lg font-bold whitespace-nowrap">
+      <p className="self-end rounded-full bg-pool text-night px-4 py-1.5 text-lg font-bold whitespace-nowrap">
         {pool}
       </p>
-      <Heading side={right} color="text-rival" align="text-right" />
+      <Heading side={right} color="text-rival-text" align="text-right" />
       <ol className="col-span-3 mt-4 space-y-1.5">
         {left.days.map((_, day) => (
           <li
@@ -36,14 +36,14 @@ export function DuelBoard({
             <Mark
               side={left}
               day={day}
-              metStyle="bg-you text-white"
+              metStyle="bg-you text-on-you"
               align="text-right"
             />
             <span className="text-center font-score text-xl font-semibold text-muted tabular-nums">
               <span className="sr-only">Day </span>
               {day + 1}
             </span>
-            <Mark side={right} day={day} metStyle="bg-rival" />
+            <Mark side={right} day={day} metStyle="bg-rival text-night" />
           </li>
         ))}
       </ol>

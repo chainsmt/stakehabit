@@ -92,7 +92,7 @@ export default function HowItWorksPage() {
         [
           'Ready?',
           <p key="p">
-            <Link href="/" className="font-semibold underline underline-offset-4">
+            <Link href="/start" className="font-semibold underline underline-offset-4">
               Start with StakeHabit
             </Link>
           </p>,

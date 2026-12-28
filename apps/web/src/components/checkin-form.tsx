@@ -28,7 +28,7 @@ export function CheckinForm({
   return (
     <form
       aria-label="Check-in"
-      className="mt-6 rounded-2xl bg-white p-5"
+      className="mt-6 rounded-2xl bg-surface p-5"
       onSubmit={(event) => {
         event.preventDefault();
         void run('check in', async () => {

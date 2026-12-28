@@ -74,7 +74,7 @@ function Send({ address }: { address: string }) {
         <h1 className="font-score text-6xl font-extrabold">Check and send</h1>
         <Details rows={[['Amount', total ?? '']]} />
         <h2 className="mt-4 font-semibold">To</h2>
-        <p className="mt-1 rounded-xl bg-white p-4 break-all">{review.to}</p>
+        <p className="mt-1 rounded-xl bg-surface p-4 break-all">{review.to}</p>
         <p className="mt-4">
           Nobody can undo this. Compare the address with the one you were
           given.

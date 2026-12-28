@@ -12,7 +12,7 @@ async function checkIn(page: Page, day: number, value: string) {
 // Needs a `practice` deployment in apps/api/.env.
 test('plays a practice round alone', async ({ browser }) => {
   const page = await newUserPage(browser);
-  await page.goto('/');
+  await page.goto('/start');
   await page.getByLabel('Your name').fill('Ada');
   await page.getByRole('button', { name: 'Create wallet' }).click();
 
