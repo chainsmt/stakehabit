@@ -5,7 +5,7 @@ import type { LandingCopy } from '@/lib/landing';
 import { Phone } from './phone';
 
 /** Where each step starts in public/practice-round.mp4, in seconds. */
-const STARTS = [0, 6, 14, 22];
+const STARTS = [0, 4.9, 13.9, 30];
 
 /** A recording of the app, with steps that jump to their moment. */
 export function Film({ copy }: { copy: LandingCopy['film'] }) {
@@ -77,7 +77,7 @@ export function Film({ copy }: { copy: LandingCopy['film'] }) {
             playsInline
             preload="none"
             aria-label={copy.label}
-            className="block aspect-[412/800] w-full object-cover object-top"
+            className="block aspect-[103/200] w-full object-cover object-top"
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
             onTimeUpdate={(event) => {
