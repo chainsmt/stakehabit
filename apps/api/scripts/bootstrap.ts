@@ -58,6 +58,13 @@ const practice = await deploy(admin, verifier.publicKey(), {
   grace_seconds: 86_400n,
 });
 
+// For the end-to-end tests.
+const smoke = await deploy(admin, verifier.publicKey(), {
+  day_seconds: 45n,
+  invite_seconds: 180n,
+  grace_seconds: 120n,
+});
+
 console.log('Requesting a Testnet key for fee sponsorship');
 const response = await fetch(`${RELAYER_URL}/gen`);
 if (!response.ok) throw new Error(`The relayer answered ${response.status}`);
@@ -76,6 +83,7 @@ STAKEHABIT_CONTRACT_ID=${main}
 VERIFIER_SECRET=${verifier.secret()}
 PRACTICE_CONTRACT_ID=${practice}
 PRACTICE_SECRET=${opponent.secret()}
+SMOKE_CONTRACT_ID=${smoke}
 `,
   { mode: 0o600 },
 );

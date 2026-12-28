@@ -1,7 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 
-// The `smoke` deployment has 45-second days (see infrastructure/README.md).
-export const SMOKE_CONTRACT = 'CAJMCBAVJB4VETMEQIKBENIA5PC6OSLNRMTOFSFH6P5ZXHPX44K6BGOQ';
+// Not loaded into process.env, because PORT there is meant for the API.
+const apiEnv = parseEnv(readFileSync('../api/.env', 'utf8'));
+
+// A `smoke` deployment with 45-second days. It must accept VERIFIER_SECRET.
+export const SMOKE_CONTRACT =
+  apiEnv.SMOKE_CONTRACT_ID ??
+  'CAJMCBAVJB4VETMEQIKBENIA5PC6OSLNRMTOFSFH6P5ZXHPX44K6BGOQ';
 
 // Runs against Stellar Testnet and needs apps/api/.env. Stop a running API
 // first: the tests start their own with the smoke contract.
