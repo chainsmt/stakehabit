@@ -8,7 +8,7 @@ import { useWallet } from './wallet-provider';
 const copy = {
   en: {
     how: 'How it works',
-    start: 'Start',
+    start: 'Open the app',
     open: 'My challenges',
     theme: 'Change between light and dark',
     otherLanguage: 'Türkçe',
@@ -16,7 +16,7 @@ const copy = {
   },
   tr: {
     how: 'Nasıl çalışır?',
-    start: 'Başla',
+    start: 'Uygulamayı aç',
     open: 'Düellolarım',
     theme: 'Açık ve koyu görünüm arasında geç',
     otherLanguage: 'English',

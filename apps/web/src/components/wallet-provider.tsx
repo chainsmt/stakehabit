@@ -12,8 +12,10 @@ import {
 } from 'react';
 import { api, ApiError, type User } from '@/lib/api';
 import { hexToBytes } from '@/lib/hex';
-import { getKit, requireSuccess, storage } from '@/lib/kit';
 import { turnOffPush } from '@/lib/push';
+
+/** Loaded after the first paint, because it is most of the app's code. */
+const loadKit = () => import('@/lib/kit');
 
 interface Wallet {
   /** Undefined while the stored session is being restored. */
@@ -29,7 +31,7 @@ const WalletContext = createContext<Wallet | null>(null);
 
 /** Restores a session only when the wallet and the server agree on it. */
 async function restore(): Promise<User | null> {
-  const wallet = await getKit().connectWallet();
+  const wallet = await (await loadKit()).getKit().connectWallet();
   if (!wallet) return null;
   try {
     const user = await api.me();
@@ -69,6 +71,7 @@ async function reopenSession(): Promise<User | null> {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   }
+  const { getKit, storage } = await loadKit();
   const credentialId = response.id;
   if (!(await storage.get(credentialId))) {
     await recognizeBackup(user.address, credentialId);
@@ -85,6 +88,7 @@ async function recognizeBackup(contractId: string, credentialId: string) {
   const passkeys = await api.passkeys();
   const passkey = passkeys.find((p) => p.credentialId === credentialId);
   if (!passkey?.birth) return;
+  const { storage } = await loadKit();
   await storage.save({
     ...passkey.birth,
     credentialId,
@@ -111,6 +115,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const create = useCallback(async (name: string) => {
+    const { getKit, requireSuccess } = await loadKit();
     const wallet = await getKit().createWallet('StakeHabit', name, {
       autoSubmit: true,
       authenticatorSelection: { residentKey: 'required' },
@@ -126,7 +131,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       return;
     }
     // The wallet exists on Stellar, but has no account here.
-    const wallet = await getKit().connectWallet({ fresh: true });
+    const wallet = await (await loadKit()).getKit().connectWallet({ fresh: true });
     if (!wallet) throw new Error('No wallet was found for this Passkey.');
     setUser(await openSession(wallet.contractId, wallet.credentialId, name));
   }, []);
@@ -136,7 +141,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       console.error('Could not turn off reminders', error),
     );
     await api.signOut();
-    await getKit().disconnect();
+    await (await loadKit()).getKit().disconnect();
     setUser(null);
   }, []);
 
@@ -147,7 +152,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const closeAccount = useCallback(async () => {
     await api.closeAccount();
-    await getKit().disconnect();
+    await (await loadKit()).getKit().disconnect();
     setUser(null);
   }, []);
 
