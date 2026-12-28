@@ -6,7 +6,8 @@ import {
   TOKENS,
   type TokenCode,
 } from './config';
-import { hexToBytes } from './hex';
+import { bytesToHex, hexToBytes } from './hex';
+import type { ChainResult } from './score-check';
 import { getKit, requireSuccess } from './kit';
 import type { Draft, HeldPayout, NewChallenge, Terms } from './api';
 
@@ -22,6 +23,8 @@ interface StakeHabitClient {
   cancel_challenge: Call<{ id: Uint8Array }>;
   finalize_challenge: Call<{ id: Uint8Array }>;
   claim: Call<{ recipient: string; token: string }>;
+  get_challenge: Call<{ id: Uint8Array }>;
+  get_result: Call<{ id: Uint8Array; participant: string; day: number }>;
 }
 
 interface TokenClient {
@@ -89,6 +92,27 @@ type OnChain = Pick<Terms, 'contractAddress' | 'inviteHash'>;
 
 function target({ contractAddress, inviteHash }: OnChain) {
   return { id: hexToBytes(inviteHash), client: getClient(contractAddress) };
+}
+
+/** One day's result, read from Stellar without our API. */
+export async function readResult(
+  challenge: OnChain,
+  participant: string,
+  day: number,
+): Promise<ChainResult | null> {
+  const { id, client } = target(challenge);
+  const { result } = await (await client).get_result({ id, participant, day });
+  const found = result as { success: boolean; proof_hash: Uint8Array } | undefined;
+  return found
+    ? { success: found.success, proofHash: bytesToHex(found.proof_hash) }
+    : null;
+}
+
+export async function readTarget(challenge: OnChain): Promise<bigint> {
+  const { id, client } = target(challenge);
+  const { result } = await (await client).get_challenge({ id });
+  const { params } = (result as contract.Ok<{ params: { daily_target: bigint } }>).unwrap();
+  return BigInt(params.daily_target);
 }
 
 export async function joinChallenge(

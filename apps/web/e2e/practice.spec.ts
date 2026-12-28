@@ -36,6 +36,11 @@ test('plays a practice round alone', async ({ browser }) => {
     ['Ada staked', 'Practice opponent staked', 'Ada, day 1', 'opponent, day 1', 'Ada, day 2', 'opponent, day 2', 'Pool paid to Ada'],
     { timeout: 45_000 },
   );
+  await record.getByRole('button', { name: 'Check the score myself' }).click();
+  await expect(record.getByRole('status')).toHaveText(
+    '4 results match Stellar, and none differ.',
+    { timeout: 30_000 },
+  );
   // It does not count in the statistics.
   await page.getByRole('link', { name: 'Profile' }).click();
   await expect(

@@ -144,7 +144,7 @@ export const en: LandingCopy = {
     title: 'What you have to trust',
     items: [
       ['Your friend', 'Numbers are self-reported and nobody checks them. Play with someone whose word you take.'],
-      ['Our server, for the score', 'It records who reached the target each day. It cannot take the stakes or change a recorded day.'],
+      ['Our server, for the score', 'It records who reached the target each day. It cannot take the stakes or change a recorded day, and your browser can check every result against Stellar.'],
       ['Code without an audit', 'So it runs on Stellar Testnet only, and the stakes have no real value.'],
     ],
   },
@@ -237,7 +237,7 @@ export const tr: LandingCopy = {
     title: 'Neye güvenmen gerekiyor?',
     items: [
       ['Arkadaşına', 'Sayıları herkes kendisi girer, kimse denetlemez. Sözüne güvendiğin biriyle oyna.'],
-      ['Skor için sunucumuza', 'Hedefi kimin tutturduğunu her gün o kaydeder. Parayı alamaz, kaydedilmiş bir günü değiştiremez.'],
+      ['Skor için sunucumuza', 'Hedefi kimin tutturduğunu her gün o kaydeder. Parayı alamaz, kaydedilmiş bir günü değiştiremez. Tarayıcın da her sonucu Stellar ile karşılaştırabilir.'],
       ['Denetlenmemiş koda', "Bu yüzden yalnızca Stellar Testnet'te çalışır ve yatırılanların gerçek değeri yoktur."],
     ],
   },

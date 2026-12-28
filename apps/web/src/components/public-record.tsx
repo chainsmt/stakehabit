@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { api, type Challenge, type PublicRecord } from '@/lib/api';
+import { readResult, readTarget } from '@/lib/contract';
+import { checkScore, type ScoreCheck } from '@/lib/score-check';
 import { useAction } from '@/lib/use-action';
+import { Button } from './button';
 import { ErrorMessage } from './field';
 
 /** Links every step to its transaction, so nobody has to trust this page. */
@@ -37,6 +40,69 @@ export function PublicRecordList({ challenge }: { challenge: Challenge }) {
           </li>
         ))}
       </ol>
+      {hasResults(challenge) && <CheckScore challenge={challenge} />}
     </section>
+  );
+}
+
+function hasResults({ creator, opponent }: Challenge): boolean {
+  return [creator, opponent].some((side) =>
+    side?.days.some((day) => day.success !== null),
+  );
+}
+
+/** Compares the numbers on this page with Stellar, in this browser. */
+function CheckScore({ challenge }: { challenge: Challenge }) {
+  const [check, setCheck] = useState<ScoreCheck>();
+  const { pending, error, run } = useAction();
+  return (
+    <div className="mt-5 rounded-2xl bg-surface p-5">
+      <p className="text-muted">
+        Our server records the results. Your browser can read them from Stellar
+        and compare them with the numbers above.
+      </p>
+      <Button
+        variant="secondary"
+        className="mt-4 w-full"
+        disabled={pending !== null}
+        onClick={() =>
+          void run('check', async () => {
+            const target = await readTarget(challenge);
+            setCheck(
+              await checkScore(challenge, target, (address, day) =>
+                readResult(challenge, address, day),
+              ),
+            );
+          })
+        }
+      >
+        {pending ? 'Reading from Stellar' : 'Check the score myself'}
+      </Button>
+      <div role="status">{check && <CheckResult {...check} />}</div>
+      <ErrorMessage>{error}</ErrorMessage>
+    </div>
+  );
+}
+
+function CheckResult({ matching, wrong, skipped }: ScoreCheck) {
+  return (
+    <>
+      {wrong.length > 0 ? (
+        <p className="mt-4 font-semibold text-alert">
+          These results do not match Stellar: {wrong.join('; ')}.
+        </p>
+      ) : (
+        <p className="mt-4 font-semibold">
+          {matching === 1 ? '1 result matches' : `${matching} results match`}{' '}
+          Stellar, and none differ.
+        </p>
+      )}
+      {skipped > 0 && (
+        <p className="mt-1 text-muted">
+          {skipped} could not be checked, because the player closed their
+          account.
+        </p>
+      )}
+    </>
   );
 }

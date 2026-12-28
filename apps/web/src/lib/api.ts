@@ -11,10 +11,14 @@ export interface Day {
   note: string;
   /** Null until the result is recorded on Stellar. */
   success: boolean | null;
+  /** For recomputing the hash on Stellar. Null when there is no result yet. */
+  salt?: string | null;
 }
 
 export interface Side {
   name: string;
+  /** Null after the person closed their account. */
+  address?: string | null;
   successfulDays: number;
   isYou: boolean;
   days: Day[];

@@ -211,6 +211,7 @@ function toView(row: ChallengeRow, user: SessionUser | null) {
     if (!participant) return null;
     return {
       name: participant.user.name,
+      address: participant.user.wallet?.contractAddress ?? null,
       successfulDays: participant.successfulDays,
       isYou: participant.userId === user?.id,
       days: Array.from({ length: row.durationDays }, (_, day) => {
@@ -226,6 +227,8 @@ function toView(row: ChallengeRow, user: SessionUser | null) {
           note: checkin?.note ?? '',
           /** Null until the contract has the result. */
           success: checkin?.submittedAt ? checkin.success : null,
+          /** With it, players can recompute the hash that is on Stellar. */
+          salt: checkin?.submittedAt ? checkin.proofSalt : null,
         };
       }),
     };
