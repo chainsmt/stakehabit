@@ -2,7 +2,12 @@ import { Controller, Get, Inject, UseGuards } from '@nestjs/common';
 import type { SessionUser } from '../auth/auth.service.js';
 import { CurrentUser, SessionGuard } from '../auth/session.guard.js';
 import { tokenCode } from '../challenges/terms.js';
-import { CONFIG, TESTNET_TOKENS, type Config } from '../config.js';
+import {
+  CONFIG,
+  contractIds,
+  TESTNET_TOKENS,
+  type Config,
+} from '../config.js';
 import { Database } from '../database.js';
 import { StellarService } from '../stellar/stellar.service.js';
 import { toMovement } from './movements.js';
@@ -19,13 +24,18 @@ export class HistoryController {
   /** Payouts that could not be delivered and wait in the contract. */
   @Get('claimable')
   async claimable(@CurrentUser() user: SessionUser) {
-    const contractAddress = this.config.stakehabitContractId;
     const payouts = await Promise.all(
-      Object.entries(TESTNET_TOKENS).map(async ([token, address]) => ({
-        contractAddress,
-        token,
-        amount: await this.stellar.getClaimable(user.address, address),
-      })),
+      contractIds(this.config).flatMap((contractAddress) =>
+        Object.entries(TESTNET_TOKENS).map(async ([token, address]) => ({
+          contractAddress,
+          token,
+          amount: await this.stellar.getClaimable(
+            contractAddress,
+            user.address,
+            address,
+          ),
+        })),
+      ),
     );
     return payouts
       .filter(({ amount }) => amount > 0n)
@@ -35,7 +45,7 @@ export class HistoryController {
   /** Stakes, refunds, and winnings, newest first. */
   @Get('transactions')
   async transactions(@CurrentUser() user: SessionUser) {
-    const contractAddress = this.config.stakehabitContractId;
+    const contractAddress = { in: contractIds(this.config) };
     const participations = await this.db.participant.findMany({
       where: { userId: user.id, challenge: { contractAddress } },
       include: { challenge: true },

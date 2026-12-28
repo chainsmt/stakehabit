@@ -18,6 +18,12 @@ export function openDay(schedule: Schedule, now: Date): number | null {
   return day >= 0 && day < durationDays ? day : null;
 }
 
+/** Number of days that have started at `now`. */
+export function startedDays(schedule: Schedule, now: Date): number {
+  if (!schedule.startAt || now < schedule.startAt) return 0;
+  return Math.min(schedule.durationDays, closedDays(schedule, now) + 1);
+}
+
 /** Number of days that have closed at `now`. */
 export function closedDays(schedule: Schedule, now: Date): number {
   const { startAt, durationDays } = schedule;

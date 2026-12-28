@@ -7,6 +7,8 @@ import { CheckinForm } from '@/components/checkin-form';
 import { Details } from '@/components/details';
 import { DuelBoard, type BoardDay } from '@/components/duel-board';
 import { ErrorMessage } from '@/components/field';
+import { CallOpponent } from '@/components/practice-round';
+import { PublicRecordList } from '@/components/public-record';
 import { Reminders } from '@/components/reminders';
 import { SignedIn } from '@/components/signed-in';
 import { api, type Challenge, type Side } from '@/lib/api';
@@ -73,7 +75,12 @@ function ChallengeView({ id }: { id: string }) {
 
       {status === 'open' && (
         <section className="mt-6">
-          {!expired && <InviteLink challengeId={id} title={challenge.title} />}
+          {!expired &&
+            (challenge.practice ? (
+              <CallOpponent challengeId={id} onJoined={refresh} />
+            ) : (
+              <InviteLink challengeId={id} title={challenge.title} />
+            ))}
           <Button
             variant="secondary"
             className="mt-3 w-full"
@@ -103,10 +110,18 @@ function ChallengeView({ id }: { id: string }) {
       )}
       {(status === 'settled' || status === 'cancelled') && (
         <Link
-          href={`/challenges/new?from=${id}`}
+          href={
+            challenge.practice
+              ? '/challenges/new'
+              : `/challenges/new?from=${id}`
+          }
           className={`mt-5 w-full ${buttonClass()}`}
         >
-          {status === 'settled' ? 'Play again' : 'Create it again'}
+          {challenge.practice
+            ? 'Challenge a friend'
+            : status === 'settled'
+              ? 'Play again'
+              : 'Create it again'}
         </Link>
       )}
       {finished && (
@@ -140,7 +155,10 @@ function ChallengeView({ id }: { id: string }) {
           </p>
         </section>
       )}
-      {(status === 'open' || status === 'active') && <Reminders offerOnly />}
+      <PublicRecordList challenge={challenge} />
+      {(status === 'open' || status === 'active') && !challenge.practice && (
+        <Reminders offerOnly />
+      )}
       <Notes sides={[creator, ...(opponent ? [opponent] : [])]} />
     </>
   );

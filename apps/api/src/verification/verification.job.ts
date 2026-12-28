@@ -6,7 +6,7 @@ import {
   type ChallengeRow,
 } from '../challenges/challenges.service.js';
 import { closedDays } from '../checkins/days.js';
-import { CONFIG, type Config } from '../config.js';
+import { CONFIG, contractIds, type Config } from '../config.js';
 import { Database } from '../database.js';
 import {
   ContractRejected,
@@ -36,7 +36,7 @@ export class VerificationJob {
   async run(signal: AbortSignal): Promise<void> {
     const rows = await this.db.challenge.findMany({
       where: {
-        contractAddress: this.config.stakehabitContractId,
+        contractAddress: { in: contractIds(this.config) },
         status: { in: ['open', 'active'] },
       },
       include: withParticipants,
@@ -61,7 +61,7 @@ export class VerificationJob {
   ): Promise<void> {
     const now = new Date();
     if (row.status === 'open' && row.joinDeadline && row.joinDeadline <= now) {
-      await this.stellar.refundExpired(row.inviteHash);
+      await this.stellar.refundExpired(row);
       await this.challenges.sync(row);
     }
     if (row.status !== 'active') return;
@@ -77,7 +77,7 @@ export class VerificationJob {
     } finally {
       // Also reached when late results are refused after the grace period.
       if (!signal.aborted && row.endAt && row.endAt <= now) {
-        await this.stellar.finalize(row.inviteHash);
+        await this.stellar.finalize(row);
         await this.challenges.sync(row);
         this.logger.log(`Settled ${row.id}`);
       }
@@ -100,9 +100,8 @@ export class VerificationJob {
     const checkin = await this.close(row, userId, address, day);
     let resultTxHash: string | null = null;
     // An earlier run may have stopped between submitting and saving.
-    if (!(await this.stellar.hasResult(row.inviteHash, address, day))) {
-      resultTxHash = await this.stellar.submitResult({
-        inviteHash: row.inviteHash,
+    if (!(await this.stellar.hasResult(row, address, day))) {
+      resultTxHash = await this.stellar.submitResult(row, {
         participant: address,
         day,
         success: checkin.success,

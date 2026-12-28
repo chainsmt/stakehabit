@@ -8,7 +8,7 @@ import {
 } from './config';
 import { hexToBytes } from './hex';
 import { getKit, requireSuccess } from './kit';
-import type { HeldPayout, NewChallenge, Terms } from './api';
+import type { Draft, HeldPayout, NewChallenge, Terms } from './api';
 
 type Call<A> = (args: A) => Promise<contract.AssembledTransaction<unknown>>;
 
@@ -63,7 +63,7 @@ async function requireBalance(address: string, token: TokenCode, stake: bigint) 
 export async function createChallenge(
   address: string,
   input: NewChallenge,
-  draft: { termsHash: string; contractAddress: string },
+  draft: Draft,
 ): Promise<string> {
   const stake = BigInt(input.stakeAmount);
   await requireBalance(address, input.token, stake);

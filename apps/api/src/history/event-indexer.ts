@@ -1,12 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { rpc, scValToNative } from '@stellar/stellar-sdk';
-import { CONFIG, RPC_URL, type Config } from '../config.js';
+import { CONFIG, contractIds, RPC_URL, type Config } from '../config.js';
 import { Database } from '../database.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 const PAGE_SIZE = 200;
 
-/** Copies the contract's events into the database. */
+/** Copies the contracts' events into the database. */
 @Injectable()
 export class EventIndexer {
   private readonly logger = new Logger(EventIndexer.name);
@@ -18,7 +18,15 @@ export class EventIndexer {
   ) {}
 
   async run(signal: AbortSignal): Promise<void> {
-    const contractAddress = this.config.stakehabitContractId;
+    for (const contractAddress of contractIds(this.config)) {
+      await this.index(contractAddress, signal);
+    }
+  }
+
+  private async index(
+    contractAddress: string,
+    signal: AbortSignal,
+  ): Promise<void> {
     const filters: rpc.Api.EventFilter[] = [
       { type: 'contract', contractIds: [contractAddress] },
     ];

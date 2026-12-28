@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { buttonClass } from '@/components/button';
 import { Details } from '@/components/details';
 import { ErrorMessage } from '@/components/field';
+import { PracticeRound } from '@/components/practice-round';
 import { SignedIn } from '@/components/signed-in';
 import { api, type Challenge } from '@/lib/api';
 import { describeStatus, formatStake, formatTime } from '@/lib/describe';
@@ -14,10 +15,12 @@ import { useAction } from '@/lib/use-action';
 const REFRESH_MS = 10_000;
 
 export default function ChallengesPage() {
-  return <SignedIn>{() => <ChallengeList />}</SignedIn>;
+  return (
+    <SignedIn>{(user) => <ChallengeList address={user.address} />}</SignedIn>
+  );
 }
 
-function ChallengeList() {
+function ChallengeList({ address }: { address: string }) {
   const [challenges, setChallenges] = useState<Challenge[]>();
   const [now, setNow] = useState(() => Date.now());
   const { error, run } = useAction();
@@ -67,6 +70,9 @@ function ChallengeList() {
         Create challenge
       </Link>
       <ErrorMessage>{error}</ErrorMessage>
+      {challenges && !challenges.some(isRunningPractice) && (
+        <PracticeRound address={address} />
+      )}
       <ul className="mt-8 divide-y-2 divide-line border-line not-empty:border-y-2">
         {challenges?.map((challenge) => (
           <li key={challenge.id}>
@@ -91,6 +97,10 @@ function ChallengeList() {
       </ul>
     </>
   );
+}
+
+function isRunningPractice({ practice, status }: Challenge): boolean {
+  return practice && (status === 'open' || status === 'active');
 }
 
 function TodayItem({ challenge, value, closesAt }: Today) {

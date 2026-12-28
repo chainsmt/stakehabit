@@ -26,12 +26,12 @@ export class RelayRejected extends Error {}
 
 /**
  * Accepts only what the app needs to sponsor: wallet deployments with the
- * approved code, user calls to the StakeHabit contract, token transfers, and
+ * approved code, user calls to the StakeHabit contracts, token transfers, and
  * Passkey changes, where the caller must check that `wallet` is known.
  */
 export function checkRelayRequest(
   body: unknown,
-  stakehabitContractId: string,
+  stakehabitContractIds: string[],
 ): RelayRequest {
   const { func, auth } = (body ?? {}) as Partial<RelayRequest>;
   if (
@@ -52,21 +52,21 @@ export function checkRelayRequest(
   } catch {
     throw new RelayRejected('Invalid XDR');
   }
-  const allowed = getAllowed(host, stakehabitContractId);
+  const allowed = getAllowed(host, stakehabitContractIds);
   if (!allowed) throw new RelayRejected('This transaction is not sponsored');
   return { ...allowed, func, auth };
 }
 
 function getAllowed(
   host: xdr.HostFunction,
-  stakehabitContractId: string,
+  stakehabitContractIds: string[],
 ): { name: string; wallet?: string } | null {
   if (host.type === 'hostFunctionTypeInvokeContract') {
     const contract = Address.fromScAddress(
       host.invokeContract.contractAddress,
     ).toString();
     const name = host.invokeContract.functionName.toString();
-    if (contract === stakehabitContractId) {
+    if (stakehabitContractIds.includes(contract)) {
       return USER_FUNCTIONS.has(name) ? { name } : null;
     }
     if (TOKENS.has(contract)) return name === 'transfer' ? { name } : null;

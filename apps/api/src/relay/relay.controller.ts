@@ -8,7 +8,7 @@ import {
   Post,
 } from '@nestjs/common';
 import { ChannelsClient } from '@openzeppelin/relayer-plugin-channels';
-import { CONFIG, type Config } from '../config.js';
+import { CONFIG, contractIds, type Config } from '../config.js';
 import { Database } from '../database.js';
 import { RateLimit } from '../rate-limit.js';
 import { checkRelayRequest, RelayRejected } from './relay-policy.js';
@@ -37,7 +37,7 @@ export class RelayController {
     try {
       const { name, wallet, ...request } = checkRelayRequest(
         body,
-        this.config.stakehabitContractId,
+        contractIds(this.config),
       );
       if (wallet && !(await this.isKnown(wallet))) {
         throw new RelayRejected('This transaction is not sponsored');

@@ -17,6 +17,8 @@ import { NotificationsController } from './notifications/notifications.controlle
 import { NotificationsService } from './notifications/notifications.service.js';
 import { PasskeysController } from './passkeys/passkeys.controller.js';
 import { PasskeysService } from './passkeys/passkeys.service.js';
+import { PracticeController } from './practice/practice.controller.js';
+import { PracticeService } from './practice/practice.service.js';
 import { RateLimitGuard } from './rate-limit.js';
 import { RelayController } from './relay/relay.controller.js';
 import { StellarService } from './stellar/stellar.service.js';
@@ -35,6 +37,7 @@ import { VerificationJob } from './verification/verification.job.js';
     JobsController,
     NotificationsController,
     PasskeysController,
+    PracticeController,
     UsersController,
   ],
   providers: [
@@ -50,6 +53,7 @@ import { VerificationJob } from './verification/verification.job.js';
     JobsService,
     NotificationsService,
     PasskeysService,
+    PracticeService,
     UsersService,
   ],
 })

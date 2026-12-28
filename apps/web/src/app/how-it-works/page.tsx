@@ -30,6 +30,14 @@ export default function HowItWorksPage() {
           </ol>,
         ],
         [
+          'Can I try it alone?',
+          <p key="p">
+            Yes. A practice round under Challenges takes about four minutes. You
+            play two one-minute days against an account of ours, with test XLM
+            and the same contract code.
+          </p>,
+        ],
+        [
           'Who holds the stakes?',
           <p key="p">
             A contract on the Stellar network. It can only pay the two of you,

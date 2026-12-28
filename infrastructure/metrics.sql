@@ -3,7 +3,15 @@
 \pset null '-'
 
 WITH
-started AS (SELECT * FROM challenges WHERE status <> 'draft'),
+-- Practice rounds are against our own account, not a friend.
+real AS (
+  SELECT * FROM challenges c WHERE NOT EXISTS (
+    SELECT 1 FROM challenge_participants p
+    JOIN wallets w ON w.user_id = p.user_id
+    WHERE p.challenge_id = c.id AND w.credential_id = 'practice-opponent'
+  )
+),
+started AS (SELECT * FROM real WHERE status <> 'draft'),
 creators AS (
   SELECT p.user_id, count(*) AS created
   FROM started c
@@ -14,7 +22,7 @@ creators AS (
 -- day was never closed.
 settled_days AS (
   SELECT d.measured_value, d.submitted_at
-  FROM challenges c
+  FROM real c
   JOIN challenge_participants p ON p.challenge_id = c.id
   CROSS JOIN LATERAL generate_series(0, c.duration_days - 1) AS day
   LEFT JOIN daily_checkins d

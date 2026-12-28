@@ -15,6 +15,8 @@ export function loadConfig() {
     relayerApiKey: required('RELAYER_API_KEY'),
     stakehabitContractId: required('STAKEHABIT_CONTRACT_ID'),
     verifierSecret: required('VERIFIER_SECRET'),
+    /** Contract with one-minute days, and the opponent's account in it. */
+    practice: loadPractice(),
     /** Set on serverless hosting only, see JobsService. */
     cronSecret: process.env.CRON_SECRET,
     /** Key pair for web push. Without it, notifications are off. */
@@ -23,8 +25,22 @@ export function loadConfig() {
   };
 }
 
+function loadPractice() {
+  const contractId = process.env.PRACTICE_CONTRACT_ID;
+  const secret = process.env.PRACTICE_SECRET;
+  return contractId && secret ? { contractId, secret } : null;
+}
+
 export type Config = ReturnType<typeof loadConfig>;
 export const CONFIG = Symbol('CONFIG');
+
+/** The contracts whose challenges this API serves. */
+export function contractIds(config: Config): string[] {
+  const { stakehabitContractId, practice } = config;
+  return practice
+    ? [stakehabitContractId, practice.contractId]
+    : [stakehabitContractId];
+}
 
 export const RPC_URL = 'https://soroban-testnet.stellar.org';
 export const NETWORK_PASSPHRASE = Networks.TESTNET;

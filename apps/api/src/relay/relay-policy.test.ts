@@ -28,7 +28,7 @@ const deploy = (wasmHash: string) =>
     }),
   );
 const check = (func: unknown, auth: unknown = []) =>
-  checkRelayRequest({ func, auth }, STAKEHABIT);
+  checkRelayRequest({ func, auth }, [STAKEHABIT]);
 
 test.each([
   ['a StakeHabit user call', 'create_challenge', call(STAKEHABIT, 'create_challenge')],
@@ -55,7 +55,7 @@ test.each([
 
 test('rejects malformed requests', () => {
   const func = call(STAKEHABIT, 'claim');
-  expect(() => checkRelayRequest(undefined, STAKEHABIT)).toThrow('Expected');
+  expect(() => checkRelayRequest(undefined, [STAKEHABIT])).toThrow('Expected');
   expect(() => check(func, 'x')).toThrow('Expected');
   expect(() => check(func, Array(5).fill('x'))).toThrow('Expected');
   expect(() => check('garbage')).toThrow('Invalid XDR');

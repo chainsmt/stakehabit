@@ -38,6 +38,8 @@ export interface Terms {
   joinDeadline: string | null;
   startAt: string | null;
   endAt: string | null;
+  /** Against our own account, with one-minute days. */
+  practice: boolean;
 }
 
 export interface Challenge extends Terms {
@@ -56,6 +58,14 @@ export interface Movement {
   amount: string;
   token: TokenCode;
   challenge: { id: string; title: string };
+  txHash: string;
+  occurredAt: string;
+}
+
+/** One line of a challenge's record on Stellar. */
+export interface PublicRecord {
+  id: string;
+  text: string;
   txHash: string;
   occurredAt: string;
 }
@@ -84,6 +94,13 @@ export interface Passkey {
   /** Null for the Passkey that created the wallet. */
   name: string | null;
   birth: WalletBirth | null;
+}
+
+/** What the contract needs besides the terms. */
+export interface Draft {
+  id: string;
+  termsHash: string;
+  contractAddress: string;
 }
 
 export interface NewChallenge {
@@ -170,8 +187,12 @@ export const api = {
     request<void>(`/challenges/${id}/checkins/today`, body, 'PUT'),
   invite: (id: string) => request<Invite>(`/invites/${id}`),
   createDraft: (body: NewChallenge) =>
-    request<{ id: string; termsHash: string; contractAddress: string }>(
-      '/challenges',
-      body,
-    ),
+    request<Draft>('/challenges', body),
+  challengeRecord: (id: string) =>
+    request<PublicRecord[]>(`/challenges/${id}/transactions`),
+  practice: () => request<{ available: boolean }>('/practice'),
+  startPractice: (inviteHash: string) =>
+    request<{ draft: Draft; input: NewChallenge }>('/practice', { inviteHash }),
+  callOpponent: (id: string, inviteSecret: string) =>
+    request<void>(`/practice/${id}/opponent`, { inviteSecret }),
 };

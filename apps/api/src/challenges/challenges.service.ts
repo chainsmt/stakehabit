@@ -5,13 +5,20 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { SessionUser } from '../auth/auth.service.js';
-import { CONFIG, TESTNET_TOKENS, type Config } from '../config.js';
+import { startedDays } from '../checkins/days.js';
+import {
+  CONFIG,
+  contractIds,
+  TESTNET_TOKENS,
+  type Config,
+} from '../config.js';
 import { Database } from '../database.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import {
   StellarService,
   type OnChainChallenge,
 } from '../stellar/stellar.service.js';
+import { describeEvent } from './events.js';
 import { hashTerms, tokenCode, type CreateInput } from './terms.js';
 
 const DRAFT_CHECK_MS = 60 * 60_000;
@@ -32,37 +39,37 @@ export class ChallengesService {
     @Inject(StellarService) private readonly stellar: StellarService,
   ) {}
 
-  async createDraft(user: SessionUser, input: CreateInput) {
+  async createDraft(
+    user: SessionUser,
+    input: CreateInput,
+    contractAddress = this.config.stakehabitContractId,
+  ) {
     const { token, ...details } = input;
     const termsHash = hashTerms(input);
     const { id } = await this.db.challenge.create({
       data: {
         ...details,
         termsHash,
-        contractAddress: this.config.stakehabitContractId,
+        contractAddress,
         tokenAddress: TESTNET_TOKENS[token],
         participants: { create: { userId: user.id, role: 'creator' } },
       },
     });
-    return {
-      id,
-      termsHash,
-      contractAddress: this.config.stakehabitContractId,
-    };
+    return { id, termsHash, contractAddress };
   }
 
   async list(user: SessionUser) {
     await this.syncDrafts(user);
     const rows = await this.db.challenge.findMany({
       where: {
-        contractAddress: this.config.stakehabitContractId,
+        contractAddress: { in: contractIds(this.config) },
         status: { not: 'draft' },
         participants: { some: { userId: user.id } },
       },
       include: withParticipants,
       orderBy: { createdAt: 'desc' },
     });
-    return rows.map((row) => toView(row, user));
+    return rows.map((row) => this.view(row, user));
   }
 
   /** Current state for a participant, refreshed from the contract. */
@@ -71,19 +78,39 @@ export class ChallengesService {
     if (!row.participants.some((p) => p.userId === user.id)) {
       throw new ForbiddenException('You are not part of this challenge');
     }
-    return toView(row, user);
+    return this.view(row, user);
+  }
+
+  /** Every transaction of the challenge, oldest first. */
+  async getTransactions(user: SessionUser, id: string) {
+    const row = await this.load(id);
+    if (!row.participants.some((p) => p.userId === user.id)) {
+      throw new ForbiddenException('You are not part of this challenge');
+    }
+    const { contractAddress, inviteHash } = row;
+    const events = await this.db.chainEvent.findMany({
+      where: { contractAddress, inviteHash },
+      orderBy: { id: 'asc' },
+    });
+    return events.map((event) => describeEvent(event, row));
   }
 
   /** Public terms for someone who received the invitation link. */
   async getInvite(id: string) {
     const row = await this.sync(await this.load(id));
-    const { creator, opponent: _, ...terms } = toView(row, null);
+    const { creator, opponent: _, ...terms } = this.view(row, null);
     return { ...terms, creator: { name: creator?.name } };
   }
 
-  private async load(id: string): Promise<ChallengeRow> {
+  private view(row: ChallengeRow, user: SessionUser | null) {
+    const practice =
+      row.contractAddress === this.config.practice?.contractId;
+    return { ...toView(row, user), practice };
+  }
+
+  async load(id: string): Promise<ChallengeRow> {
     const row = await this.db.challenge.findUnique({
-      where: { id, contractAddress: this.config.stakehabitContractId },
+      where: { id, contractAddress: { in: contractIds(this.config) } },
       include: withParticipants,
     });
     if (!row) throw new NotFoundException('Challenge not found');
@@ -94,7 +121,7 @@ export class ChallengesService {
   private async syncDrafts(user: SessionUser): Promise<void> {
     const drafts = await this.db.challenge.findMany({
       where: {
-        contractAddress: this.config.stakehabitContractId,
+        contractAddress: { in: contractIds(this.config) },
         status: 'draft',
         createdAt: { gt: new Date(Date.now() - DRAFT_CHECK_MS) },
         participants: { some: { userId: user.id } },
@@ -109,7 +136,7 @@ export class ChallengesService {
   /** Copies the contract state into the database. */
   async sync(row: ChallengeRow): Promise<ChallengeRow> {
     if (row.status === 'settled' || row.status === 'cancelled') return row;
-    const chain = await this.stellar.getChallenge(row.inviteHash);
+    const chain = await this.stellar.getChallenge(row);
     if (!chain) return row;
     const creator = row.participants.find((p) => p.role === 'creator');
     if (
@@ -178,6 +205,7 @@ function chainState(chain: OnChainChallenge) {
 }
 
 function toView(row: ChallengeRow, user: SessionUser | null) {
+  const started = startedDays(row, new Date());
   const side = (role: 'creator' | 'opponent') => {
     const participant = row.participants.find((p) => p.role === role);
     if (!participant) return null;
@@ -186,9 +214,13 @@ function toView(row: ChallengeRow, user: SessionUser | null) {
       successfulDays: participant.successfulDays,
       isYou: participant.userId === user?.id,
       days: Array.from({ length: row.durationDays }, (_, day) => {
-        const checkin = row.checkins.find(
-          (c) => c.userId === participant.userId && c.dayIndex === day,
-        );
+        // The practice opponent's numbers are saved before their day.
+        const checkin =
+          day < started
+            ? row.checkins.find(
+                (c) => c.userId === participant.userId && c.dayIndex === day,
+              )
+            : undefined;
         return {
           value: checkin?.measuredValue ?? null,
           note: checkin?.note ?? '',

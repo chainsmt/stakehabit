@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { closedDays, openDay } from './days.js';
+import { closedDays, openDay, startedDays } from './days.js';
 
 const DAY = 86_400_000;
 const start = Date.UTC(2026, 0, 1);
@@ -27,4 +27,16 @@ test('has no days before the opponent joins', () => {
   const waiting = { startAt: null, endAt: null, durationDays: 3 };
   expect(openDay(waiting, new Date())).toBeNull();
   expect(closedDays(waiting, new Date())).toBe(0);
+});
+
+test('counts the days that have started', () => {
+  const startAt = new Date('2026-12-29T00:00:00Z');
+  const endAt = new Date('2026-12-31T00:00:00Z');
+  const count = (now: string) =>
+    startedDays({ startAt, endAt, durationDays: 2 }, new Date(now));
+  expect(count('2026-12-28T23:59:59Z')).toBe(0);
+  expect(count('2026-12-29T00:00:00Z')).toBe(1);
+  expect(count('2026-12-30T00:00:00Z')).toBe(2);
+  expect(count('2027-01-05T00:00:00Z')).toBe(2);
+  expect(startedDays({ startAt: null, endAt: null, durationDays: 2 }, startAt)).toBe(0);
 });

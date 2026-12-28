@@ -54,7 +54,8 @@ export function getOpenDay(
 }
 
 export function describeStatus(terms: Terms, now: number): string {
-  const { status, joinDeadline, startAt, endAt } = terms;
+  const { status, joinDeadline, startAt, endAt, practice } = terms;
+  if (practice && status === 'open') return 'The practice opponent is joining';
   switch (status) {
     case 'draft':
       return 'Not confirmed on Stellar yet';

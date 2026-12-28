@@ -41,6 +41,16 @@ interface StakeHabit {
   finalize_challenge: Call<{ id: Uint8Array }, Result<void>>;
   cancel_challenge: Call<{ id: Uint8Array }, Result<void>>;
   get_claimable: Call<{ recipient: string; token: string }, bigint>;
+  join_challenge: Call<
+    { id: Uint8Array; opponent: string; invite_secret: Uint8Array },
+    Result<void>
+  >;
+}
+
+/** Where a challenge is on Stellar. */
+export interface OnChainRef {
+  contractAddress: string;
+  inviteHash: string;
 }
 
 /** The contract refused a call, e.g. because it is too early. */
@@ -73,28 +83,29 @@ export interface WalletPasskey {
 
 @Injectable()
 export class StellarService {
-  private stakehabit?: Promise<StakeHabit>;
+  private readonly clients = new Map<string, Promise<StakeHabit>>();
 
   constructor(@Inject(CONFIG) private readonly config: Config) {}
 
   /** Undefined when the contract does not know the challenge. */
   async getChallenge(
-    inviteHash: string,
+    challenge: OnChainRef,
   ): Promise<OnChainChallenge | undefined> {
-    const { result } = await (
-      await this.connect()
-    ).get_challenge({ id: bytes(inviteHash) });
+    const stakehabit = await this.connect(challenge.contractAddress);
+    const { result } = await stakehabit.get_challenge({
+      id: bytes(challenge.inviteHash),
+    });
     return result.isOk() ? result.unwrap() : undefined;
   }
 
   async hasResult(
-    inviteHash: string,
+    challenge: OnChainRef,
     participant: string,
     day: number,
   ): Promise<boolean> {
-    const stakehabit = await this.connect();
+    const stakehabit = await this.connect(challenge.contractAddress);
     const { result } = await stakehabit.get_result({
-      id: bytes(inviteHash),
+      id: bytes(challenge.inviteHash),
       participant,
       day,
     });
@@ -102,25 +113,30 @@ export class StellarService {
   }
 
   /** Payouts the contract still holds because their transfer failed. */
-  async getClaimable(recipient: string, token: string): Promise<bigint> {
-    const stakehabit = await this.connect();
+  async getClaimable(
+    contractAddress: string,
+    recipient: string,
+    token: string,
+  ): Promise<bigint> {
+    const stakehabit = await this.connect(contractAddress);
     return (await stakehabit.get_claimable({ recipient, token })).result;
   }
 
   /** Records a result with the verifier key and returns the transaction. */
-  async submitResult(input: {
-    inviteHash: string;
-    participant: string;
-    day: number;
-    success: boolean;
-    proofHash: string;
-  }): Promise<string> {
+  async submitResult(
+    challenge: OnChainRef,
+    input: {
+      participant: string;
+      day: number;
+      success: boolean;
+      proofHash: string;
+    },
+  ): Promise<string> {
     const { participant, day, success } = input;
+    const stakehabit = await this.connect(challenge.contractAddress);
     return send(
-      await (
-        await this.connect()
-      ).submit_daily_result({
-        id: bytes(input.inviteHash),
+      await stakehabit.submit_daily_result({
+        id: bytes(challenge.inviteHash),
         participant,
         day,
         success,
@@ -129,35 +145,57 @@ export class StellarService {
     );
   }
 
-  async finalize(inviteHash: string): Promise<string> {
-    const stakehabit = await this.connect();
+  async finalize(challenge: OnChainRef): Promise<string> {
+    const stakehabit = await this.connect(challenge.contractAddress);
     return send(
       withPayoutHeadroom(
-        await stakehabit.finalize_challenge({ id: bytes(inviteHash) }),
+        await stakehabit.finalize_challenge({
+          id: bytes(challenge.inviteHash),
+        }),
       ),
     );
   }
 
   /** Refunds the creator after the invitation has expired. */
-  async refundExpired(inviteHash: string): Promise<string> {
-    const stakehabit = await this.connect();
+  async refundExpired(challenge: OnChainRef): Promise<string> {
+    const stakehabit = await this.connect(challenge.contractAddress);
     return send(
       withPayoutHeadroom(
-        await stakehabit.cancel_challenge({ id: bytes(inviteHash) }),
+        await stakehabit.cancel_challenge({ id: bytes(challenge.inviteHash) }),
       ),
     );
   }
 
-  private connect(): Promise<StakeHabit> {
-    const verifier = Keypair.fromSecret(this.config.verifierSecret);
-    this.stakehabit ??= client<StakeHabit>(this.config.stakehabitContractId, {
-      publicKey: verifier.publicKey(),
-      ...contract.basicNodeSigner(verifier, NETWORK_PASSPHRASE),
-    }).catch((error) => {
-      this.stakehabit = undefined;
-      throw error;
-    });
-    return this.stakehabit;
+  /** Joins with an account of our own instead of a person's wallet. */
+  async joinAs(
+    player: Keypair,
+    challenge: OnChainRef,
+    inviteSecret: string,
+  ): Promise<string> {
+    const stakehabit = await client<StakeHabit>(
+      challenge.contractAddress,
+      signer(player),
+    );
+    return send(
+      await stakehabit.join_challenge({
+        id: bytes(challenge.inviteHash),
+        opponent: player.publicKey(),
+        invite_secret: bytes(inviteSecret),
+      }),
+    );
+  }
+
+  private connect(contractAddress: string): Promise<StakeHabit> {
+    let connection = this.clients.get(contractAddress);
+    if (!connection) {
+      connection = client<StakeHabit>(
+        contractAddress,
+        signer(Keypair.fromSecret(this.config.verifierSecret)),
+      );
+      connection.catch(() => this.clients.delete(contractAddress));
+      this.clients.set(contractAddress, connection);
+    }
+    return connection;
   }
 
   /**
@@ -271,12 +309,19 @@ async function send(
   return getTransactionResponse.txHash;
 }
 
+function signer(keypair: Keypair): Partial<contract.ClientOptions> {
+  return {
+    publicKey: keypair.publicKey(),
+    ...contract.basicNodeSigner(keypair, NETWORK_PASSPHRASE),
+  };
+}
+
 function client<T>(
   contractId: string,
-  signer?: Partial<contract.ClientOptions>,
+  options?: Partial<contract.ClientOptions>,
 ): Promise<T> {
   return contract.Client.from<T>({
-    ...signer,
+    ...options,
     contractId,
     networkPassphrase: NETWORK_PASSPHRASE,
     rpcUrl: RPC_URL,

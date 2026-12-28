@@ -6,7 +6,8 @@ export function getStats(challenges: Challenge[]) {
   let recordedDays = 0;
   let bestStreak = 0;
 
-  for (const { status, creator, opponent } of challenges) {
+  for (const { status, creator, opponent, practice } of challenges) {
+    if (practice) continue;
     const [you, friend] = creator.isYou
       ? [creator, opponent]
       : [opponent, creator];

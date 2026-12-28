@@ -44,6 +44,15 @@ export class ChallengesController {
     return this.challenges.get(user, id);
   }
 
+  @Get('challenges/:id/transactions')
+  @UseGuards(SessionGuard)
+  transactions(
+    @CurrentUser() user: SessionUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.challenges.getTransactions(user, id);
+  }
+
   @Get('invites/:id')
   invite(@Param('id', ParseUUIDPipe) id: string) {
     return this.challenges.getInvite(id);

@@ -16,8 +16,12 @@ export function saveInviteSecret(challengeId: string, secret: string) {
   localStorage.setItem(key(challengeId), secret);
 }
 
+export function getInviteSecret(challengeId: string): string | null {
+  return localStorage.getItem(key(challengeId));
+}
+
 export function getInviteLink(challengeId: string): string | null {
-  const secret = localStorage.getItem(key(challengeId));
+  const secret = getInviteSecret(challengeId);
   // Browsers never send the part after # to a server.
   return secret && `${window.location.origin}/join/${challengeId}#${secret}`;
 }
