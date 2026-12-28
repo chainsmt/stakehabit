@@ -6,7 +6,7 @@ successful days. It runs on Stellar Testnet.
 
 ## Four minutes, alone, on the live site
 
-1. Open https://stakehabit-app.vercel.app, enter a name, and create a wallet.
+1. Open https://stakehabit-app.vercel.app/start, enter a name, and create a wallet.
    You need a Passkey (Face ID, Touch ID, Windows Hello, or a screen lock).
    There is no extension and no seed phrase.
 2. Press **Play a practice round**. It adds test XLM if you have none, stakes 5

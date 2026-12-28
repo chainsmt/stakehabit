@@ -353,8 +353,8 @@ The verifier key is stored only on the server, separate from the relayer and adm
 
 ## 7.1. Onboarding
 
-- Logo and short product description.
-- Create a new wallet with a Passkey.
+- Landing page in English and Turkish: an example score that visitors can change, a recorded practice round, what each ending pays, its transactions, and what people have to trust.
+- Start page: create a new wallet with a Passkey.
 - Sign in with an existing Passkey.
 - Links to Terms of Service and Privacy Policy.
 

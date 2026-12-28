@@ -107,8 +107,8 @@ Practice contract, with one-minute days:
 Both run `contracts/stakehabit.wasm`, and `pnpm demo` checks that for the main
 one. All addresses are in [`infrastructure/README.md`](infrastructure/README.md).
 
-Tests: 20 for the contract, 38 for the API, 24 for the web app, and 10 end-to-end
-tests that create real Passkey wallets and move funds on Testnet.
+Tests: 20 for the contract, 38 for the API, 24 for the web app, and 12 end-to-end
+tests, most of which create real Passkey wallets and move funds on Testnet.
 
 Two findings from that testing:
 
@@ -135,7 +135,10 @@ Two findings from that testing:
 | `apps/api/` | NestJS API: sessions, challenges, check-ins, and the verifier job |
 | `apps/web/` | Next.js web app with Passkey wallets |
 | `infrastructure/` | Testnet deployment and contract addresses |
-| `docs/PRD.md` | Product requirements |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How a challenge runs through all parts, and why |
+| [`SECURITY.md`](SECURITY.md) | Who can do what, and what you still have to trust |
+| [`apps/web/DESIGN.md`](apps/web/DESIGN.md) | Rules of the design |
+| [`docs/PRD.md`](docs/PRD.md) | Product requirements |
 
 ## How to run
 
