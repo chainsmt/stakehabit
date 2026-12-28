@@ -87,7 +87,7 @@ The primary objective of the MVP is to enable two users to create challenges, de
 | Automatic reward distribution | P0 | MVP |
 | Refunds in case of a tie | P0 | MVP |
 | Transaction history | P1 | MVP |
-| Notifications | P1 | Phase 2 |
+| Notifications | P1 | Done as web push, email is Phase 2 |
 | User profiles and statistics | P1 | MVP |
 
 ## 3.2. Out of Scope for MVP
@@ -437,7 +437,7 @@ The screen must display:
 | Chain access | Stellar RPC |
 | Health Integrations (Phase 2) | Apple Health / Health Connect |
 | Hosting | One Vercel project for the web app and API, with Neon PostgreSQL |
-| Notifications (Phase 2) | Push notification service |
+| Notifications | Web push from the API |
 
 ## 8.2. Monorepo Structure
 
@@ -466,7 +466,8 @@ Shared packages are added when a second client, such as the mobile app, needs th
 - History: event indexing, transactions, and held payouts
 - Jobs: starts the verification and history jobs, one run at a time
 - Stellar: contract access
-- Health integration and notifications (Phase 2)
+- Notifications
+- Health integration (Phase 2)
 
 ## 8.4. API Requirements
 
@@ -803,7 +804,7 @@ Build in this order, because each step depends on the previous one:
 - React Native + Expo applications.
 - Apple Health and Android Health Connect integrations.
 - App attestation.
-- Push notifications.
+- Push notifications in the mobile app. The web app has web push already.
 
 ## Phase 3 — Mainnet Readiness
 

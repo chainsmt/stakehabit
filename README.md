@@ -10,6 +10,22 @@ you a balance.
 
 ![The StakeHabit welcome page with an example challenge](docs/images/welcome.png)
 
+### Try it in two minutes
+
+1. Create a wallet, open **Wallet**, and press "Add test XLM".
+2. Create a challenge and copy the invitation link.
+3. Open the link in a second browser profile or on a phone, create a second
+   wallet there, add test XLM, and join.
+4. Both stakes are now in the contract. In **Wallet**, each line under "Stakes
+   and payouts" links to its transaction.
+
+The first day starts at the next midnight, so a payout on the live site takes
+more than a day. To see a whole challenge in minutes, run the end-to-end tests
+below, which use a contract with 45-second days.
+
+You can also turn on reminders, add a backup Passkey, send tokens to another
+wallet, and start a rematch with the same terms.
+
 ## The problem
 
 Most habit apps cost nothing to ignore. Putting your own money at risk works
