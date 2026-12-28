@@ -492,3 +492,31 @@ fn results_are_authorized_by_the_current_verifier() {
     assert_eq!(auths.len(), 1);
     assert_eq!(auths[0].0, verifier);
 }
+
+/// Plays every combination of results over three days, 64 in total.
+#[test]
+fn every_outcome_pays_out_exactly_the_pool() {
+    const DAYS: u32 = 3;
+    for outcome in 0u32..1 << (2 * DAYS) {
+        let s = Setup::new();
+        let id = s.active(DAYS);
+        s.at(s.end(&id));
+        let (mut creator_score, mut opponent_score) = (0, 0);
+        for day in 0..DAYS {
+            let creator_met = outcome >> (2 * day) & 1 == 1;
+            let opponent_met = outcome >> (2 * day + 1) & 1 == 1;
+            s.submit(&id, &s.creator, day, creator_met);
+            s.submit(&id, &s.opponent, day, opponent_met);
+            creator_score += u32::from(creator_met);
+            opponent_score += u32::from(opponent_met);
+        }
+        s.client.finalize_challenge(&id);
+
+        let expected = match creator_score.cmp(&opponent_score) {
+            core::cmp::Ordering::Greater => (FUNDS + STAKE, FUNDS - STAKE, 0),
+            core::cmp::Ordering::Less => (FUNDS - STAKE, FUNDS + STAKE, 0),
+            core::cmp::Ordering::Equal => (FUNDS, FUNDS, 0),
+        };
+        assert_eq!(s.balances(), expected, "outcome {outcome:06b}");
+    }
+}
