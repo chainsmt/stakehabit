@@ -8,7 +8,9 @@ export interface LandingCopy {
   startNote: string;
   duel: {
     label: string;
+    goal: string;
     hint: string;
+    pool: string;
     you: string;
     /** With {day} and {pages} to fill in. */
     day: string;
@@ -46,6 +48,7 @@ export interface LandingCopy {
     link: string;
     transactions: [text: string, hash: string][];
     terminal: string;
+    code: string;
   };
   trust: { title: string; items: Pair[] };
   end: { title: string; text: string };
@@ -67,11 +70,13 @@ export const en: LandingCopy = {
   startNote: 'Free test money. No extension and no seed phrase.',
   duel: {
     label: 'Example week',
-    hint: '20 pages a day for a week, 10 XLM each. Tap your days to change them.',
+    goal: '20 pages a day',
+    hint: 'Tap your days to change them.',
+    pool: 'In the pool',
     you: 'You',
     day: 'Your day {day}: {pages} pages',
     win: 'You win. You get your 10 XLM back, and 10 from Deniz.',
-    lose: 'Deniz is taking your 10 XLM. Tap a grey day to fix that.',
+    lose: 'Deniz is taking your 10 XLM. Tap a grey day.',
     tie: 'A tie. You both get your 10 XLM back.',
   },
   film: {
@@ -133,6 +138,7 @@ export const en: LandingCopy = {
     ],
     terminal:
       'This plays a challenge between two new accounts and tries to break the rules eight times. The contract refuses all eight.',
+    code: 'Read the code',
   },
   trust: {
     title: 'What you have to trust',
@@ -157,11 +163,13 @@ export const tr: LandingCopy = {
   startNote: 'Test parası ücretsiz. Eklenti ve gizli kelimeler yok. Uygulama şimdilik İngilizce.',
   duel: {
     label: 'Örnek hafta',
-    hint: 'Bir hafta, günde 20 sayfa, kişi başı 10 XLM. Günlerini değiştirmek için dokun.',
+    goal: 'Günde 20 sayfa',
+    hint: 'Değiştirmek için günlerine dokun.',
+    pool: 'Ortadaki para',
     you: 'Sen',
     day: '{day}. günün: {pages} sayfa',
     win: "Kazandın. Kendi 10 XLM'ni ve Deniz'in 10 XLM'sini alırsın.",
-    lose: "Deniz 10 XLM'ni alıyor. Durumu değiştirmek için gri bir güne dokun.",
+    lose: "Deniz 10 XLM'ni alıyor. Gri bir güne dokun.",
     tie: 'Berabere. İkiniz de 10 XLM geri alırsınız.',
   },
   film: {
@@ -223,6 +231,7 @@ export const tr: LandingCopy = {
     ],
     terminal:
       'Bu komut iki yeni hesap arasında bir düello oynatır ve kuralları sekiz kez bozmaya çalışır. Sözleşme sekizini de reddeder.',
+    code: 'Kodu incele',
   },
   trust: {
     title: 'Neye güvenmen gerekiyor?',

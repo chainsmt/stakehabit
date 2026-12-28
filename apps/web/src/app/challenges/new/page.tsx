@@ -81,7 +81,7 @@ function NewChallenge({
 
   return (
     <>
-      <h1 className="font-score text-6xl font-extrabold">Create challenge</h1>
+      <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">Create challenge</h1>
       <form
         className="mt-6 space-y-5"
         onSubmit={(event) => {
@@ -111,7 +111,7 @@ function NewChallenge({
             <option>USDC</option>
           </SelectField>
         </div>
-        <p className="border-l-4 border-pool pl-4">
+        <p className="rounded-2xl bg-surface p-4">
           Check-ins are self-reported and your friend cannot reject them. Only
           challenge someone you trust. StakeHabit&apos;s server records each
           day&apos;s result on Stellar. Your stake is locked until the challenge

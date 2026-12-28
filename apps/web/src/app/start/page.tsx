@@ -18,7 +18,7 @@ export default function StartPage() {
   return (
     <main className="mx-auto max-w-md px-5 py-6">
       <Logo href="/" />
-      <h1 className="mt-10 font-score text-6xl leading-[0.92] font-extrabold">
+      <h1 className="mt-10 text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">
         Open your wallet
       </h1>
       <p className="mt-3 mb-8 text-lg text-muted">

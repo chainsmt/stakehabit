@@ -1,15 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Sofia_Sans, Sofia_Sans_Extra_Condensed } from 'next/font/google';
+import { Geist } from 'next/font/google';
 import { WalletProvider } from '@/components/wallet-provider';
 import './globals.css';
 
-const sofia = Sofia_Sans({
+const geist = Geist({
   subsets: ['latin', 'latin-ext'],
-  variable: '--font-sofia',
-});
-const sofiaCondensed = Sofia_Sans_Extra_Condensed({
-  subsets: ['latin', 'latin-ext'],
-  variable: '--font-sofia-condensed',
+  variable: '--font-geist',
 });
 
 export const metadata: Metadata = {
@@ -31,8 +27,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#e8eef6' },
-    { media: '(prefers-color-scheme: dark)', color: '#0e1730' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0d131d' },
   ],
 };
 
@@ -48,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={`${sofia.variable} ${sofiaCondensed.variable}`}
+      className={geist.variable}
       // The script below sets data-theme before React starts.
       suppressHydrationWarning
     >

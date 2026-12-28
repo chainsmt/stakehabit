@@ -40,7 +40,7 @@ export default function JoinPage({ params }: PageProps<'/join/[id]'>) {
       <Logo href="/" />
       {invite && (
         <>
-          <h1 className="mt-6 font-score text-6xl leading-[0.92] font-extrabold break-words">
+          <h1 className="mt-6 text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl break-words">
             {invite.creator.name} challenged you
           </h1>
           <p className="mt-4 text-2xl font-bold break-words">{invite.title}</p>
@@ -48,13 +48,13 @@ export default function JoinPage({ params }: PageProps<'/join/[id]'>) {
           {invite.description && <p className="mt-2">{invite.description}</p>}
           <p className="mt-4 text-lg">
             You each stake{' '}
-            <strong className="rounded-full bg-pool text-night px-3 py-0.5 whitespace-nowrap">
+            <strong className="rounded-lg bg-you-soft text-ink px-3 py-0.5 whitespace-nowrap">
               {formatStake(invite)}
             </strong>
           </p>
           {invite.status === 'open' ? (
             <>
-              <p className="mt-6 mb-6 border-l-4 border-pool pl-4">
+              <p className="mt-6 mb-6 rounded-2xl bg-surface p-4">
                 Check-ins are self-reported and neither of you can reject them.
                 StakeHabit&apos;s server records each day&apos;s result on Stellar.
                 Your stake is locked until the challenge ends, and you cannot

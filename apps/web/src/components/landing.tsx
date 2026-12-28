@@ -4,8 +4,7 @@ import { DuelPlay } from './duel-play';
 import { Film } from './film';
 import { SiteFooter, SiteHeader, StartLink, type Language } from './site';
 
-const heading =
-  'max-w-3xl font-score text-5xl leading-[0.95] font-extrabold text-balance sm:text-7xl';
+const heading = 'text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl';
 
 export function Landing({ copy, language }: { copy: LandingCopy; language: Language }) {
   const { endings, compare, proof, trust } = copy;
@@ -13,108 +12,123 @@ export function Landing({ copy, language }: { copy: LandingCopy; language: Langu
     <div lang={language}>
       <SiteHeader language={language} translated />
       <main>
-        <Section className="pt-6 pb-8 sm:pt-10">
-          <h1 className="font-score text-[clamp(3.75rem,8.3vw,7.25rem)] leading-[0.88] font-extrabold text-balance">
-            {copy.title}
-          </h1>
-          <div className="mt-6 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <p className="max-w-xl text-xl text-muted">{copy.intro}</p>
-            <div className="lg:text-right">
+        <Section className="grid items-center gap-14 pt-8 pb-24 lg:grid-cols-[1fr_auto] lg:gap-20 lg:pt-12">
+          <div className="max-w-2xl">
+            <h1 className="text-[clamp(2.9rem,6.2vw,5.5rem)] leading-[1.02] font-bold tracking-[-0.04em]">
+              {copy.title}
+            </h1>
+            <p className="mt-6 max-w-xl text-xl leading-relaxed text-muted">{copy.intro}</p>
+            <div className="mt-9">
               <StartLink start={copy.start} open={copy.open} />
-              <p className="mt-2 max-w-md text-muted">{copy.startNote}</p>
             </div>
+            <p className="mt-4 max-w-md text-muted">{copy.startNote}</p>
           </div>
-        </Section>
-        <p className="mx-auto mb-3 max-w-7xl px-5 text-lg font-semibold sm:px-8">
-          {copy.duel.hint}
-        </p>
-        <DuelPlay copy={copy.duel} />
-
-        <Section className="py-20 sm:py-28">
-          <Film copy={copy.film} />
+          <div className="lg:w-[21.5rem]">
+            <DuelPlay copy={copy.duel} />
+          </div>
         </Section>
 
         <div className="bg-surface">
           <Section className="py-20 sm:py-28">
-            <h2 className={heading}>{endings.title}</h2>
-            <p className="mt-4 max-w-xl text-lg text-muted">{endings.intro}</p>
-            <ul className="mt-10 space-y-8">
-              {endings.rows.map(({ when, why, you, friend }) => (
-                <li key={when} className="grid items-center gap-x-10 gap-y-3 lg:grid-cols-[22rem_1fr]">
-                  <div>
-                    <h3 className="text-xl font-bold">{when}</h3>
-                    <p className="text-lg text-muted">{why}</p>
-                  </div>
-                  <dl className="flex gap-1.5">
-                    <Payout label={endings.you} amount={you} none={endings.nothing} color="bg-you text-on-you" />
-                    {friend !== null && (
-                      <Payout label={endings.friend} amount={friend} none={endings.nothing} color="bg-rival text-night" />
-                    )}
-                  </dl>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-12 max-w-2xl border-l-8 border-pool pl-5">
-              <h3 className="text-xl font-bold">{endings.outage[0]}</h3>
-              <p className="mt-1 text-lg">{endings.outage[1]}</p>
-            </div>
+            <Film copy={copy.film} />
           </Section>
         </div>
 
         <Section className="py-20 sm:py-28">
+          <div className="max-w-2xl">
+            <h2 className={heading}>{endings.title}</h2>
+            <p className="mt-4 text-lg text-muted">{endings.intro}</p>
+          </div>
+          <ul className="mt-12 space-y-8">
+            {endings.rows.map(({ when, why, you, friend }) => (
+              <li key={when} className="grid items-center gap-x-10 gap-y-3 lg:grid-cols-[20rem_1fr]">
+                <div>
+                  <h3 className="text-lg font-semibold">{when}</h3>
+                  <p className="text-muted">{why}</p>
+                </div>
+                <dl className="flex gap-2">
+                  <Payout label={endings.you} amount={you} none={endings.nothing} color="bg-you text-on-you" />
+                  {friend !== null && (
+                    <Payout label={endings.friend} amount={friend} none={endings.nothing} color="bg-rival text-on-rival" />
+                  )}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-14 grid gap-2 rounded-3xl bg-surface p-7 sm:p-9 lg:grid-cols-[20rem_1fr] lg:gap-10">
+            <h3 className="text-lg font-semibold">{endings.outage[0]}</h3>
+            <p className="max-w-2xl text-lg text-muted">{endings.outage[1]}</p>
+          </div>
+        </Section>
+
+        <Section className="pb-20 sm:pb-28">
           <h2 className={heading}>{compare.title}</h2>
           <p className="mt-4 text-lg text-muted">{compare.intro}</p>
           <Comparison {...compare} />
         </Section>
 
-        <div className="bg-night text-white">
+        <div className="bg-[#111827] text-white dark:bg-surface">
           <Section className="py-20 sm:py-28">
-            <h2 className={heading}>{proof.title}</h2>
-            <p className="mt-4 max-w-2xl text-lg text-white/75">{proof.intro}</p>
-            <ol className="mt-8 divide-y-2 divide-white/20 border-y-2 border-white/20 text-lg">
+            <div className="max-w-2xl">
+              <h2 className={heading}>{proof.title}</h2>
+              <p className="mt-4 text-lg text-white/75">{proof.intro}</p>
+            </div>
+            <ol className="mt-10 divide-y divide-white/20 border-y border-white/20 text-lg">
               {proof.transactions.map(([text, hash]) => (
-                <li key={hash} className="flex flex-wrap justify-between gap-x-8 gap-y-1 py-4">
+                <li key={hash} className="flex flex-wrap items-center justify-between gap-x-8 py-3">
                   <span>{text}</span>
                   <a
                     href={`https://stellar.expert/explorer/testnet/tx/${hash}`}
                     target="_blank"
                     rel="noreferrer"
                     aria-label={`${proof.link}: ${text}`}
-                    className="font-semibold underline underline-offset-4 focus-visible:outline-pool"
+                    className="flex min-h-11 items-center font-medium text-[#4ade80] underline underline-offset-4 focus-visible:outline-white"
                   >
                     {proof.link}
                   </a>
                 </li>
               ))}
             </ol>
-            <div className="mt-10 grid items-center gap-6 lg:grid-cols-2">
-              <code className="rounded-xl bg-black/35 px-6 py-5 text-lg sm:text-xl">
+            <div className="mt-12 grid items-center gap-6 lg:grid-cols-2 lg:gap-12">
+              <code className="rounded-2xl bg-white/10 px-6 py-5 text-base sm:text-lg">
                 pnpm install && pnpm demo
               </code>
-              <p className="max-w-xl text-lg text-white/75">{proof.terminal}</p>
+              <p className="max-w-xl text-lg text-white/75">
+                {proof.terminal}{' '}
+                <a
+                  href="https://github.com/chainsmt/stakehabit"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-white underline underline-offset-4 focus-visible:outline-white"
+                >
+                  {proof.code}
+                </a>
+              </p>
             </div>
           </Section>
         </div>
 
-        <Section className="py-20 sm:py-28">
-          <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr]">
-            <h2 className={heading}>{trust.title}</h2>
-            <dl className="divide-y-2 divide-line">
-              {trust.items.map(([title, text]) => (
-                <div key={title} className="py-5 first:pt-0">
-                  <dt className="text-2xl font-bold">{title}</dt>
-                  <dd className="mt-1 text-lg text-muted">{text}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+        <Section className="grid gap-10 py-20 sm:py-28 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
+          <h2 className={heading}>{trust.title}</h2>
+          <dl className="divide-y divide-line">
+            {trust.items.map(([title, text]) => (
+              <div key={title} className="py-6 first:pt-0 last:pb-0">
+                <dt className="text-xl font-semibold">{title}</dt>
+                <dd className="mt-1 text-lg text-muted">{text}</dd>
+              </div>
+            ))}
+          </dl>
         </Section>
 
-        <div className="bg-pool text-night">
-          <Section className="py-20 text-center sm:py-24">
-            <h2 className={`mx-auto ${heading}`}>{copy.end.title}</h2>
-            <p className="mt-4 mb-8 text-xl">{copy.end.text}</p>
-            <StartLink start={copy.start} open={copy.open} onPool />
+        <div className="bg-you-soft">
+          <Section className="flex flex-col justify-between gap-8 py-16 sm:py-24 lg:flex-row lg:items-center">
+            <div>
+              <h2 className={heading}>{copy.end.title}</h2>
+              <p className="mt-3 text-xl">{copy.end.text}</p>
+            </div>
+            <div className="shrink-0">
+              <StartLink start={copy.start} open={copy.open} />
+            </div>
           </Section>
         </div>
       </main>
@@ -143,11 +157,11 @@ function Payout({
 }) {
   return (
     <div
-      className={`flex min-h-20 min-w-28 flex-col justify-center rounded-md px-4 py-2 ${amount ? color : 'border-2 border-dashed border-line'}`}
+      className={`flex min-h-20 min-w-32 flex-col justify-center rounded-2xl px-5 py-2 ${amount ? color : 'border border-dashed border-muted/60'}`}
       style={{ flexGrow: amount, flexBasis: 0 }}
     >
-      <dt className="leading-tight">{label}</dt>
-      <dd className="font-score text-3xl leading-none font-extrabold whitespace-nowrap">
+      <dt className="text-sm leading-tight">{label}</dt>
+      <dd className="mt-1 text-xl leading-none font-bold whitespace-nowrap">
         {amount ? `${amount} XLM` : none}
       </dd>
     </div>
@@ -157,7 +171,7 @@ function Payout({
 function Comparison({ columns, rows }: LandingCopy['compare']) {
   return (
     <>
-      <table className="mt-10 hidden w-full table-fixed text-left text-lg lg:table">
+      <table className="mt-12 hidden w-full table-fixed text-left lg:table">
         <thead>
           <tr className="align-bottom">
             <td />
@@ -165,7 +179,7 @@ function Comparison({ columns, rows }: LandingCopy['compare']) {
               <th
                 key={column}
                 scope="col"
-                className={`px-5 py-4 text-xl ${index === 3 ? 'rounded-t-2xl bg-you text-on-you' : ''}`}
+                className={`px-5 py-4 text-lg font-semibold ${index === 3 ? 'rounded-t-2xl bg-you-soft' : ''}`}
               >
                 {column}
               </th>
@@ -174,14 +188,14 @@ function Comparison({ columns, rows }: LandingCopy['compare']) {
         </thead>
         <tbody>
           {rows.map(([question, ...answers], row) => (
-            <tr key={question} className="border-t-2 border-line align-top">
-              <th scope="row" className="py-4 pr-5 font-bold">
+            <tr key={question} className="border-t border-line align-top">
+              <th scope="row" className="py-4 pr-5 font-semibold">
                 {question}
               </th>
               {answers.map((answer, index) => (
                 <td
                   key={columns[index]}
-                  className={`px-5 py-4 ${index === 3 ? `bg-you font-semibold text-on-you ${row === rows.length - 1 ? 'rounded-b-2xl' : ''}` : 'text-muted'}`}
+                  className={`px-5 py-4 ${index === 3 ? `bg-you-soft font-semibold ${row === rows.length - 1 ? 'rounded-b-2xl' : ''}` : 'text-muted'}`}
                 >
                   {answer}
                 </td>
@@ -194,12 +208,12 @@ function Comparison({ columns, rows }: LandingCopy['compare']) {
       <div className="mt-10 space-y-8 lg:hidden">
         {rows.map(([question, ...answers]) => (
           <div key={question}>
-            <h3 className="text-xl font-bold">{question}</h3>
+            <h3 className="text-lg font-semibold">{question}</h3>
             <dl className="mt-2">
               {[3, 0, 1, 2].map((index) => (
                 <div
                   key={index}
-                  className={`grid grid-cols-2 gap-4 px-3 py-2 ${index === 3 ? 'rounded-md bg-you font-semibold text-on-you' : 'text-muted'}`}
+                  className={`grid grid-cols-2 gap-4 px-3 py-2 ${index === 3 ? 'rounded-xl bg-you-soft font-semibold' : 'text-muted'}`}
                 >
                   <dt>{columns[index]}</dt>
                   <dd>{answers[index]}</dd>

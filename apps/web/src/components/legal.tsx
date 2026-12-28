@@ -14,7 +14,7 @@ export function LegalPage({
     <>
     <SiteHeader />
     <main className="mx-auto max-w-xl px-5 pt-6 pb-20 text-lg">
-      <h1 className=" font-score text-6xl leading-none font-extrabold">
+      <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">
         {title}
       </h1>
       {updated && (

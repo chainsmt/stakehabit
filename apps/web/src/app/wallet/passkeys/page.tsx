@@ -21,11 +21,11 @@ function Passkeys() {
 
   return (
     <>
-      <h1 className="font-score text-6xl font-extrabold">Passkeys</h1>
+      <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">Passkeys</h1>
       <p className="mt-3 text-lg">
         Each Passkey here has full control of your wallet.
       </p>
-      <ul className="mt-6 divide-y-2 divide-line border-y-2 border-line">
+      <ul className="mt-6 divide-y divide-line border-y border-line">
         {passkeys?.map((passkey) => (
           <PasskeyItem
             key={passkey.credentialId}

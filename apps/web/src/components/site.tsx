@@ -27,12 +27,10 @@ export type Language = keyof typeof copy;
 
 export function Logo({ href }: { href: string }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-2.5 text-xl font-bold">
-      <svg viewBox="0 0 64 64" className="size-8" aria-hidden>
-        <rect width="64" height="64" rx="14" className="fill-night dark:fill-surface" />
-        <path d="M8 16h18v8H8zM8 28h18v8H8zM8 40h18v8H8z" fill="#6f87ff" />
-        <path d="M38 16h18v8H38zM38 40h18v8H38z" className="fill-rival" />
-        <circle cx="32" cy="32" r="9" className="fill-pool" />
+    <Link href={href} className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight">
+      <svg viewBox="0 0 64 64" className="size-8" fill="none" strokeWidth="13" aria-hidden>
+        <path d="M58 10H22.5a11 11 0 0 0 0 22H32" className="stroke-you" />
+        <path d="M6 54h35.5a11 11 0 0 0 0-22H32" className="stroke-ink" />
       </svg>
       StakeHabit
     </Link>
@@ -52,11 +50,11 @@ export function SiteHeader({
   return (
     <header className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
       <Logo href={language === 'tr' ? '/tr' : '/'} />
-      <nav className="flex items-center gap-1 font-semibold sm:gap-3">
+      <nav className="flex items-center gap-1 font-medium sm:gap-3">
         {language === 'en' && (
           <Link
             href="/how-it-works"
-            className="hidden min-h-11 items-center px-2 underline-offset-4 hover:underline sm:flex"
+            className="hidden min-h-11 items-center px-2 text-muted hover:text-ink sm:flex"
           >
             {text.how}
           </Link>
@@ -65,7 +63,7 @@ export function SiteHeader({
           <Link
             href={language === 'tr' ? '/' : '/tr'}
             hrefLang={language === 'tr' ? 'en' : 'tr'}
-            className="flex min-h-11 items-center px-2 underline-offset-4 hover:underline"
+            className="flex min-h-11 items-center px-2 text-muted hover:text-ink"
           >
             {text.otherLanguage}
           </Link>
@@ -73,7 +71,7 @@ export function SiteHeader({
         <ThemeToggle label={text.theme} />
         <Link
           href={user ? '/challenges' : '/start'}
-          className={`max-sm:hidden ${buttonClass()}`}
+          className={`max-sm:hidden ${buttonClass('secondary')}`}
         >
           {user ? text.open : text.start}
         </Link>
@@ -87,7 +85,7 @@ export function ThemeToggle({ label }: { label: string }) {
     <button
       type="button"
       aria-label={label}
-      className="grid size-11 place-items-center rounded-full hover:bg-surface"
+      className="grid size-11 place-items-center rounded-xl text-muted hover:text-ink"
       onClick={() => {
         const root = document.documentElement;
         const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -110,7 +108,7 @@ export function ThemeToggle({ label }: { label: string }) {
 export function SiteFooter({ language = 'en' }: { language?: Language }) {
   const text = copy[language];
   return (
-    <footer className="border-t-2 border-line">
+    <footer className="border-t border-line">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-10 gap-y-4 px-5 py-8 sm:px-8">
         <div>
           <Logo href={language === 'tr' ? '/tr' : '/'} />
@@ -131,22 +129,15 @@ export function SiteFooter({ language = 'en' }: { language?: Language }) {
 export function StartLink({
   start,
   open,
-  onPool = false,
 }: {
   start: string;
   open: string;
-  /** On the pool color, the button looks the same in both themes. */
-  onPool?: boolean;
 }) {
   const { user } = useWallet();
   return (
     <Link
       href={user ? '/challenges' : '/start'}
-      className={
-        onPool
-          ? 'inline-flex min-h-14 items-center rounded-full bg-night px-8 py-3 text-xl font-semibold text-white hover:bg-black'
-          : `min-h-14 px-8 text-xl ${buttonClass()}`
-      }
+      className={`min-h-14 px-7 ${buttonClass()}`}
     >
       {user ? open : start}
     </Link>

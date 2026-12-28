@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import type { User } from '@/lib/api';
 import { LegalLinks } from './legal-links';
-import { Logo } from './site';
+import { Logo, ThemeToggle } from './site';
 import { useWallet } from './wallet-provider';
 
 /** Page frame for signed-in screens. Everyone else goes to the start page. */
@@ -26,9 +26,10 @@ export function SignedIn({
     <div className="mx-auto max-w-xl px-5 py-6">
       <header className="mb-8 flex items-center justify-between">
         <Logo href="/challenges" />
-        <nav className="flex gap-2">
+        <nav className="flex items-center gap-1">
           <NavLink href="/wallet">Wallet</NavLink>
           <NavLink href="/profile">Profile</NavLink>
+          <ThemeToggle label="Change between light and dark" />
         </nav>
       </header>
       <main>{children(user)}</main>
@@ -46,7 +47,7 @@ function NavLink({ href, children }: { href: string; children: string }) {
   return (
     <Link
       href={href}
-      className="flex min-h-11 items-center px-2 font-semibold underline underline-offset-4"
+      className="flex min-h-11 items-center px-2 font-medium text-muted hover:text-ink"
     >
       {children}
     </Link>

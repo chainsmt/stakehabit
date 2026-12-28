@@ -51,7 +51,7 @@ function Send({ address }: { address: string }) {
   if (review && txHash) {
     return (
       <>
-        <h1 className="font-score text-6xl font-extrabold">Sent</h1>
+        <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">Sent</h1>
         <p className="mt-3 text-lg">{total} left your wallet.</p>
         <a
           href={`https://stellar.expert/explorer/testnet/tx/${txHash}`}
@@ -71,7 +71,7 @@ function Send({ address }: { address: string }) {
   if (review) {
     return (
       <>
-        <h1 className="font-score text-6xl font-extrabold">Check and send</h1>
+        <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">Check and send</h1>
         <Details rows={[['Amount', total ?? '']]} />
         <h2 className="mt-4 font-semibold">To</h2>
         <p className="mt-1 rounded-xl bg-surface p-4 break-all">{review.to}</p>
@@ -105,7 +105,7 @@ function Send({ address }: { address: string }) {
 
   return (
     <>
-      <h1 className="font-score text-6xl font-extrabold">Send</h1>
+      <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">Send</h1>
       <form
         className="mt-6 space-y-5"
         onSubmit={(event) => {

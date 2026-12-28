@@ -62,7 +62,7 @@ function ChallengeView({ id }: { id: string }) {
 
   return (
     <>
-      <h1 className="font-score text-6xl leading-none font-extrabold break-words">
+      <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl break-words">
         {challenge.title}
       </h1>
       <p className="mt-3 text-lg">{describeGoal(challenge)}</p>
@@ -70,8 +70,6 @@ function ChallengeView({ id }: { id: string }) {
         {describeStatus(challenge, now)}
       </p>
       {challenge.description && <p className="mt-3">{challenge.description}</p>}
-
-      <Details rows={describeTerms(challenge, now)} />
 
       {status === 'open' && (
         <section className="mt-6">
@@ -155,6 +153,10 @@ function ChallengeView({ id }: { id: string }) {
           </p>
         </section>
       )}
+      <section className="mt-10">
+        <h2 className="text-xl font-bold">Terms</h2>
+        <Details rows={describeTerms(challenge, now)} />
+      </section>
       <PublicRecordList challenge={challenge} />
       {(status === 'open' || status === 'active') && !challenge.practice && (
         <Reminders offerOnly />

@@ -6,7 +6,7 @@ export default function NotFound() {
   return (
     <main className="mx-auto max-w-xl px-5 py-6">
       <Logo href="/" />
-      <h1 className="mt-8 font-score text-6xl leading-none font-extrabold">
+      <h1 className="mt-8 text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">
         This page does not exist
       </h1>
       <p className="mt-3 text-lg">

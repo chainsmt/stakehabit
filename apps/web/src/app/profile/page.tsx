@@ -26,7 +26,7 @@ function Profile({ user }: { user: User }) {
 
   return (
     <>
-      <h1 className="font-score text-6xl leading-none font-extrabold break-words">
+      <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl break-words">
         {user.name}
       </h1>
       {challenges && <Statistics challenges={challenges} />}

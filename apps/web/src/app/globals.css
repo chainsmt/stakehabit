@@ -10,46 +10,68 @@
   --color-line: var(--line);
   --color-you: var(--you);
   --color-on-you: var(--on-you);
-  --color-rival: #ff6b1a;
-  --color-rival-text: var(--rival-text);
-  --color-pool: #ffd23f;
+  --color-you-soft: var(--you-soft);
+  --color-rival: var(--ink);
+  --color-on-rival: var(--paper);
   --color-alert: var(--alert);
-  /* Text on the rival and pool colors, in both themes. */
-  --color-night: #14213d;
-  --font-sans: var(--font-sofia), sans-serif;
-  --font-score: var(--font-sofia-condensed), sans-serif;
+  --color-bezel: var(--bezel);
+  --font-sans: var(--font-geist), sans-serif;
 }
 
 :root {
   color-scheme: light;
-  --paper: #e8eef6;
-  --surface: #ffffff;
-  --ink: #14213d;
-  --muted: #4d5b78;
-  --line: #c3cfe0;
-  --you: #2447f9;
+  --paper: #ffffff;
+  --surface: #f3f5f7;
+  --ink: #111827;
+  --muted: #4b5563;
+  --line: #dfe3e8;
+  --you: #15803d;
   --on-you: #ffffff;
-  --rival-text: #c74600;
+  --you-soft: #dcfce7;
   --alert: #b3261e;
+  --bezel: #111827;
 }
 
 /* Set before the first paint by the script in layout.tsx. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --paper: #0e1730;
-  --surface: #1a2647;
-  --ink: #edf2fb;
-  --muted: #aab7d2;
-  --line: #3a4a72;
-  --you: #7d95ff;
-  --on-you: #0e1730;
-  --rival-text: #ff8a47;
+  --paper: #0d131d;
+  --surface: #18212e;
+  --ink: #f4f6f9;
+  --muted: #a9b3c1;
+  --line: #303c4d;
+  --you: #4ade80;
+  --on-you: #06281a;
+  --you-soft: #14432a;
   --alert: #ff9d93;
+  --bezel: #303c4d;
 }
 
 @layer base {
   body {
     @apply bg-paper text-ink font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-balance;
+  }
+  ::selection {
+    background: var(--you);
+    color: var(--on-you);
+  }
+  input,
+  textarea,
+  select {
+    accent-color: var(--you);
+    caret-color: var(--you);
+  }
+  a.underline,
+  button.underline {
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  }
+  a.underline:hover {
+    text-decoration-color: currentColor;
   }
   button:not(:disabled) {
     cursor: pointer;

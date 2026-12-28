@@ -41,7 +41,7 @@ function ChallengeList({ address }: { address: string }) {
     <>
       {summary.today.length > 0 && (
         <section aria-label="Today" className="mb-10">
-          <h1 className="font-score text-6xl font-extrabold">Today</h1>
+          <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">Today</h1>
           <ul className="mt-4 space-y-3">
             {summary.today.map((item) => (
               <TodayItem key={item.challenge.id} {...item} />
@@ -50,7 +50,7 @@ function ChallengeList({ address }: { address: string }) {
         </section>
       )}
 
-      <h2 className="font-score text-6xl font-extrabold">Challenges</h2>
+      <h2 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">Challenges</h2>
       {challenges?.length === 0 ? (
         <p className="mt-3 text-lg text-muted">
           Pick a daily goal, stake on it, and send the link to a friend.
@@ -73,7 +73,7 @@ function ChallengeList({ address }: { address: string }) {
       {challenges && !challenges.some(isRunningPractice) && (
         <PracticeRound address={address} />
       )}
-      <ul className="mt-8 divide-y-2 divide-line border-line not-empty:border-y-2">
+      <ul className="mt-8 divide-y divide-line border-line not-empty:border-y">
         {challenges?.map((challenge) => (
           <li key={challenge.id}>
             <Link
@@ -88,7 +88,7 @@ function ChallengeList({ address }: { address: string }) {
                   {describeStatus(challenge, now)}
                 </span>
               </span>
-              <span className="rounded-full bg-pool text-night px-3 py-1 font-bold whitespace-nowrap">
+              <span className="rounded-lg bg-you-soft text-ink px-3 py-1 font-bold whitespace-nowrap">
                 {formatStake(challenge, challenge.opponent ? 2n : 1n)}
               </span>
             </Link>
@@ -125,7 +125,7 @@ function TodayItem({ challenge, value, closesAt }: Today) {
           max={dailyTarget}
           value={Math.min(done, dailyTarget)}
           aria-label={`${challenge.title} progress`}
-          className="mt-2 block h-5 w-full appearance-none overflow-hidden rounded-sm [&::-moz-progress-bar]:bg-you [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-you"
+          className="mt-2 block h-3 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-you [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-you"
         />
         <span className="mt-2 block text-muted">
           {done.toLocaleString('en-US')} of{' '}

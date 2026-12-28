@@ -22,7 +22,7 @@ export function PublicRecordList({ challenge }: { challenge: Challenge }) {
   return (
     <section className="mt-10" aria-label="Record on Stellar">
       <h2 className="text-xl font-bold">Record on Stellar</h2>
-      <ol className="mt-2 divide-y-2 divide-line">
+      <ol className="mt-2 divide-y divide-line">
         {records.map(({ id, text, txHash }) => (
           <li key={id} className="flex justify-between gap-4 py-2">
             <span className="min-w-0 break-words">{text}</span>

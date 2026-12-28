@@ -23,10 +23,10 @@ export function DuelBoard({
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] gap-x-3 sm:gap-x-5">
       <Heading side={left} color="text-you" />
-      <p className="self-end rounded-full bg-pool text-night px-4 py-1.5 text-lg font-bold whitespace-nowrap">
+      <p className="self-end rounded-lg bg-you-soft px-3 py-1.5 font-semibold whitespace-nowrap">
         {pool}
       </p>
-      <Heading side={right} color="text-rival-text" align="text-right" />
+      <Heading side={right} color="text-ink" align="text-right" />
       <ol className="col-span-3 mt-4 space-y-1.5">
         {left.days.map((_, day) => (
           <li
@@ -39,11 +39,11 @@ export function DuelBoard({
               metStyle="bg-you text-on-you"
               align="text-right"
             />
-            <span className="text-center font-score text-xl font-semibold text-muted tabular-nums">
+            <span className="text-center text-sm font-medium text-muted tabular-nums">
               <span className="sr-only">Day </span>
               {day + 1}
             </span>
-            <Mark side={right} day={day} metStyle="bg-rival text-night" />
+            <Mark side={right} day={day} metStyle="bg-rival text-on-rival" />
           </li>
         ))}
       </ol>
@@ -65,7 +65,7 @@ function Heading({
     <div className={align}>
       <p className="truncate text-lg font-semibold">{side.name}</p>
       <p
-        className={`font-score text-8xl leading-[0.85] font-extrabold tabular-nums sm:text-9xl ${color}`}
+        className={`text-7xl leading-none font-bold tracking-[-0.04em] tabular-nums sm:text-8xl ${color}`}
       >
         {score}
         <span className="sr-only"> successful days</span>
@@ -90,19 +90,19 @@ function Mark({
     success === null ? 'not finished' : success ? 'target met' : 'missed';
   const style =
     success === null
-      ? 'border-2 border-dashed border-line'
+      ? 'border border-dashed border-muted/50'
       : success
         ? metStyle
         : 'bg-line';
   return (
     <span
-      className={`flex h-7 items-center rounded-sm px-2 ${align && 'justify-end'} ${style}`}
+      className={`flex h-8 items-center rounded-lg px-2.5 ${align && 'justify-end'} ${style}`}
     >
       <span className="sr-only">
         {side.name}: {label}
       </span>
       {value !== null && (
-        <span className="truncate font-score text-xl font-semibold tabular-nums">
+        <span className="truncate font-medium tabular-nums">
           {value.toLocaleString('en-US')}
         </span>
       )}

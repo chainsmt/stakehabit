@@ -40,14 +40,14 @@ function WalletView({ address }: { address: string }) {
 
   return (
     <>
-      <h1 className="font-score text-6xl font-extrabold">Wallet</h1>
-      <dl className="mt-4 divide-y-2 divide-line border-y-2 border-line">
+      <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">Wallet</h1>
+      <dl className="mt-4 divide-y divide-line border-y border-line">
         {(['XLM', 'USDC'] as const).map((token) => (
           <div key={token} className="flex items-baseline justify-between py-3">
             <dt className="text-lg font-semibold">{token}</dt>
             <dd
               data-testid={`balance-${token}`}
-              className="font-score text-5xl font-bold tabular-nums"
+              className="text-3xl font-bold tracking-tight tabular-nums"
             >
               {balances ? formatAmount(balances[token]) : '…'}
             </dd>
@@ -204,7 +204,7 @@ function History() {
           them.
         </p>
       )}
-      <ul className="mt-2 divide-y-2 divide-line">
+      <ul className="mt-2 divide-y divide-line">
         {movements?.map(
           ({ id, kind, amount, token, challenge, txHash, occurredAt }) => (
             <li key={id} className="flex items-center justify-between gap-4 py-3">
@@ -221,7 +221,7 @@ function History() {
                   {formatTime(occurredAt)}
                 </a>
               </span>
-              <span className="font-score text-3xl font-bold whitespace-nowrap tabular-nums">
+              <span className="text-xl font-semibold whitespace-nowrap tabular-nums">
                 {formatChange(BigInt(amount))} {token}
               </span>
             </li>
