@@ -342,6 +342,7 @@ The backend operates as the verification service. Its responsibilities are:
 3. Preventing duplicate records.
 4. Generating a proof hash with a random salt. Without a salt, small values such as step counts could be recovered from the hash by brute force.
 5. Submitting the result for both participants to the contract, with retries.
+6. Giving both players the salts of recorded days, so that their browsers can compare the numbers with Stellar.
 
 The contract stores one authorized verifier address and calls `require_auth()` on it. Soroban authorization already binds each signature to the contract, function, arguments, and a single-use nonce. No custom signature scheme is needed. In addition, the contract rejects a second result for the same challenge, participant, and day.
 

@@ -37,7 +37,9 @@ flowchart LR
 ## Decisions
 
 **The score is on Stellar, the numbers are not.** The contract stores met or
-missed for each day, and a hash. The numbers and notes stay in the database.
+missed for each day, and a salted hash of the number. The numbers and notes stay
+in the database. Once a day is recorded, both players receive its salt, so their
+browsers can check the page against Stellar (`apps/web/src/lib/score-check.ts`).
 
 **One wallet for each person, opened by a Passkey.** Wallets are OpenZeppelin
 smart accounts. Each backup Passkey gets a rule of its own, because two Passkeys

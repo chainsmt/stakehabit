@@ -108,7 +108,7 @@ Practice contract, with one-minute days:
 Both run `contracts/stakehabit.wasm`, and `pnpm demo` checks that for the main
 one. All addresses are in [`infrastructure/README.md`](infrastructure/README.md).
 
-Tests: 20 for the contract, 38 for the API, 24 for the web app, and 12 end-to-end
+Tests: 20 for the contract, 38 for the API, 27 for the web app, and 12 end-to-end
 tests, most of which create real Passkey wallets and move funds on Testnet.
 
 Two findings from that testing:
@@ -127,6 +127,7 @@ Two findings from that testing:
 - Check-ins are not verified. Connecting fitness apps is on the roadmap.
 - The server records each day's result with a verifier key, so players trust it
   for the score. It cannot take the stakes: the contract only pays the players.
+  Players can check every result against Stellar in their own browser.
 
 ## Code
 

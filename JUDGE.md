@@ -13,7 +13,8 @@ successful days. It runs on Stellar Testnet.
    XLM, and an account of ours stakes against you.
 3. A day lasts one minute. Report 10 or more push-ups on both days.
 4. You win 10 XLM, usually within half a minute after day 2. Under **Record on
-   Stellar**, every step links to its transaction.
+   Stellar**, every step links to its transaction, and **Check the score
+   myself** compares all results with Stellar in your browser.
 
 Skip both check-ins and you lose the stake. Check in once and it is a tie.
 
@@ -63,6 +64,7 @@ one minute in practice rounds.
 | Who can move the stakes? | `contracts/stakehabit/src/lib.rs`: `finalize_challenge`, `cancel_challenge`, `claim` |
 | What if a payout fails? | `pay` in the same file, and `blocked_recipient_does_not_block_the_other` in `test.rs` |
 | Does the pool always add up? | `every_outcome_pays_out_exactly_the_pool` in `test.rs` |
+| How can a player catch a dishonest server? | `apps/web/src/lib/score-check.ts` |
 | Which transactions do we sponsor? | `apps/api/src/relay/relay-policy.ts` |
 | How do backup Passkeys work? | `apps/web/src/lib/passkeys.ts` |
 

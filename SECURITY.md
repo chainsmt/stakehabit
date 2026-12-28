@@ -30,7 +30,10 @@ and how to repeat it.
 - **Your friend.** Check-ins are self-reported and nobody verifies them.
 - **Our server, for the score.** It holds the verifier key. If it is dishonest,
   it can record a wrong result once for each day and player, or record nothing.
-  Unrecorded days count as missed. A new verifier can also be set by the admin
+  Unrecorded days count as missed. Players can catch it: **Check the score
+  myself** reads the results from Stellar in the browser, recomputes each salted
+  hash from the numbers on the page, and reports every difference. That shows a
+  wrong result, but it cannot undo one. A new verifier can also be set by the admin
   key, which we hold.
 - **The page you open.** A changed page could ask your Passkey to sign something
   else. Wallets have no spending limit yet.
