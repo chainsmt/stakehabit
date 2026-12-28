@@ -9,9 +9,12 @@ import { CheckinsService } from './checkins/checkins.service.js';
 import { CONFIG, loadConfig } from './config.js';
 import { Database } from './database.js';
 import { EventIndexer } from './history/event-indexer.js';
+import { HealthController } from './health.controller.js';
 import { HistoryController } from './history/history.controller.js';
 import { JobsController } from './jobs/jobs.controller.js';
 import { JobsService } from './jobs/jobs.service.js';
+import { NotificationsController } from './notifications/notifications.controller.js';
+import { NotificationsService } from './notifications/notifications.service.js';
 import { PasskeysController } from './passkeys/passkeys.controller.js';
 import { PasskeysService } from './passkeys/passkeys.service.js';
 import { RateLimitGuard } from './rate-limit.js';
@@ -27,8 +30,10 @@ import { VerificationJob } from './verification/verification.job.js';
     AuthController,
     ChallengesController,
     CheckinsController,
+    HealthController,
     HistoryController,
     JobsController,
+    NotificationsController,
     PasskeysController,
     UsersController,
   ],
@@ -43,6 +48,7 @@ import { VerificationJob } from './verification/verification.job.js';
     VerificationJob,
     EventIndexer,
     JobsService,
+    NotificationsService,
     PasskeysService,
     UsersService,
   ],

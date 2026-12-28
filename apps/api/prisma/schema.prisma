@@ -9,26 +9,28 @@ datasource db {
 }
 
 model User {
-  id           String        @id @default(uuid()) @db.Uuid
-  name         String
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz
-  wallet       Wallet?
-  sessions     Session[]
-  participants Participant[]
-  checkins     Checkin[]
+  id                String             @id @default(uuid()) @db.Uuid
+  name              String
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+  wallet            Wallet?
+  sessions          Session[]
+  participants      Participant[]
+  checkins          Checkin[]
+  pushSubscriptions PushSubscription[]
+  notifications     Notification[]
 
   @@map("users")
 }
 
 model Wallet {
-  id              String   @id @default(uuid()) @db.Uuid
-  userId          String   @unique @map("user_id") @db.Uuid
-  contractAddress String   @unique @map("contract_address")
-  credentialId    String   @unique @map("credential_id")
-  publicKey       Bytes    @map("public_key")
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
-  user            User     @relation(fields: [userId], references: [id])
+  id              String          @id @default(uuid()) @db.Uuid
+  userId          String          @unique @map("user_id") @db.Uuid
+  contractAddress String          @unique @map("contract_address")
+  credentialId    String          @unique @map("credential_id")
+  publicKey       Bytes           @map("public_key")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  user            User            @relation(fields: [userId], references: [id])
   backupPasskeys  BackupPasskey[]
 
   @@map("wallets")
@@ -76,29 +78,30 @@ enum ChallengeStatus {
 
 /// Off-chain details plus a copy of the on-chain state.
 model Challenge {
-  id                  String          @id @default(uuid()) @db.Uuid
-  contractAddress     String          @map("contract_address")
-  title               String
-  description         String
-  category            String
-  dailyTarget         Int             @map("daily_target")
-  targetUnit          String          @map("target_unit")
-  durationDays        Int             @map("duration_days")
-  stakeAmount         Decimal         @map("stake_amount") @db.Decimal(39, 0)
-  tokenAddress        String          @map("token_address")
-  verificationMethod  String          @default("manual") @map("verification_method")
-  timezone            String
-  utcOffsetSeconds    Int             @map("utc_offset_seconds")
-  termsHash           String          @map("terms_hash")
+  id                 String          @id @default(uuid()) @db.Uuid
+  contractAddress    String          @map("contract_address")
+  title              String
+  description        String
+  category           String
+  dailyTarget        Int             @map("daily_target")
+  targetUnit         String          @map("target_unit")
+  durationDays       Int             @map("duration_days")
+  stakeAmount        Decimal         @map("stake_amount") @db.Decimal(39, 0)
+  tokenAddress       String          @map("token_address")
+  verificationMethod String          @default("manual") @map("verification_method")
+  timezone           String
+  utcOffsetSeconds   Int             @map("utc_offset_seconds")
+  termsHash          String          @map("terms_hash")
   /// Also identifies the challenge in the contract.
-  inviteHash          String          @unique @map("invite_hash")
-  joinDeadline        DateTime?       @map("join_deadline") @db.Timestamptz
-  startAt             DateTime?       @map("start_at") @db.Timestamptz
-  endAt               DateTime?       @map("end_at") @db.Timestamptz
-  status              ChallengeStatus @default(draft)
-  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz
-  participants        Participant[]
-  checkins            Checkin[]
+  inviteHash         String          @unique @map("invite_hash")
+  joinDeadline       DateTime?       @map("join_deadline") @db.Timestamptz
+  startAt            DateTime?       @map("start_at") @db.Timestamptz
+  endAt              DateTime?       @map("end_at") @db.Timestamptz
+  status             ChallengeStatus @default(draft)
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  participants       Participant[]
+  checkins           Checkin[]
+  notifications      Notification[]
 
   @@map("challenges")
 }
@@ -188,4 +191,31 @@ model RelayRequest {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   @@map("relay_requests")
+}
+
+/// A browser that a person allowed to show notifications.
+model PushSubscription {
+  endpoint  String   @id
+  userId    String   @map("user_id") @db.Uuid
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+/// Sent notifications, so nobody gets the same one twice.
+model Notification {
+  userId      String    @map("user_id") @db.Uuid
+  challengeId String    @map("challenge_id") @db.Uuid
+  /// For example `joined` or `reminder-3`, where 3 is the day.
+  kind        String
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user        User      @relation(fields: [userId], references: [id])
+  challenge   Challenge @relation(fields: [challengeId], references: [id])
+
+  @@id([userId, challengeId, kind])
+  @@map("notifications")
 }

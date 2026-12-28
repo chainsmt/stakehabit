@@ -8,6 +8,7 @@ import {
 import { CONFIG, type Config } from '../config.js';
 import { Database } from '../database.js';
 import { EventIndexer } from '../history/event-indexer.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { VerificationJob } from '../verification/verification.job.js';
 
 const INTERVAL_MS = 10_000;
@@ -33,6 +34,8 @@ export class JobsService
     @Inject(Database) private readonly db: Database,
     @Inject(VerificationJob) private readonly verification: VerificationJob,
     @Inject(EventIndexer) private readonly indexer: EventIndexer,
+    @Inject(NotificationsService)
+    private readonly notifications: NotificationsService,
   ) {}
 
   onApplicationBootstrap() {
@@ -67,6 +70,10 @@ export class JobsService
         this.verification.run(signal),
         this.indexer.run(signal),
       ]);
+      // Last, so it can report what the other jobs have just done.
+      results.push(
+        ...(await Promise.allSettled([this.notifications.run(signal)])),
+      );
       for (const result of results) {
         if (result.status === 'rejected') {
           this.logger.error(`Job failed: ${String(result.reason)}`);

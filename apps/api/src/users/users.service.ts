@@ -33,6 +33,7 @@ export class UsersService {
       participants: { some: { userId } },
     } as const;
     await this.db.$transaction([
+      this.db.notification.deleteMany({ where: { challenge: drafts } }),
       this.db.participant.deleteMany({ where: { challenge: drafts } }),
       this.db.challenge.deleteMany({
         where: { status: 'draft', participants: { none: {} } },
@@ -43,6 +44,8 @@ export class UsersService {
         data: { measuredValue: null, note: '', proofSalt: null },
       }),
       this.db.session.deleteMany({ where: { userId } }),
+      this.db.pushSubscription.deleteMany({ where: { userId } }),
+      this.db.notification.deleteMany({ where: { userId } }),
       this.db.wallet.deleteMany({ where: { userId } }),
       this.db.user.update({
         where: { id: userId },

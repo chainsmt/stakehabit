@@ -17,6 +17,9 @@ export function loadConfig() {
     verifierSecret: required('VERIFIER_SECRET'),
     /** Set on serverless hosting only, see JobsService. */
     cronSecret: process.env.CRON_SECRET,
+    /** Key pair for web push. Without it, notifications are off. */
+    vapidPublicKey: process.env.VAPID_PUBLIC_KEY,
+    vapidPrivateKey: process.env.VAPID_PRIVATE_KEY,
   };
 }
 
