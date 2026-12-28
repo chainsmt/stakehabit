@@ -8,7 +8,9 @@
     "build": "prisma generate && tsc",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "test": "vitest run",
-    "typecheck": "prisma generate && tsc --noEmit",
+    "typecheck": "prisma generate && tsc --noEmit && tsc -p scripts",
+    "demo": "node scripts/demo.ts",
+    "bootstrap": "node scripts/bootstrap.ts",
     "db:migrate": "node --env-file=.env node_modules/prisma/build/index.js migrate dev",
     "db:deploy": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy",
     "generate": "prisma generate"

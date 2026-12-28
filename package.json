@@ -4,6 +4,8 @@
   "packageManager": "pnpm@11.9.0",
   "engines": { "node": ">=22.18" },
   "scripts": {
+    "demo": "pnpm --filter @stakehabit/api demo",
+    "bootstrap": "pnpm --filter @stakehabit/api bootstrap",
     "dev": "pnpm -r --parallel dev",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
