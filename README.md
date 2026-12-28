@@ -4,27 +4,26 @@ Challenge a friend to a daily habit and stake XLM or USDC on it. Whoever has
 more successful days takes the pool; a tie returns both stakes.
 
 **Try it: https://stakehabit-app.vercel.app** (Stellar Testnet, so stakes have
-no real value). You need a device with a Passkey, such as Face ID, Touch ID, or
-Windows Hello. There is nothing to install, and "Add test XLM" in Wallet gives
-you a balance.
+no real value). Press "Play a practice round" to see a whole challenge alone in
+about four minutes, from an empty wallet to the payout.
 
-![The StakeHabit welcome page with an example challenge](docs/images/welcome.png)
+Judging this for Stellar Hacks: Full Orbit? Start with [JUDGE.md](JUDGE.md).
 
-### Try it in two minutes
+<img src="docs/images/practice-round.gif" width="330" alt="A practice round: create a wallet with a Passkey, stake 5 XLM, check in on two days, and win 10 XLM">
 
-1. Create a wallet, open **Wallet**, and press "Add test XLM".
-2. Create a challenge and copy the invitation link.
-3. Open the link in a second browser profile or on a phone, create a second
-   wallet there, add test XLM, and join.
-4. Both stakes are now in the contract. In **Wallet**, each line under "Stakes
-   and payouts" links to its transaction.
+This is a recording of the live site. The waiting times are sped up.
 
-The first day starts at the next midnight, so a payout on the live site takes
-more than a day. To see a whole challenge in minutes, run the end-to-end tests
-below, which use a contract with 45-second days.
+## How it works
 
-You can also turn on reminders, add a backup Passkey, send tokens to another
-wallet, and start a rematch with the same terms.
+1. Pick a daily target, stake 1 to 100 XLM or 1 to 20 USDC, and send the link to
+   a friend, who joins with the same stake.
+2. Both report their number every day.
+3. After the last day, the contract pays both stakes to the winner without
+   anyone asking for it.
+
+It is for friends who already compete, or keep promising each other to start.
+There are also reminders, rematches, backup Passkeys, and transfers to other
+wallets.
 
 ## The problem
 
@@ -84,23 +83,31 @@ is for people who trust each other, and the app says so before anyone stakes.
 
 ## Proof that it works
 
-We ran all of this on Stellar Testnet with our own test wallets:
+One practice round on the live site, played by us on 29 December 2026:
 
 | What happened | Transaction |
 |---|---|
-| A stake is locked by the live contract | [fb07bf22…](https://stellar.expert/explorer/testnet/tx/fb07bf22159e6884d70be2d20964a808172a7b9a091a04529acd4d19921d7bea) |
-| A friend joins with the same stake | [6111ba7a…](https://stellar.expert/explorer/testnet/tx/6111ba7a0ccfd3a1d538aefebb25ec729473c51f6e85c7c3d676ca413337bc2e) |
+| The player stakes 5 XLM from a Passkey wallet | [07c926f1…](https://stellar.expert/explorer/testnet/tx/07c926f1c66e23291e281b91400f2b3a41a4f494a11feb7ebb7cd4fd6a2f6963) |
+| The practice opponent stakes 5 XLM | [a928637d…](https://stellar.expert/explorer/testnet/tx/a928637daa0b42ee04509e41879f64130adb4b7e25edb73fa40e0a39906a35c7) |
+| The last result is recorded, 16 seconds after the last day | [157f41c0…](https://stellar.expert/explorer/testnet/tx/157f41c03a68885c7678a27bd7cf48a5dc2fac84d7daf008ff72daec42e10e61) |
+| The contract pays 10 XLM to the winner, 5 seconds later | [52182bfc…](https://stellar.expert/explorer/testnet/tx/52182bfc87de6215e6761ebf3f3b0214db7367f5d4162cb15b0132cee7bb0c97) |
+
+Other cases, also with our own test wallets:
+
+| What happened | Transaction |
+|---|---|
 | An open challenge is cancelled and refunded | [639776e3…](https://stellar.expert/explorer/testnet/tx/639776e306fa208179ad81ed40108ec5cd0ab72de048eb471e52bb710811defc) |
-| A challenge is settled after its last day | [c85a7aba…](https://stellar.expert/explorer/testnet/tx/c85a7aba0588359bc16c3d53a6d93184e5f020932ae07e7d6106b7deedb0cc58) |
 | The winner's token balance is frozen, so the contract keeps the payout | [878fb94c…](https://stellar.expert/explorer/testnet/tx/878fb94c28779dcb4e4cb5195fd2b2db588ac59b6aa7bec584ac8eba418488fa) |
 | The winner claims it later | [df4eefe9…](https://stellar.expert/explorer/testnet/tx/df4eefe90a3d6508607359d7dd2f58f5891db519c258191fb76b6267ad3cf5a1) |
 
-The last three ran on a copy of the contract with 45-second days, because a day
-on the live contract takes 24 hours. Live contract:
+Main contract, with 24-hour days:
 [`CAF3LJLV…`](https://stellar.expert/explorer/testnet/contract/CAF3LJLV5IUDLTUPNFZEC6IQXBNSZU5NWD52NIVSC5MFSXBF6XLDW7WM).
-All addresses are in [`infrastructure/README.md`](infrastructure/README.md).
+Practice contract, with one-minute days:
+[`CBUPOMV6…`](https://stellar.expert/explorer/testnet/contract/CBUPOMV6BVJ6RZLETKFPMEHVQKAPHXGWQB5TXZVN4TVUUEBMNJNPP2SG).
+Both run `contracts/stakehabit.wasm`, and `pnpm demo` checks that for the main
+one. All addresses are in [`infrastructure/README.md`](infrastructure/README.md).
 
-Tests: 19 for the contract, 30 for the API, 24 for the web app, and 9 end-to-end
+Tests: 20 for the contract, 38 for the API, 24 for the web app, and 10 end-to-end
 tests that create real Passkey wallets and move funds on Testnet.
 
 Two findings from that testing:
@@ -130,27 +137,41 @@ Two findings from that testing:
 | `infrastructure/` | Testnet deployment and contract addresses |
 | `docs/PRD.md` | Product requirements |
 
-## Run locally
+## How to run
 
-Needs Node.js 22.18+, pnpm, and PostgreSQL. Contract work also needs Rust and
-the Stellar CLI.
+Needs Node.js 22.18+ and pnpm. To play a challenge on Testnet from the terminal,
+in about two minutes and without any configuration:
 
 ```bash
 pnpm install
-createdb stakehabit
-cp apps/api/.env.example apps/api/.env   # then fill in the empty values
-pnpm --filter @stakehabit/api build
-pnpm --filter @stakehabit/api db:deploy
-pnpm dev
+pnpm demo
 ```
 
-Open http://localhost:3000. The verifier key must belong to the contract in
-`STAKEHABIT_CONTRACT_ID`; deploy your own with `infrastructure/deploy-testnet.sh`.
+To run the whole app, start Docker first, or set `DATABASE_URL` to a PostgreSQL
+database of your own:
+
+```bash
+pnpm bootstrap   # Testnet accounts, contracts, database, and apps/api/.env
+pnpm dev         # http://localhost:3000
+```
+
+`bootstrap` writes every variable that is needed.
+[`apps/api/.env.example`](apps/api/.env.example) explains them. To change the
+contract you also need Rust and the Stellar CLI.
 
 ## Test
 
 ```bash
+pnpm --filter @stakehabit/api build
 pnpm test                                  # API and web unit tests
 (cd contracts && cargo test)               # contract tests
-pnpm --filter @stakehabit/web test:e2e     # full flow on Testnet, about 5 minutes; needs the Stellar CLI
+pnpm --filter @stakehabit/web test:e2e     # full flow on Testnet, about 5 minutes
 ```
+
+The end-to-end tests need `apps/api/.env` from `pnpm bootstrap` and a browser
+(`pnpm --filter @stakehabit/web exec playwright install chromium`). Stop
+`pnpm dev` first. The USDC test also needs the Stellar CLI.
+
+## License
+
+[MIT](LICENSE)

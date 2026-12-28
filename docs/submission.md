@@ -1,0 +1,42 @@
+# DoraHacks submission
+
+**Name:** StakeHabit
+
+**One line:** Keep the habit or pay your friend: a two-person habit duel with the
+stakes in a Soroban contract.
+
+**Links**
+
+- App: https://stakehabit-app.vercel.app
+- Code: https://github.com/chainsmt/stakehabit
+- Judge guide: https://github.com/chainsmt/stakehabit/blob/main/JUDGE.md
+- Main contract (Testnet): `CAF3LJLV5IUDLTUPNFZEC6IQXBNSZU5NWD52NIVSC5MFSXBF6XLDW7WM`
+- Practice contract (Testnet): `CBUPOMV6BVJ6RZLETKFPMEHVQKAPHXGWQB5TXZVN4TVUUEBMNJNPP2SG`
+
+**Description**
+
+Most habit apps cost nothing to ignore. Field studies show that people who stake
+their own money change more, but only 11 to 14 percent accept such an offer.
+StakeHabit makes it a duel with a friend, so you can also win.
+
+Two friends stake the same amount of XLM or USDC and report their number every
+day. After the last day, a Soroban contract pays the pool to the one with more
+successful days. A tie returns both stakes. There is no referee to find and no
+claim step.
+
+You can try it alone in four minutes: open the app, create a wallet with a
+Passkey, and press "Play a practice round". You stake 5 test XLM against our
+practice opponent, check in on two one-minute days, and receive the payout.
+Every step links to its transaction. There is no extension, no seed phrase, and
+no network fee.
+
+From a terminal, `pnpm install && pnpm demo` plays a challenge on Testnet with
+new accounts and shows the contract refusing eight attempts to break the rules.
+
+What it uses on Stellar: Soroban, OpenZeppelin smart accounts with Passkeys and
+backup Passkeys, sponsored transactions through the OpenZeppelin relayer, and
+XLM and USDC through their asset contracts.
+
+What is not done: check-ins are self-reported, our server holds the key that
+records results, the contract is not audited, and there are no users yet beyond
+our own tests.
