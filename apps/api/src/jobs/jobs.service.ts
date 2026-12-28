@@ -28,6 +28,7 @@ export class JobsService
   private readonly logger = new Logger(JobsService.name);
   private readonly shutdown = new AbortController();
   private timer?: NodeJS.Timeout;
+  private current: Promise<void> = Promise.resolve();
 
   constructor(
     @Inject(CONFIG) private readonly config: Config,
@@ -42,15 +43,18 @@ export class JobsService
     if (!this.config.cronSecret) void this.loop();
   }
 
-  onApplicationShutdown() {
+  /** Waits for a run to stop, because it still has to release its lease. */
+  async onApplicationShutdown() {
     this.shutdown.abort();
     clearTimeout(this.timer);
+    await this.current;
   }
 
   private async loop(): Promise<void> {
-    await this.run().catch((error: unknown) =>
+    this.current = this.run().catch((error: unknown) =>
       this.logger.error(`Run failed: ${String(error)}`),
     );
+    await this.current;
     if (this.shutdown.signal.aborted) return;
     this.timer = setTimeout(() => void this.loop(), INTERVAL_MS);
   }
