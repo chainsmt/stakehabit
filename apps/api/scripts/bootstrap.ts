@@ -14,8 +14,14 @@ const envFile = fileURLToPath(new URL('../.env', import.meta.url));
 const RELAYER_URL = 'https://channels.openzeppelin.com/testnet';
 const COMPOSE_DATABASE = 'postgresql://stakehabit@localhost:5433/stakehabit';
 
+const databaseUrl = process.env.DATABASE_URL ?? COMPOSE_DATABASE;
+
 function run(command: string, ...args: string[]) {
-  execFileSync(command, args, { cwd: root, stdio: 'inherit' });
+  execFileSync(command, args, {
+    cwd: root,
+    stdio: 'inherit',
+    env: { ...process.env, DATABASE_URL: databaseUrl },
+  });
 }
 
 if (existsSync(envFile)) {
@@ -23,11 +29,14 @@ if (existsSync(envFile)) {
   process.exit(1);
 }
 
-const databaseUrl = process.env.DATABASE_URL ?? COMPOSE_DATABASE;
 if (!process.env.DATABASE_URL) {
   console.log('Starting PostgreSQL');
   run('docker', 'compose', 'up', '--detach', '--wait');
 }
+
+console.log('Creating the database tables');
+run('pnpm', '--filter', '@stakehabit/api', 'build');
+run('pnpm', '--filter', '@stakehabit/api', 'db:deploy');
 
 console.log('Creating Testnet accounts');
 const [admin, verifier, opponent] = await Promise.all([
@@ -54,6 +63,7 @@ const response = await fetch(`${RELAYER_URL}/gen`);
 if (!response.ok) throw new Error(`The relayer answered ${response.status}`);
 const { apiKey } = (await response.json()) as { apiKey: string };
 
+// Last, so that a failed run can simply be repeated.
 writeFileSync(
   envFile,
   `# Written by pnpm bootstrap. Testnet only.
@@ -70,7 +80,4 @@ PRACTICE_SECRET=${opponent.secret()}
   { mode: 0o600 },
 );
 
-console.log('Creating the database tables');
-run('pnpm', '--filter', '@stakehabit/api', 'build');
-run('pnpm', '--filter', '@stakehabit/api', 'db:deploy');
 console.log('\nReady. Run `pnpm dev` and open http://localhost:3000');
