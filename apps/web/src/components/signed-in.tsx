@@ -34,7 +34,10 @@ export function SignedIn({
       </header>
       <main>{children(user)}</main>
       <footer className="mt-16 text-muted">
-        <LegalLinks />
+        <Link href="/how-it-works" className="underline underline-offset-4">
+          How it works
+        </Link>
+        , <LegalLinks />
       </footer>
     </div>
   );

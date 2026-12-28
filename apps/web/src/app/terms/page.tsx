@@ -7,7 +7,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of Service"
-      updated="28 December 2026"
+      updated="29 December 2026"
       sections={[
         [
           'A test service',
@@ -48,8 +48,8 @@ export default function TermsPage() {
           'Your wallet',
           <p key="p">
             Your wallet is controlled by your Passkey alone. StakeHabit has no
-            copy and cannot restore it. If you lose the Passkey, you lose
-            access to the wallet.
+            copy and cannot restore it. You can add backup Passkeys. If you
+            lose all of them, you lose access to the wallet.
           </p>,
         ],
         [

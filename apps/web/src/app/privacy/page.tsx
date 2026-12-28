@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="28 December 2026"
+      updated="29 December 2026"
       sections={[
         [
           'What we store',
@@ -17,7 +17,12 @@ export default function PrivacyPage() {
               Your wallet address and the public part of your Passkey. Your
               fingerprint, face, PIN, and private key never leave your device.
             </li>
+            <li>The names you give to backup Passkeys.</li>
             <li>Your challenges, check-ins, and notes.</li>
+            <li>
+              If you turn on reminders, the address where your browser receives
+              messages, and which reminders were sent.
+            </li>
             <li>
               Whether each sponsored transaction succeeded, without a link to
               you.
@@ -46,7 +51,10 @@ export default function PrivacyPage() {
             Vercel hosts the app and Neon hosts the database, both in
             Frankfurt. OpenZeppelin submits sponsored transactions. Your
             browser also contacts a Stellar server directly to read balances.
-            These services receive technical data such as your IP address.
+            Reminders pass through the push service of your browser, such as
+            Google, Apple, or Mozilla. They are encrypted, so it cannot read
+            them. These services receive technical data such as your IP
+            address.
           </p>,
         ],
         [
@@ -62,7 +70,7 @@ export default function PrivacyPage() {
           <p key="p">
             Close your account in Profile at any time when you have no open or
             active challenge. This erases your name, check-in numbers, notes,
-            and Passkey data. Finished challenges stay visible to your friend
+            Passkey data, and reminders. Finished challenges stay visible to your friend
             without your name. Records on Stellar cannot be deleted by anyone.
           </p>,
         ],

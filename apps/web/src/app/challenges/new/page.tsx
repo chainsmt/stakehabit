@@ -1,12 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { Button } from '@/components/button';
 import { ErrorMessage, Field, SelectField } from '@/components/field';
 import { SignedIn } from '@/components/signed-in';
-import { parseAmount } from '@/lib/amount';
-import { api, type NewChallenge } from '@/lib/api';
+import { formatAmount, parseAmount } from '@/lib/amount';
+import { api, type Challenge, type NewChallenge } from '@/lib/api';
 import type { TokenCode } from '@/lib/config';
 import { createChallenge } from '@/lib/contract';
 import { createInviteSecret, saveInviteSecret } from '@/lib/invite';
@@ -14,14 +14,45 @@ import { useAction } from '@/lib/use-action';
 
 const MAX_STAKE: Record<TokenCode, number> = { XLM: 100, USDC: 20 };
 
-export default function NewChallengePage() {
-  return <SignedIn>{(user) => <NewChallenge address={user.address} />}</SignedIn>;
+/** With `?from=ID`, the form starts with the terms of that challenge. */
+export default function NewChallengePage({
+  searchParams,
+}: PageProps<'/challenges/new'>) {
+  const { from } = use(searchParams);
+  return (
+    <SignedIn>
+      {(user) =>
+        typeof from === 'string' ? (
+          <PlayAgain address={user.address} from={from} />
+        ) : (
+          <NewChallenge address={user.address} />
+        )
+      }
+    </SignedIn>
+  );
 }
 
-function NewChallenge({ address }: { address: string }) {
+function PlayAgain({ address, from }: { address: string; from: string }) {
+  const [previous, setPrevious] = useState<Challenge>();
+  const { error, run } = useAction();
+  useEffect(
+    () => void run('load', async () => setPrevious(await api.challenge(from))),
+    [from, run],
+  );
+  if (!previous) return <ErrorMessage>{error}</ErrorMessage>;
+  return <NewChallenge address={address} previous={previous} />;
+}
+
+function NewChallenge({
+  address,
+  previous,
+}: {
+  address: string;
+  previous?: Challenge;
+}) {
   const router = useRouter();
   const { pending, error, run } = useAction();
-  const [token, setToken] = useState<TokenCode>('XLM');
+  const [token, setToken] = useState<TokenCode>(previous?.token ?? 'XLM');
 
   async function create(form: FormData) {
     const text = (name: string) => String(form.get(name)).trim();
@@ -59,9 +90,9 @@ function NewChallenge({ address }: { address: string }) {
           void run('create', () => create(form));
         }}
       >
-        <Field label="Name" name="title" required maxLength={80} placeholder="Morning run" />
-        <Field label="Details" name="description" maxLength={500} hint="Optional. Say what counts and what does not." />
-        <SelectField label="Category" name="category">
+        <Field label="Name" name="title" required maxLength={80} placeholder="Morning run" defaultValue={previous?.title} />
+        <Field label="Details" name="description" maxLength={500} hint="Optional. Say what counts and what does not." defaultValue={previous?.description} />
+        <SelectField label="Category" name="category" defaultValue={previous?.category}>
           <option value="fitness">Fitness</option>
           <option value="reading">Reading</option>
           <option value="study">Study</option>
@@ -69,12 +100,12 @@ function NewChallenge({ address }: { address: string }) {
           <option value="other">Other</option>
         </SelectField>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Daily target" name="dailyTarget" type="number" required min={1} max={1_000_000} placeholder="20" />
-          <Field label="Unit" name="targetUnit" required maxLength={20} placeholder="pages" />
+          <Field label="Daily target" name="dailyTarget" type="number" required min={1} max={1_000_000} placeholder="20" defaultValue={previous?.dailyTarget} />
+          <Field label="Unit" name="targetUnit" required maxLength={20} placeholder="pages" defaultValue={previous?.targetUnit} />
         </div>
-        <Field label="Number of days" name="durationDays" type="number" required min={1} max={30} defaultValue={7} />
+        <Field label="Number of days" name="durationDays" type="number" required min={1} max={30} defaultValue={previous?.durationDays ?? 7} />
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Stake each" name="stake" type="number" inputMode="decimal" required min={1} max={MAX_STAKE[token]} step="0.0000001" defaultValue={10} />
+          <Field label="Stake each" name="stake" type="number" inputMode="decimal" required min={1} max={MAX_STAKE[token]} step="0.0000001" defaultValue={previous ? formatAmount(BigInt(previous.stakeAmount)).replaceAll(',', '') : 10} />
           <SelectField label="Currency" value={token} onChange={(event) => setToken(event.target.value as TokenCode)}>
             <option>XLM</option>
             <option>USDC</option>

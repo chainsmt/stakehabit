@@ -13,8 +13,20 @@ const sofiaCondensed = Sofia_Sans_Extra_Condensed({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : 'http://localhost:3000',
+  ),
   title: 'StakeHabit',
   description: 'Stake on your habits against a friend.',
+  openGraph: {
+    siteName: 'StakeHabit',
+    title: 'Keep the habit or pay your friend',
+    description: 'Stake on your habits against a friend.',
+    type: 'website',
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = { themeColor: '#e8eef6' };

@@ -13,6 +13,7 @@ import {
 import { api, ApiError, type User } from '@/lib/api';
 import { hexToBytes } from '@/lib/hex';
 import { getKit, requireSuccess, storage } from '@/lib/kit';
+import { turnOffPush } from '@/lib/push';
 
 interface Wallet {
   /** Undefined while the stored session is being restored. */
@@ -131,6 +132,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await turnOffPush().catch((error) =>
+      console.error('Could not turn off reminders', error),
+    );
     await api.signOut();
     await getKit().disconnect();
     setUser(null);

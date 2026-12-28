@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/button';
 import { Details } from '@/components/details';
 import { ErrorMessage, Field } from '@/components/field';
+import { Reminders } from '@/components/reminders';
 import { SignedIn } from '@/components/signed-in';
 import { useWallet } from '@/components/wallet-provider';
 import { api, type Challenge, type User } from '@/lib/api';
@@ -30,6 +31,7 @@ function Profile({ user }: { user: User }) {
       </h1>
       {challenges && <Statistics challenges={challenges} />}
       <ErrorMessage>{error}</ErrorMessage>
+      <Reminders />
       <Rename user={user} />
       <CloseAccount />
     </>

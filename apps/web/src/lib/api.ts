@@ -154,6 +154,14 @@ export const api = {
   }) => request<void>('/wallet/me/passkeys', body),
   removePasskey: (credentialId: string) =>
     request<void>(`/wallet/me/passkeys/${credentialId}`, undefined, 'DELETE'),
+  pushKey: () => request<{ publicKey: string | null }>('/notifications/key'),
+  subscribe: (subscription: PushSubscriptionJSON) =>
+    request<void>('/notifications/subscriptions', {
+      endpoint: subscription.endpoint,
+      keys: subscription.keys,
+    }),
+  unsubscribe: (endpoint: string) =>
+    request<void>('/notifications/subscriptions', { endpoint }, 'DELETE'),
   rename: (name: string) => request<User>('/users/me', { name }, 'PATCH'),
   closeAccount: () => request<void>('/users/me', undefined, 'DELETE'),
   challenges: () => request<Challenge[]>('/challenges'),

@@ -49,6 +49,9 @@ test('cancels an open challenge', async ({ browser }) => {
   await expect(creator.getByTestId('status')).toContainText('Cancelled', {
     timeout: 45_000,
   });
+  await creator.getByRole('link', { name: 'Create it again' }).click();
+  await expect(creator.getByLabel('Name')).toHaveValue('Cancelled challenge');
+  await expect(creator.getByLabel('Unit')).toHaveValue('pages');
   await expectHistory(creator, ['+10 XLM', '−10 XLM']);
 });
 

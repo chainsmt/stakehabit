@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { DuelBoard } from '@/components/duel-board';
@@ -44,7 +45,13 @@ export default function WelcomePage() {
         </h1>
         <p className="mt-4 mb-8 max-w-md text-lg text-muted">
           You both stake the same amount and check in every day. Whoever has
-          more successful days takes the pool. A tie returns both stakes.
+          more successful days takes the pool. A tie returns both stakes.{' '}
+          <Link
+            href="/how-it-works"
+            className="font-semibold text-ink underline underline-offset-4"
+          >
+            How it works
+          </Link>
         </p>
         <PasskeyForm />
       </section>

@@ -23,7 +23,7 @@ export function LegalPage({
   sections,
 }: {
   title: string;
-  updated: string;
+  updated?: string;
   sections: [heading: string, body: ReactNode][];
 }) {
   return (
@@ -34,7 +34,9 @@ export function LegalPage({
       <h1 className="mt-8 font-score text-6xl leading-none font-extrabold">
         {title}
       </h1>
-      <p className="mt-3 text-muted">Last updated {updated}</p>
+      {updated && (
+        <p className="mt-3 text-muted">Last updated {updated}</p>
+      )}
       {sections.map(([heading, body]) => (
         <section key={heading} className="mt-8">
           <h2 className="text-xl font-bold">{heading}</h2>

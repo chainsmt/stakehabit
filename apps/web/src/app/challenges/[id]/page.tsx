@@ -1,11 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { use, useCallback, useEffect, useState } from 'react';
-import { Button } from '@/components/button';
+import { Button, buttonClass } from '@/components/button';
 import { CheckinForm } from '@/components/checkin-form';
 import { Details } from '@/components/details';
 import { DuelBoard, type BoardDay } from '@/components/duel-board';
 import { ErrorMessage } from '@/components/field';
+import { Reminders } from '@/components/reminders';
 import { SignedIn } from '@/components/signed-in';
 import { api, type Challenge, type Side } from '@/lib/api';
 import { cancelChallenge, finalizeChallenge } from '@/lib/contract';
@@ -71,7 +73,7 @@ function ChallengeView({ id }: { id: string }) {
 
       {status === 'open' && (
         <section className="mt-6">
-          {!expired && <InviteLink challengeId={id} />}
+          {!expired && <InviteLink challengeId={id} title={challenge.title} />}
           <Button
             variant="secondary"
             className="mt-3 w-full"
@@ -98,6 +100,14 @@ function ChallengeView({ id }: { id: string }) {
       )}
       {status === 'settled' && (
         <p className="mt-6 text-2xl font-bold">{describeOutcome(challenge, you, friend)}</p>
+      )}
+      {(status === 'settled' || status === 'cancelled') && (
+        <Link
+          href={`/challenges/new?from=${id}`}
+          className={`mt-5 w-full ${buttonClass()}`}
+        >
+          {status === 'settled' ? 'Play again' : 'Create it again'}
+        </Link>
       )}
       {finished && (
         <Button
@@ -130,6 +140,7 @@ function ChallengeView({ id }: { id: string }) {
           </p>
         </section>
       )}
+      {(status === 'open' || status === 'active') && <Reminders offerOnly />}
       <Notes sides={[creator, ...(opponent ? [opponent] : [])]} />
     </>
   );
@@ -204,7 +215,7 @@ function describeOutcome(challenge: Challenge, you: Side | null, friend: Side | 
     : `${friend?.name} won ${formatStake(challenge, 2n)}.`;
 }
 
-function InviteLink({ challengeId }: { challengeId: string }) {
+function InviteLink({ challengeId, title }: { challengeId: string; title: string }) {
   const [copied, setCopied] = useState(false);
   const { error, run } = useAction();
   const link = getInviteLink(challengeId);
@@ -216,13 +227,32 @@ function InviteLink({ challengeId }: { challengeId: string }) {
       </p>
     );
   }
+  async function share() {
+    try {
+      await navigator.share({
+        text: `I challenge you: ${title}. Are you in?`,
+        url: link!,
+      });
+    } catch (error) {
+      // Closing the share menu is not a failure.
+      if (!(error instanceof DOMException && error.name === 'AbortError')) {
+        throw error;
+      }
+    }
+  }
   return (
     <>
       <p className="font-semibold">Send this link to one friend:</p>
       <p data-testid="invite-link" className="mt-1 rounded-xl bg-white p-4 break-all">
         {link}
       </p>
+      {'share' in navigator && (
+        <Button className="mt-3 w-full" onClick={() => void run('share', share)}>
+          Send invitation
+        </Button>
+      )}
       <Button
+        variant={'share' in navigator ? 'secondary' : 'primary'}
         className="mt-3 w-full"
         onClick={() =>
           void run('copy', async () => {
