@@ -10,6 +10,7 @@ import { DuelBoard, type BoardDay } from '@/components/duel-board';
 import { ErrorMessage } from '@/components/field';
 import { InvitePanel } from '@/components/invite-panel';
 import { CallOpponent } from '@/components/practice-round';
+import { PracticeQuestion } from '@/components/practice-question';
 import { PublicRecordList } from '@/components/public-record';
 import { Reminders } from '@/components/reminders';
 import { SignedIn } from '@/components/signed-in';
@@ -74,6 +75,7 @@ function ChallengeView({ id, address }: { id: string; address: string }) {
       <div className="mt-8 grid items-start gap-x-10 gap-y-6 lg:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-6">
           {getOutcome(challenge) && <Ending challenge={challenge} />}
+          {challenge.practice && status === 'settled' && <PracticeQuestion challengeId={id} />}
           {status === 'open' &&
             !expired &&
             (challenge.practice ? (

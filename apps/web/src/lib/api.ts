@@ -122,10 +122,15 @@ export interface NewChallenge {
   inviteHash: string;
 }
 
+/** What people would start after a practice round. */
+export type SurveyChoice = 'duel' | 'deposit' | 'neither';
+export type SurveyResults = Record<SurveyChoice, number> & { total: number };
+
 /** Messages of the API that a person can run into. */
 const TURKISH_ERRORS: Record<string, string> = {
   'A name is required': 'Bir ad gerekli',
   'Challenge not found': 'Düello bulunamadı',
+  'Finish a practice round first': 'Önce bir deneme turu bitir',
   'Practice is not available': 'Deneme turu şu an kapalı',
   'Sign in first': 'Önce giriş yap',
   'Sign-in request expired': 'Giriş isteğinin süresi doldu',
@@ -248,6 +253,11 @@ export const api = {
     request<{ draft: Draft; input: NewChallenge }>('/practice', { inviteHash }),
   callOpponent: (id: string, inviteSecret: string) =>
     request<void>(`/practice/${id}/opponent`, { inviteSecret }),
+  surveyResults: () => request<SurveyResults>('/survey'),
+  surveyAnswer: () =>
+    request<{ choice: SurveyChoice | null }>('/survey/answer'),
+  answerSurvey: (choice: SurveyChoice) =>
+    request<SurveyResults>('/survey/answer', { choice }, 'PUT'),
 };
 
 /** What one scripted player of the showcase can do (see lib/showcase.ts). */

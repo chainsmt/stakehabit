@@ -23,6 +23,8 @@ import { RateLimitGuard } from './rate-limit.js';
 import { RelayController } from './relay/relay.controller.js';
 import { ShowcaseController } from './showcase/showcase.controller.js';
 import { StellarService } from './stellar/stellar.service.js';
+import { SurveyController } from './survey/survey.controller.js';
+import { SurveyService } from './survey/survey.service.js';
 import { UsersController } from './users/users.controller.js';
 import { UsersService } from './users/users.service.js';
 import { VerificationJob } from './verification/verification.job.js';
@@ -40,6 +42,7 @@ import { VerificationJob } from './verification/verification.job.js';
     PasskeysController,
     PracticeController,
     ShowcaseController,
+    SurveyController,
     UsersController,
   ],
   providers: [
@@ -56,6 +59,7 @@ import { VerificationJob } from './verification/verification.job.js';
     NotificationsService,
     PasskeysService,
     PracticeService,
+    SurveyService,
     UsersService,
   ],
 })

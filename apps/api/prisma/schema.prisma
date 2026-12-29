@@ -19,6 +19,7 @@ model User {
   checkins          Checkin[]
   pushSubscriptions PushSubscription[]
   notifications     Notification[]
+  surveyAnswer      SurveyAnswer?
 
   @@map("users")
 }
@@ -220,4 +221,21 @@ model Notification {
 
   @@id([userId, challengeId, kind])
   @@map("notifications")
+}
+
+enum SurveyChoice {
+  duel
+  deposit
+  neither
+}
+
+/// What people would start after they have played a practice round. One answer
+/// for each person, who can change it.
+model SurveyAnswer {
+  userId    String       @id @map("user_id") @db.Uuid
+  choice    SurveyChoice
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  user      User         @relation(fields: [userId], references: [id])
+
+  @@map("survey_answers")
 }

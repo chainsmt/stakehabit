@@ -20,6 +20,10 @@ export default function PrivacyPage() {
             <li>The names you give to backup Passkeys.</li>
             <li>Your challenges, check-ins, and notes.</li>
             <li>
+              Your answer to the question after a practice round, if you give
+              one. We publish only how many people chose each answer.
+            </li>
+            <li>
               If you turn on reminders, the address where your browser receives
               messages, and which reminders were sent.
             </li>
@@ -70,7 +74,7 @@ export default function PrivacyPage() {
           <p key="p">
             Close your account in Profile at any time when you have no open or
             active challenge. This erases your name, check-in numbers, notes,
-            Passkey data, and reminders. Finished challenges stay visible to your friend
+            Passkey data, survey answer, and reminders. Finished challenges stay visible to your friend
             without your name. Records on Stellar cannot be deleted by anyone.
           </p>,
         ],

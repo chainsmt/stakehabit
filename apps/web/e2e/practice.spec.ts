@@ -43,6 +43,12 @@ test('plays a practice round alone', async ({ browser }) => {
     '4 results match Stellar, and none differ.',
     { timeout: 30_000 },
   );
+  const question = page.getByRole('region', { name: 'One question' });
+  await question.getByRole('button', { name: /^A duel with a friend/ }).click();
+  await expect(question.getByRole('status')).toContainText('would start a duel');
+  await page.reload();
+  await expect(question.getByRole('button', { pressed: true })).toContainText('A duel');
+
   // It does not count in the statistics.
   await page.getByRole('link', { name: 'Profile' }).click();
   await expect(
