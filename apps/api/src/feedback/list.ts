@@ -1,8 +1,11 @@
 /** Prints what people wrote, newest first. See infrastructure/README.md. */
-import { loadConfig } from '../config.js';
-import { Database } from '../database.js';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../generated/prisma/client.js';
 
-const db = new Database(loadConfig());
+// Not loadConfig(), because hosts do not hand out every secret again.
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) throw new Error('Missing environment variable DATABASE_URL');
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 const rows = await db.feedback.findMany({ orderBy: { createdAt: 'desc' } });
 for (const { createdAt, message, mayQuote, name } of rows) {
   const permission = mayQuote ? `may quote as ${name}` : 'do not quote';
