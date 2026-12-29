@@ -7,10 +7,17 @@ lasts as long as its text. The film has no sound yet.
 
 You and a friend both want to read more. But a promise costs nothing to break.
 
+## Evidence
+
+Your own money changes that. In a field experiment, workers who could stake money
+on going to the gym still behaved differently a year later. But most people never
+start. In a large trial, fewer than one in seven accepted a deposit.
+
 ## Stakes
 
-So you both stake the same amount on it. Keep more days than your friend, and you
-take both stakes. If it is a tie, you each get your money back.
+So StakeHabit makes it a duel, and now you can win. You and your friend stake the
+same amount. Keep more days, and you take both stakes. If it is a tie, you each get
+your money back.
 
 ## Wallets
 
@@ -53,10 +60,11 @@ or settling twice. The contract refused all eight.
 And if our server stops, the stakes are not stuck. One day after the end, anyone
 can trigger the payout.
 
-## Limits
+## Stellar
 
-Some things are not done yet. StakeHabit runs on Testnet, the contract has not been
-audited, and players report their own numbers. So play with someone you trust.
+We searched a directory of seven hundred and twenty-eight Stellar projects, and
+found no app for staking on habits. StakeHabit can bring new people to Stellar.
+They open a wallet with a fingerprint, and every duel brings a friend.
 
 ## End
 

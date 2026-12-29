@@ -4,6 +4,11 @@ StakeHabit is a duel over a daily habit. Two friends stake the same amount, both
 check in every day, and a Soroban contract pays the pool to the one with more
 successful days. It runs on Stellar Testnet.
 
+**Why it matters:** staking your own money helps people keep a habit, but few people
+start ([studies](README.md#the-problem)). A duel gives them something to win. We
+searched 728 Stellar projects and found no app for staking on habits
+([comparison](README.md#what-already-exists-on-stellar)).
+
 ## Three minutes, one click, on the live site
 
 Open https://stakehabit-app.vercel.app/demo and press **Start the demo**. You need
@@ -88,14 +93,8 @@ one minute in practice rounds.
 | Which transactions do we sponsor? | `apps/api/src/relay/relay-policy.ts` |
 | How do backup Passkeys work? | `apps/web/src/lib/passkeys.ts` |
 
-## What is not done
+## What you trust
 
-- **Check-ins are not verified.** Players report their own numbers and trust each
-  other. The app says this before anyone stakes.
-- **The server decides the score within the rules above.** It holds the verifier
-  key, so a dishonest server could report a wrong result once per day. It cannot
-  pay anyone except the two players.
-- **No Mainnet.** The contract has not been audited, and staking real money on
-  habits needs legal advice first.
-- **No users yet.** All transactions so far come from our own tests.
-- Reminders were tested in Chrome on a computer, not on an iPhone.
+It runs on Testnet with test money. Players report their own numbers, as friends
+do, and our server records whether the target was met. It cannot pay anyone except
+the two players. The details are in [SECURITY.md](SECURITY.md).

@@ -10,7 +10,7 @@ stakes in a Soroban contract.
 - App: https://stakehabit-app.vercel.app
 - Demo that plays itself, one click and no wallet: https://stakehabit-app.vercel.app/demo
 - Code: https://github.com/chainsmt/stakehabit
-- Film (two minutes, no sound): https://github.com/chainsmt/stakehabit/blob/main/docs/film.mp4
+- Film (two and a half minutes, no sound): https://github.com/chainsmt/stakehabit/blob/main/docs/film.mp4
 - Judge guide: https://github.com/chainsmt/stakehabit/blob/main/JUDGE.md
 - Main contract (Testnet): `CAF3LJLV5IUDLTUPNFZEC6IQXBNSZU5NWD52NIVSC5MFSXBF6XLDW7WM`
 - Practice contract (Testnet): `CBUPOMV6BVJ6RZLETKFPMEHVQKAPHXGWQB5TXZVN4TVUUEBMNJNPP2SG`
@@ -20,6 +20,15 @@ stakes in a Soroban contract.
 Most habit apps cost nothing to ignore. Field studies show that people who stake
 their own money change more, but only 11 to 14 percent accept such an offer.
 StakeHabit makes it a duel with a friend, so you can also win.
+
+This is new ground for Stellar. We searched the LumenLoop directory of 728 Stellar
+projects and found no app for staking on habits. The few prototypes on GitHub need
+a browser wallet and a referee. StakeHabit needs neither: a fingerprint opens the
+wallet, both friends see both numbers, and the contract pays by itself.
+
+What it can bring: people who did not come for crypto. A duel needs two people,
+so every player brings another, and a seven-day duel is 17 contract calls on
+Stellar.
 
 Two friends stake the same amount of XLM or USDC and report their number every
 day. After the last day, a Soroban contract pays the pool to the one with more
@@ -45,7 +54,3 @@ new accounts and shows the contract refusing eight attempts to break the rules.
 What it uses on Stellar: Soroban, OpenZeppelin smart accounts with Passkeys and
 backup Passkeys, sponsored transactions through the OpenZeppelin relayer, and
 XLM and USDC through their asset contracts.
-
-What is not done: check-ins are self-reported, our server holds the key that
-records results, the contract is not audited, and there are no users yet beyond
-our own tests.

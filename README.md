@@ -22,7 +22,7 @@ Judging this for Stellar Hacks: Full Orbit? Start with [JUDGE.md](JUDGE.md).
 <img src="docs/images/practice-round.gif" width="330" alt="A practice round: create a wallet with a Passkey, stake 5 XLM, check in on two days, and win 10 XLM">
 
 This is a recording of the live site. The waiting times are sped up. There is
-also a [two-minute film](docs/film.mp4), and its [text](docs/narration.md).
+also a [film of two and a half minutes](docs/film.mp4), and its [text](docs/narration.md).
 
 ## How it works
 
@@ -62,6 +62,15 @@ own. That this raises the number of people who start is our hypothesis. The
 studies above did not test it, and our pilot will
 (`infrastructure/metrics.sql`).
 
+## What it can change
+
+- **For people:** a reason to start. A deposit alone can only cost you money. In a
+  duel you can win, and the person on the other side is someone you know.
+- **For Stellar:** new users who did not come for crypto. A wallet opens with a
+  fingerprint, and a duel needs two people, so every player brings another.
+- **For the network:** regular use. A seven-day duel is 17 contract calls: two
+  stakes, 14 daily results, and one payout.
+
 There is also money in this market. [Moonwalk Fitness](https://fortune.com/crypto/2024/10/24/fitness-app-moonwalk-that-pays-crypto-for-step-tracking-raises-3-4-million-from-hack-vc),
 where people deposit crypto on step goals, raised $3.4 million on Solana.
 
@@ -75,9 +84,9 @@ where people deposit crypto on step goals, raised $3.4 million on Solana.
 
 ## What already exists on Stellar
 
-We looked before claiming a gap. In the [LumenLoop directory](https://github.com/lumenloop/stellar-ecosystem-db)
-of 728 Stellar projects (snapshot of June 2026), we found no app for staking on
-habits. The closest funded ones are Stride (rewards for fitness) and Vaquita
+**Among 728 Stellar projects, we found no app for staking on habits.** We searched
+the [LumenLoop directory](https://github.com/lumenloop/stellar-ecosystem-db)
+(snapshot of June 2026). The closest funded ones are Stride (rewards for fitness) and Vaquita
 (savings). On GitHub there are Testnet prototypes with the same basic idea.
 This is how they describe themselves, as of 29 December 2026:
 
