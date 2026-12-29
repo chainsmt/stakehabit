@@ -1,43 +1,51 @@
 #!/usr/bin/env bash
-# Deploys the StakeHabit contract to Stellar Testnet and prints its address.
+# Deploys a contract to Stellar Testnet and prints its address.
 #
-# Usage: infrastructure/deploy-testnet.sh production|practice|demo|smoke|showcase
+# Usage: infrastructure/deploy-testnet.sh referee
+#        REFEREE=C... infrastructure/deploy-testnet.sh production|practice|demo|smoke|showcase
 #
-# Uses the local Stellar CLI identities `stakehabit-admin` and
-# `stakehabit-verifier`, creating and funding them when missing. Set VERIFIER to
-# use another identity for the verifier.
+# The referee contract becomes both the verifier and the admin of a StakeHabit
+# contract. It has no function that uses the admin role, so nobody can change
+# the verifier, pause the contract, or add tokens afterwards. Set VERIFIER and
+# ADMIN to use keys instead, which only claim-test.sh needs.
+#
+# Pays with the local Stellar CLI identity `stakehabit-admin`, creating and
+# funding it when missing.
 set -euo pipefail
 
-case "${1:-}" in
+kind="${1:-}"
+case "$kind" in
+  referee) ;;
   production) day=86400 invite=172800 grace=86400 ;;
   practice)   day=60    invite=3600   grace=86400 ;;
   demo)       day=180   invite=3600   grace=180 ;;
   smoke)      day=45    invite=180    grace=120 ;;
-  showcase)   day=20    invite=600    grace=86400 ;;
-  *) echo "usage: $0 production|practice|demo|smoke|showcase" >&2; exit 1 ;;
+  showcase)   day=30    invite=600    grace=86400 ;;
+  *) echo "usage: $0 referee|production|practice|demo|smoke|showcase" >&2; exit 1 ;;
 esac
 
 xlm=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
 usdc=CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
 
-verifier="${VERIFIER:-stakehabit-verifier}"
-
 cd "$(dirname "$0")/../contracts"
 
-for key in stakehabit-admin "$verifier"; do
-  stellar keys address "$key" >/dev/null 2>&1 ||
-    stellar keys generate "$key" --network testnet --fund >&2
-done
+stellar keys address stakehabit-admin >/dev/null 2>&1 ||
+  stellar keys generate stakehabit-admin --network testnet --fund >&2
 
-stellar contract build >&2
+if [ "$kind" = referee ]; then
+  exec stellar contract deploy --wasm referee.wasm \
+    --source stakehabit-admin --network testnet
+fi
+verifier="${VERIFIER:-${REFEREE:?Set REFEREE to the address of the referee contract}}"
+admin="${ADMIN:-$REFEREE}"
 
 # Limits: 1-100 XLM and 1-20 USDC, with 7 decimals.
 stellar contract deploy \
-  --wasm target/wasm32v1-none/release/stakehabit.wasm \
+  --wasm stakehabit.wasm \
   --source stakehabit-admin \
   --network testnet \
   -- \
-  --admin stakehabit-admin \
+  --admin "$admin" \
   --verifier "$verifier" \
   --timing "{\"day_seconds\":$day,\"invite_seconds\":$invite,\"grace_seconds\":$grace}" \
   --tokens "[

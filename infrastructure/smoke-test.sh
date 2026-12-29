@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Runs a full challenge against a `smoke` deployment on Testnet:
-# create, cancel, create, join, submit results, finalize.
+# create, cancel, create, join, check in, close the day, finalize.
 #
-# Usage: infrastructure/smoke-test.sh CONTRACT_ID
+# Usage: infrastructure/smoke-test.sh CONTRACT_ID REFEREE_CONTRACT_ID
 set -euo pipefail
 
-contract="${1:?usage: $0 CONTRACT_ID}"
+contract="${1:?usage: $0 CONTRACT_ID REFEREE_CONTRACT_ID}"
+referee="${2:?usage: $0 CONTRACT_ID REFEREE_CONTRACT_ID}"
 xlm=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
 creator=stakehabit-smoke-creator
 opponent=stakehabit-smoke-opponent
@@ -13,7 +14,7 @@ stake=50000000
 
 invoke() { # source, function, args...
   local source="$1"; shift
-  stellar contract invoke --id "$contract" --source "$source" \
+  stellar contract invoke --id "${on:-$contract}" --source "$source" \
     --network testnet -- "$@" 2>/dev/null
 }
 escrow() {
@@ -52,16 +53,22 @@ invoke "$opponent" join_challenge --id "$id" --opponent "$opponent" \
   --invite_secret "$secret" >/dev/null
 expect "both stakes are escrowed" "$(escrow)" "$((before + 2 * stake))"
 
-end=$(invoke "$creator" get_challenge --id "$id" | jq -r .end_timestamp)
-wait=$((end - $(date +%s) + 6))
-[ "$wait" -le 0 ] || sleep "$wait"
+wait_until() { # challenge field
+  local time wait
+  time=$(invoke "$creator" get_challenge --id "$id" | jq -r ".$1")
+  wait=$((time - $(date +%s) + 6))
+  [ "$wait" -le 0 ] || sleep "$wait"
+}
+day=(--stakehabit "$contract" --id "$id" --day 0)
 
-for result in "$creator true" "$opponent false"; do
-  read -r who success <<<"$result"
-  args=(--id "$id" --participant "$who" --day 0 --proof_hash "$hash")
-  [ "$success" = false ] || args+=(--success)
-  invoke stakehabit-verifier submit_daily_result "${args[@]}" >/dev/null
-done
+wait_until start_timestamp
+on=$referee invoke "$creator" check_in "${day[@]}" --player "$creator" \
+  --proof_hash "$hash" --met >/dev/null
+on=$referee invoke "$opponent" check_in "${day[@]}" --player "$opponent" \
+  --proof_hash "$hash" >/dev/null
+
+wait_until end_timestamp
+on=$referee invoke "$opponent" close_day "${day[@]}" >/dev/null
 invoke "$opponent" finalize_challenge --id "$id" >/dev/null
 
 challenge=$(invoke "$creator" get_challenge --id "$id")

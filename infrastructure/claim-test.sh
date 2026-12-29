@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks held payouts against a `smoke` deployment on Testnet: while the
+# Checks held payouts against a `smoke` deployment on Testnet whose verifier and
+# admin are the keys `stakehabit-verifier` and `stakehabit-admin`: while the
 # creator's token balance is frozen, a win and an expired invitation are paid
 # into the contract. After unfreezing, the creator claims both.
 #
@@ -79,7 +80,7 @@ api() { # StellarService method, challenge
     await new StellarService({
       stakehabitContractId: contract,
       verifierSecret: process.env.VERIFIER_SECRET,
-    })[method](id);
+    })[method]({ contractAddress: contract, inviteHash: id });
     process.exit();" "$contract" "$1" "$2")
 }
 
