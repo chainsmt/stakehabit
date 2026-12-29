@@ -2,6 +2,7 @@ import { createDefaultContext, createWebAuthnSigner } from 'smart-account-kit';
 import { api, type Passkey } from './api';
 import { WEBAUTHN_VERIFIER } from './config';
 import { getKit, requireSuccess, storage } from './kit';
+import { t } from './language';
 
 /** Stored on Stellar, where everyone can read it. */
 const RULE_NAME = 'Backup Passkey';
@@ -43,7 +44,7 @@ async function getBirth() {
     !saved.creationLedger ||
     !saved.birthConstructorArgsHash
   ) {
-    throw new Error('Sign out and in again before you add a backup.');
+    throw new Error(t('Sign out and in again before you add a backup.', 'Yedek eklemeden önce çıkış yapıp yeniden giriş yap.'));
   }
   return {
     birthWasmHash: saved.birthWasmHash,

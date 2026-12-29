@@ -21,6 +21,7 @@ import { formatTime } from '@/lib/describe';
 import { getKit, requireSuccess } from '@/lib/kit';
 import { summarize } from '@/lib/summary';
 import { useAction } from '@/lib/use-action';
+import { t } from '@/lib/language';
 
 export default function WalletPage() {
   return <SignedIn>{(user) => <WalletView address={user.address} />}</SignedIn>;
@@ -40,7 +41,7 @@ function WalletView({ address }: { address: string }) {
 
   return (
     <>
-      <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">Wallet</h1>
+      <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">{t('Wallet', 'Cüzdan')}</h1>
       <dl className="mt-4 divide-y divide-line border-y border-line">
         {(['XLM', 'USDC'] as const).map((token) => (
           <div key={token} className="flex items-baseline justify-between py-3">
@@ -67,17 +68,17 @@ function WalletView({ address }: { address: string }) {
           })
         }
       >
-        {pending === 'fund' ? 'Adding test XLM' : 'Add test XLM'}
+        {pending === 'fund' ? t('Adding test XLM', 'Test XLM ekleniyor') : t('Add test XLM', 'Test XLM ekle')}
       </Button>
       <Link
         href="/wallet/send"
         className={`mt-3 w-full ${buttonClass('secondary')}`}
       >
-        Send
+        {t('Send', 'Gönder')}
       </Link>
       <ErrorMessage>{error}</ErrorMessage>
 
-      <h2 className="mt-10 text-xl font-bold">Your address</h2>
+      <h2 className="mt-10 text-xl font-bold">{t('Your address', 'Adresin')}</h2>
       <p data-testid="address" className="mt-1 break-all text-muted">
         {address}
       </p>
@@ -91,23 +92,22 @@ function WalletView({ address }: { address: string }) {
             })
           }
         >
-          {copied ? 'Address copied' : 'Copy address'}
+          {copied ? t('Address copied', 'Adres kopyalandı') : t('Copy address', 'Adresi kopyala')}
         </Button>
         <Button variant="secondary" onClick={() => void run('signOut', signOut)}>
-          Sign out
+          {t('Sign out', 'Çıkış yap')}
         </Button>
       </div>
 
-      <h2 className="mt-10 text-xl font-bold">Passkeys</h2>
+      <h2 className="mt-10 text-xl font-bold">{t('Passkeys', 'Passkey anahtarları')}</h2>
       <p className="mt-1">
-        Without a Passkey, nobody can open this wallet, not even StakeHabit.
-        Keep a backup on another device.
+        {t('Without a Passkey, nobody can open this wallet, not even StakeHabit. Keep a backup on another device.', 'Passkey olmadan bu cüzdanı kimse açamaz, StakeHabit bile. Başka bir cihazda yedek bulundur.')}
       </p>
       <Link
         href="/wallet/passkeys"
         className={`mt-3 ${buttonClass('secondary')}`}
       >
-        Manage Passkeys
+        {t('Manage Passkeys', 'Passkey anahtarlarını yönet')}
       </Link>
 
       <History />
@@ -127,8 +127,8 @@ function Stakes() {
   return (
     <Details
       rows={[
-        ['Locked in challenges', staked],
-        ['Won so far', won],
+        [t('Locked in challenges', 'Düellolarda kilitli'), staked],
+        [t('Won so far', 'Bugüne kadar kazanılan'), won],
       ]}
     />
   );
@@ -156,10 +156,9 @@ function HeldPayouts({
         const amount = `${formatAmount(BigInt(payout.amount))} ${payout.token}`;
         return (
           <section key={payout.token} className="mt-6 rounded-2xl bg-surface p-5">
-            <h2 className="text-xl font-bold">{amount} is waiting for you</h2>
+            <h2 className="text-xl font-bold">{t(`${amount} is waiting for you`, `${amount} seni bekliyor`)}</h2>
             <p className="mt-1">
-              The payout could not be delivered to your wallet, so the contract
-              keeps it for you.
+              {t('The payout could not be delivered to your wallet, so the contract keeps it for you.', 'Ödeme cüzdanına ulaştırılamadı, bu yüzden sözleşme senin için saklıyor.')}
             </p>
             <Button
               className="mt-4 w-full"
@@ -171,7 +170,7 @@ function HeldPayouts({
                 })
               }
             >
-              {pending === 'claim' ? 'Claiming' : `Claim ${amount}`}
+              {pending === 'claim' ? t('Claiming', 'Alınıyor') : t(`Claim ${amount}`, `${amount} al`)}
             </Button>
           </section>
         );
@@ -181,11 +180,16 @@ function HeldPayouts({
   );
 }
 
-const movementLabels = {
-  stake: 'Staked on',
-  refund: 'Stake returned from',
-  win: 'Won',
-};
+function describeMovement({ kind, challenge: { title } }: Movement): string {
+  switch (kind) {
+    case 'stake':
+      return t(`Staked on ${title}`, `Yatırıldı: ${title}`);
+    case 'refund':
+      return t(`Stake returned from ${title}`, `Geri alındı: ${title}`);
+    case 'win':
+      return t(`Won ${title}`, `Kazanıldı: ${title}`);
+  }
+}
 
 function History() {
   const [movements, setMovements] = useState<Movement[]>();
@@ -196,21 +200,21 @@ function History() {
   );
 
   return (
-    <section className="mt-10" aria-label="Stakes and payouts">
-      <h2 className="text-xl font-bold">Stakes and payouts</h2>
+    <section className="mt-10" aria-label={t('Stakes and payouts', 'Yatırılanlar ve ödemeler')}>
+      <h2 className="text-xl font-bold">{t('Stakes and payouts', 'Yatırılanlar ve ödemeler')}</h2>
       {movements?.length === 0 && (
         <p className="mt-1 text-muted">
-          Nothing yet. Stakes show up here about 10 seconds after you confirm
-          them.
+          {t('Nothing yet. Stakes show up here about 10 seconds after you confirm them.', 'Henüz bir şey yok. Yatırdıkların, onayından yaklaşık 10 saniye sonra burada görünür.')}
         </p>
       )}
       <ul className="mt-2 divide-y divide-line">
-        {movements?.map(
-          ({ id, kind, amount, token, challenge, txHash, occurredAt }) => (
+        {movements?.map((movement) => {
+          const { id, amount, token, txHash, occurredAt } = movement;
+          return (
             <li key={id} className="flex items-center justify-between gap-4 py-3">
               <span className="min-w-0">
                 <span className="block truncate font-semibold">
-                  {movementLabels[kind]} {challenge.title}
+                  {describeMovement(movement)}
                 </span>
                 <a
                   href={`https://stellar.expert/explorer/testnet/tx/${txHash}`}
@@ -225,8 +229,8 @@ function History() {
                 {formatChange(BigInt(amount))} {token}
               </span>
             </li>
-          ),
-        )}
+          );
+        })}
       </ul>
       <ErrorMessage>{error}</ErrorMessage>
     </section>

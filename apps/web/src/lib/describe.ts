@@ -1,9 +1,18 @@
 import { formatAmount } from './amount';
 import type { Terms } from './api';
+import { getLocale, t } from './language';
+
+export function formatNumber(value: number): string {
+  return value.toLocaleString(getLocale());
+}
 
 export function describeGoal(terms: Terms): string {
   const days = terms.durationDays === 1 ? '1 day' : `${terms.durationDays} days`;
-  return `${terms.dailyTarget.toLocaleString('en-US')} ${terms.targetUnit} a day for ${days}`;
+  const target = `${formatNumber(terms.dailyTarget)} ${terms.targetUnit}`;
+  return t(
+    `${target} a day for ${days}`,
+    `Günde ${target}, ${terms.durationDays} gün`,
+  );
 }
 
 export function formatStake(terms: Terms, stakes = 1n): string {
@@ -11,7 +20,7 @@ export function formatStake(terms: Terms, stakes = 1n): string {
 }
 
 export function formatTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-GB', {
+  return new Date(iso).toLocaleString(getLocale(), {
     day: 'numeric',
     month: 'long',
     hour: '2-digit',
@@ -20,22 +29,26 @@ export function formatTime(iso: string): string {
 }
 
 const UNITS = [
-  ['day', 86_400],
-  ['hour', 3_600],
-  ['minute', 60],
-  ['second', 1],
+  ['day', 'gün', 86_400],
+  ['hour', 'saat', 3_600],
+  ['minute', 'dakika', 60],
+  ['second', 'saniye', 1],
 ] as const;
 
 /** The two largest units, like "2 days 3 hours". */
 export function formatDuration(ms: number): string {
   let rest = Math.max(0, Math.ceil(ms / 1000));
-  const first = UNITS.findIndex(([, seconds]) => rest >= seconds);
-  if (first === -1) return '0 seconds';
+  const first = UNITS.findIndex(([, , seconds]) => rest >= seconds);
+  if (first === -1) return t('0 seconds', '0 saniye');
   const parts: string[] = [];
-  for (const [unit, seconds] of UNITS.slice(first, first + 2)) {
+  for (const [unit, turkish, seconds] of UNITS.slice(first, first + 2)) {
     const count = Math.floor(rest / seconds);
     rest %= seconds;
-    if (count > 0) parts.push(`${count} ${unit}${count === 1 ? '' : 's'}`);
+    if (count > 0) {
+      parts.push(
+        t(`${count} ${unit}${count === 1 ? '' : 's'}`, `${count} ${turkish}`),
+      );
+    };
   }
   return parts.join(' ');
 }
@@ -55,21 +68,24 @@ export function getOpenDay(
 
 export function describeStatus(terms: Terms, now: number): string {
   const { status, joinDeadline, startAt, endAt, practice } = terms;
-  if (practice && status === 'open') return 'The practice opponent is joining';
+  if (practice && status === 'open') return t('The practice opponent is joining', 'Otomatik rakip katılıyor');
   switch (status) {
     case 'draft':
-      return 'Not confirmed on Stellar yet';
+      return t('Not confirmed on Stellar yet', "Stellar'da henüz onaylanmadı");
     case 'open':
       return joinDeadline && Date.parse(joinDeadline) <= now
-        ? 'The invitation expired before anyone joined'
-        : `Waiting for your friend until ${formatTime(joinDeadline!)}`;
+        ? t('The invitation expired before anyone joined', 'Kimse katılmadan davetin süresi doldu')
+        : t(
+            `Waiting for your friend until ${formatTime(joinDeadline!)}`,
+            `Arkadaşın bekleniyor, son katılım: ${formatTime(joinDeadline!)}`,
+          );
     case 'active':
-      if (now < Date.parse(startAt!)) return `Starts ${formatTime(startAt!)}`;
-      if (now < Date.parse(endAt!)) return `Ends ${formatTime(endAt!)}`;
-      return 'Finished. Results are being recorded on Stellar.';
+      if (now < Date.parse(startAt!)) return t(`Starts ${formatTime(startAt!)}`, `Başlangıç: ${formatTime(startAt!)}`);
+      if (now < Date.parse(endAt!)) return t(`Ends ${formatTime(endAt!)}`, `Bitiş: ${formatTime(endAt!)}`);
+      return t('Finished. Results are being recorded on Stellar.', "Bitti. Sonuçlar Stellar'a kaydediliyor.");
     case 'settled':
-      return 'Settled';
+      return t('Settled', 'Sonuçlandı');
     case 'cancelled':
-      return 'Cancelled, stake refunded';
+      return t('Cancelled, stake refunded', 'İptal edildi, para geri verildi');
   }
 }

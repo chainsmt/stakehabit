@@ -160,7 +160,7 @@ export const tr: LandingCopy = {
     'Arkadaşınla günlük bir hedefe aynı miktarı yatırırsınız. Hedefi daha çok gün tutturan ikisini de alır.',
   start: 'Dört dakikada tek başına dene',
   open: 'Düellolarımı aç',
-  startNote: 'Test parası ücretsiz. Eklenti ve gizli kelimeler yok. Uygulama şimdilik İngilizce.',
+  startNote: 'Test parası ücretsiz. Eklenti ve gizli kelimeler yok.',
   duel: {
     label: 'Örnek hafta',
     goal: 'Günde 20 sayfa',

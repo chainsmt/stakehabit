@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import type { LandingCopy } from '@/lib/landing';
 import { DuelPlay } from './duel-play';
 import { Film } from './film';
-import { SiteFooter, SiteHeader, StartLink, type Language } from './site';
+import type { Language } from '@/lib/language';
+import { SiteFooter, SiteHeader, StartLink } from './site';
 
 const heading = 'text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl';
 

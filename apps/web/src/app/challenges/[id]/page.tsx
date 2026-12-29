@@ -23,6 +23,7 @@ import {
 } from '@/lib/describe';
 import { getInviteLink } from '@/lib/invite';
 import { useAction } from '@/lib/use-action';
+import { t } from '@/lib/language';
 
 const REFRESH_MS = 10_000;
 
@@ -90,7 +91,7 @@ function ChallengeView({ id }: { id: string }) {
               })
             }
           >
-            {pending === 'cancel' ? 'Cancelling' : 'Cancel and refund my stake'}
+            {pending === 'cancel' ? t('Cancelling', 'İptal ediliyor') : t('Cancel and refund my stake', 'İptal et ve paramı geri al')}
           </Button>
         </section>
       )}
@@ -116,10 +117,10 @@ function ChallengeView({ id }: { id: string }) {
           className={`mt-5 w-full ${buttonClass()}`}
         >
           {challenge.practice
-            ? 'Challenge a friend'
+            ? t('Challenge a friend', 'Bir arkadaşına meydan oku')
             : status === 'settled'
-              ? 'Play again'
-              : 'Create it again'}
+              ? t('Play again', 'Tekrar oyna')
+              : t('Create it again', 'Yeniden oluştur')}
         </Link>
       )}
       {finished && (
@@ -134,27 +135,25 @@ function ChallengeView({ id }: { id: string }) {
             })
           }
         >
-          {pending === 'settle' ? 'Settling' : 'Settle it myself'}
+          {pending === 'settle' ? t('Settling', 'Sonuçlandırılıyor') : t('Settle it myself', 'Kendim sonuçlandırayım')}
         </Button>
       )}
       <ErrorMessage>{error}</ErrorMessage>
 
       {status !== 'cancelled' && (
-        <section className="mt-10" aria-label="Score">
+        <section className="mt-10" aria-label={t('Score', 'Skor')}>
           <DuelBoard
-            left={{ name: 'You', days: toDays(you, challenge) }}
-            right={{ name: friend?.name ?? 'Your friend', days: toDays(friend, challenge) }}
+            left={{ name: t('You', 'Sen'), days: toDays(you, challenge) }}
+            right={{ name: friend?.name ?? t('Your friend', 'Arkadaşın'), days: toDays(friend, challenge) }}
             pool={formatStake(challenge, opponent ? 2n : 1n)}
           />
           <p className="mt-4 text-muted">
-            All numbers are self-reported, not verified. StakeHabit&apos;s
-            server records each day&apos;s result on Stellar after the day
-            ends.
+            {t("All numbers are self-reported, not verified. StakeHabit's server records each day's result on Stellar after the day ends.", "Sayıların hepsi kişinin kendi beyanıdır, doğrulanmaz. StakeHabit sunucusu her günün sonucunu gün bittikten sonra Stellar'a kaydeder.")}
           </p>
         </section>
       )}
       <section className="mt-10">
-        <h2 className="text-xl font-bold">Terms</h2>
+        <h2 className="text-xl font-bold">{t('Terms', 'Şartlar')}</h2>
         <Details rows={describeTerms(challenge, now)} />
       </section>
       <PublicRecordList challenge={challenge} />
@@ -166,25 +165,37 @@ function ChallengeView({ id }: { id: string }) {
   );
 }
 
+function describeCategory(category: string): string {
+  const turkish: Record<string, string> = {
+    fitness: 'Spor',
+    reading: 'Okuma',
+    study: 'Ders',
+    health: 'Sağlık',
+    other: 'Diğer',
+  };
+  const english = category.charAt(0).toUpperCase() + category.slice(1);
+  return t(english, turkish[category] ?? english);
+}
+
 function describeTerms(
   challenge: Challenge,
   now: number,
 ): [string, string][] {
   const { status, category, joinDeadline, startAt, endAt } = challenge;
   const rows: [string, string][] = [
-    ['Category', category.charAt(0).toUpperCase() + category.slice(1)],
-    ['Stake each', formatStake(challenge)],
+    [t('Category', 'Kategori'), describeCategory(category)],
+    [t('Stake each', 'Kişi başı yatırılan'), formatStake(challenge)],
   ];
   if (startAt && endAt) {
-    rows.push(['Starts', formatTime(startAt)], ['Ends', formatTime(endAt)]);
+    rows.push([t('Starts', 'Başlangıç'), formatTime(startAt)], [t('Ends', 'Bitiş'), formatTime(endAt)]);
   }
   const deadlines: [string, string | null][] =
     status === 'open'
-      ? [['Time left to join', joinDeadline]]
+      ? [[t('Time left to join', 'Katılmak için kalan'), joinDeadline]]
       : status === 'active'
         ? [
-            ['Time until the start', startAt],
-            ['Time left', endAt],
+            [t('Time until the start', 'Başlamasına kalan'), startAt],
+            [t('Time left', 'Kalan süre'), endAt],
           ]
         : [];
   const next = deadlines.find(([, at]) => at && Date.parse(at) > now);
@@ -205,19 +216,19 @@ function toDays(side: Side | null, challenge: Challenge): BoardDay[] {
 function Notes({ sides }: { sides: Side[] }) {
   const notes = sides
     .flatMap((side) =>
-      side.days.map(({ note }, day) => ({ note, day, name: side.isYou ? 'You' : side.name })),
+      side.days.map(({ note }, day) => ({ note, day, name: side.isYou ? t('You', 'Sen') : side.name })),
     )
     .filter(({ note }) => note)
     .sort((a, b) => b.day - a.day);
   if (notes.length === 0) return null;
   return (
     <section className="mt-10">
-      <h2 className="text-xl font-bold">Notes</h2>
+      <h2 className="text-xl font-bold">{t('Notes', 'Notlar')}</h2>
       <ul className="mt-2 space-y-2">
         {notes.map(({ note, day, name }) => (
           <li key={`${day}-${name}`} className="break-words">
             <span className="font-semibold">
-              {name}, day {day + 1}:
+              {t(`${name}, day ${day + 1}`, `${name}, ${day + 1}. gün`)}:
             </span>{' '}
             {note}
           </li>
@@ -229,10 +240,17 @@ function Notes({ sides }: { sides: Side[] }) {
 
 function describeOutcome(challenge: Challenge, you: Side | null, friend: Side | null) {
   const difference = (you?.successfulDays ?? 0) - (friend?.successfulDays ?? 0);
-  if (difference === 0) return `It is a tie. You got your ${formatStake(challenge)} back.`;
+  const stake = formatStake(challenge);
+  const pool = formatStake(challenge, 2n);
+  if (difference === 0) {
+    return t(
+      `It is a tie. You got your ${stake} back.`,
+      `Berabere. ${stake} geri aldın.`,
+    );
+  }
   return difference > 0
-    ? `You won ${formatStake(challenge, 2n)}.`
-    : `${friend?.name} won ${formatStake(challenge, 2n)}.`;
+    ? t(`You won ${pool}.`, `${pool} kazandın.`)
+    : t(`${friend?.name} won ${pool}.`, `${friend?.name} ${pool} kazandı.`);
 }
 
 function InviteLink({ challengeId, title }: { challengeId: string; title: string }) {
@@ -242,15 +260,14 @@ function InviteLink({ challengeId, title }: { challengeId: string; title: string
   if (!link) {
     return (
       <p>
-        The invitation link is only on the device where you created this
-        challenge.
+        {t('The invitation link is only on the device where you created this challenge.', 'Davet linki yalnızca bu düelloyu oluşturduğun cihazda bulunur.')}
       </p>
     );
   }
   async function share() {
     try {
       await navigator.share({
-        text: `I challenge you: ${title}. Are you in?`,
+        text: t(`I challenge you: ${title}. Are you in?`, `Sana meydan okuyorum: ${title}. Var mısın?`),
         url: link!,
       });
     } catch (error) {
@@ -262,13 +279,13 @@ function InviteLink({ challengeId, title }: { challengeId: string; title: string
   }
   return (
     <>
-      <p className="font-semibold">Send this link to one friend:</p>
+      <p className="font-semibold">{t('Send this link to one friend:', 'Bu linki bir arkadaşına gönder:')}</p>
       <p data-testid="invite-link" className="mt-1 rounded-xl bg-surface p-4 break-all">
         {link}
       </p>
       {'share' in navigator && (
         <Button className="mt-3 w-full" onClick={() => void run('share', share)}>
-          Send invitation
+          {t('Send invitation', 'Daveti gönder')}
         </Button>
       )}
       <Button
@@ -281,7 +298,7 @@ function InviteLink({ challengeId, title }: { challengeId: string; title: string
           })
         }
       >
-        {copied ? 'Link copied' : 'Copy invitation link'}
+        {copied ? t('Link copied', 'Link kopyalandı') : t('Copy invitation link', 'Davet linkini kopyala')}
       </Button>
       <ErrorMessage>{error}</ErrorMessage>
     </>

@@ -1,18 +1,21 @@
 import type { ReactNode } from 'react';
+import type { Language } from '@/lib/language';
 import { SiteFooter, SiteHeader } from './site';
 
 export function LegalPage({
   title,
   updated,
   sections,
+  language = 'en',
 }: {
   title: string;
   updated?: string;
+  language?: Language;
   sections: [heading: string, body: ReactNode][];
 }) {
   return (
-    <>
-    <SiteHeader />
+    <div lang={language}>
+    <SiteHeader language={language} />
     <main className="mx-auto max-w-xl px-5 pt-6 pb-20 text-lg">
       <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">
         {title}
@@ -27,7 +30,7 @@ export function LegalPage({
         </section>
       ))}
     </main>
-    <SiteFooter />
-    </>
+    <SiteFooter language={language} />
+    </div>
   );
 }

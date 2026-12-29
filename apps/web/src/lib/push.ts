@@ -1,4 +1,5 @@
 import { api } from './api';
+import { t } from './language';
 
 export type PushState =
   | 'on'
@@ -28,10 +29,10 @@ async function getSubscription(): Promise<PushSubscription | null> {
 /** Must be called from a click, because browsers ask for permission. */
 export async function turnOnPush(): Promise<void> {
   if ((await Notification.requestPermission()) !== 'granted') {
-    throw new Error('Your browser did not allow notifications.');
+    throw new Error(t('Your browser did not allow notifications.', 'Tarayıcın bildirimlere izin vermedi.'));
   }
   const { publicKey } = await api.pushKey();
-  if (!publicKey) throw new Error('Notifications are not available right now.');
+  if (!publicKey) throw new Error(t('Notifications are not available right now.', 'Bildirimler şu anda kullanılamıyor.'));
   await navigator.serviceWorker.register('/sw.js');
   const { pushManager } = await navigator.serviceWorker.ready;
   const subscription = await pushManager.subscribe({

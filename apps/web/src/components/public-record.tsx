@@ -7,6 +7,7 @@ import { checkScore, type ScoreCheck } from '@/lib/score-check';
 import { useAction } from '@/lib/use-action';
 import { Button } from './button';
 import { ErrorMessage } from './field';
+import { t } from '@/lib/language';
 
 /** Links every step to its transaction, so nobody has to trust this page. */
 export function PublicRecordList({ challenge }: { challenge: Challenge }) {
@@ -23,19 +24,19 @@ export function PublicRecordList({ challenge }: { challenge: Challenge }) {
 
   if (records.length === 0) return <ErrorMessage>{error}</ErrorMessage>;
   return (
-    <section className="mt-10" aria-label="Record on Stellar">
-      <h2 className="text-xl font-bold">Record on Stellar</h2>
+    <section className="mt-10" aria-label={t('Record on Stellar', 'Stellar kaydı')}>
+      <h2 className="text-xl font-bold">{t('Record on Stellar', 'Stellar kaydı')}</h2>
       <ol className="mt-2 divide-y divide-line">
         {records.map(({ id, text, txHash }) => (
           <li key={id} className="flex justify-between gap-4 py-2">
-            <span className="min-w-0 break-words">{text}</span>
+            <span className="min-w-0 break-words">{translate(text)}</span>
             <a
               href={`https://stellar.expert/explorer/testnet/tx/${txHash}`}
               target="_blank"
               rel="noreferrer"
               className="font-semibold whitespace-nowrap underline underline-offset-4"
             >
-              Transaction
+              {t('Transaction', 'İşlem')}
             </a>
           </li>
         ))}
@@ -43,6 +44,11 @@ export function PublicRecordList({ challenge }: { challenge: Challenge }) {
       {hasResults(challenge) && <CheckScore challenge={challenge} />}
     </section>
   );
+}
+
+/** The practice opponent has an English name in the database. */
+function translate(text: PublicRecord['text']): string {
+  return t(text.en, text.tr.replace(/^Practice opponent|(?<=: )Practice opponent$/, 'Otomatik rakip'));
 }
 
 function hasResults({ creator, opponent }: Challenge): boolean {
@@ -58,8 +64,7 @@ function CheckScore({ challenge }: { challenge: Challenge }) {
   return (
     <div className="mt-5 rounded-2xl bg-surface p-5">
       <p className="text-muted">
-        Our server records the results. Your browser can read them from Stellar
-        and compare them with the numbers above.
+        {t('Our server records the results. Your browser can read them from Stellar and compare them with the numbers above.', "Sonuçları sunucumuz kaydeder. Tarayıcın onları Stellar'dan okuyup yukarıdaki sayılarla karşılaştırabilir.")}
       </p>
       <Button
         variant="secondary"
@@ -76,7 +81,7 @@ function CheckScore({ challenge }: { challenge: Challenge }) {
           })
         }
       >
-        {pending ? 'Reading from Stellar' : 'Check the score myself'}
+        {pending ? t('Reading from Stellar', "Stellar'dan okunuyor") : t('Check the score myself', 'Skoru kendim kontrol edeyim')}
       </Button>
       <div role="status">{check && <CheckResult {...check} />}</div>
       <ErrorMessage>{error}</ErrorMessage>
@@ -89,18 +94,23 @@ function CheckResult({ matching, wrong, skipped }: ScoreCheck) {
     <>
       {wrong.length > 0 ? (
         <p className="mt-4 font-semibold text-alert">
-          These results do not match Stellar: {wrong.join('; ')}.
+          {t('These results do not match Stellar:', 'Stellar ile uyuşmayan sonuçlar:')}{' '}
+          {wrong.join('; ')}.
         </p>
       ) : (
         <p className="mt-4 font-semibold">
-          {matching === 1 ? '1 result matches' : `${matching} results match`}{' '}
-          Stellar, and none differ.
+          {t(
+            `${matching === 1 ? '1 result matches' : `${matching} results match`} Stellar, and none differ.`,
+            `${matching} sonuç Stellar ile uyuşuyor, farklı olan yok.`,
+          )}
         </p>
       )}
       {skipped > 0 && (
         <p className="mt-1 text-muted">
-          {skipped} could not be checked, because the player closed their
-          account.
+          {t(
+            `${skipped} could not be checked, because the player closed their account.`,
+            `${skipped} sonuç kontrol edilemedi, çünkü oyuncu hesabını kapatmış.`,
+          )}
         </p>
       )}
     </>

@@ -1,4 +1,5 @@
 import type { TokenCode } from './config';
+import { getLanguage, t } from './language';
 
 export interface User {
   id: string;
@@ -69,7 +70,7 @@ export interface Movement {
 /** One line of a challenge's record on Stellar. */
 export interface PublicRecord {
   id: string;
-  text: string;
+  text: { en: string; tr: string };
   txHash: string;
   occurredAt: string;
 }
@@ -121,6 +122,41 @@ export interface NewChallenge {
   inviteHash: string;
 }
 
+/** Messages of the API that a person can run into. */
+const TURKISH_ERRORS: Record<string, string> = {
+  'A name is required': 'Bir ad gerekli',
+  'Challenge not found': 'Düello bulunamadı',
+  'Practice is not available': 'Deneme turu şu an kapalı',
+  'Sign in first': 'Önce giriş yap',
+  'Sign-in request expired': 'Giriş isteğinin süresi doldu',
+  'The database is unavailable': 'Veritabanına ulaşılamıyor',
+  'The practice opponent could not join. Try again.':
+    'Otomatik rakip katılamadı. Tekrar dene.',
+  'The server could not complete the request. Try again.':
+    'Sunucu isteği tamamlayamadı. Tekrar dene.',
+  'There is no open day to check in for': 'Şu an sonuç girilecek açık bir gün yok',
+  'This Passkey does not control the wallet': 'Bu Passkey cüzdanı kontrol etmiyor',
+  'This Passkey is new here': 'Bu Passkey burada yeni. Adını yazıp tekrar dene.',
+  'You are not part of this challenge': 'Bu düelloda değilsin',
+  'Your stake is not on Stellar yet': "Yatırdığın miktar henüz Stellar'da görünmüyor",
+};
+
+/** Practice rounds have fixed English terms, which the contract has a hash of. */
+function translatePractice(challenge: Challenge): Challenge {
+  if (!challenge.practice || getLanguage() === 'en') return challenge;
+  return {
+    ...challenge,
+    title: 'Deneme turu',
+    description:
+      'Her gün bir dakika sürer. Otomatik rakip birinci gün hedefi tutturur, ikinci gün kaçırır.',
+    targetUnit: 'şınav',
+    opponent: challenge.opponent && {
+      ...challenge.opponent,
+      name: 'Otomatik rakip',
+    },
+  };
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -150,7 +186,10 @@ async function request<T>(
     } catch {
       // Not a JSON error, keep the general message.
     }
-    throw new ApiError(response.status, message);
+    throw new ApiError(
+      response.status,
+      t(message, TURKISH_ERRORS[message] ?? message),
+    );
   }
   return (text ? JSON.parse(text) : undefined) as T;
 }
@@ -185,8 +224,12 @@ export const api = {
     request<void>('/notifications/subscriptions', { endpoint }, 'DELETE'),
   rename: (name: string) => request<User>('/users/me', { name }, 'PATCH'),
   closeAccount: () => request<void>('/users/me', undefined, 'DELETE'),
-  challenges: () => request<Challenge[]>('/challenges'),
-  challenge: (id: string) => request<Challenge>(`/challenges/${id}`),
+  challenges: () => 
+    request<Challenge[]>('/challenges').then((all) =>
+      all.map(translatePractice),
+    ),
+  challenge: (id: string) => 
+    request<Challenge>(`/challenges/${id}`).then(translatePractice),
   checkIn: (id: string, body: { value: number; note: string }) =>
     request<void>(`/challenges/${id}/checkins/today`, body, 'PUT'),
   invite: (id: string) => request<Invite>(`/invites/${id}`),

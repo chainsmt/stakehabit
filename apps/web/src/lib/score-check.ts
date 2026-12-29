@@ -1,5 +1,6 @@
 import type { Challenge } from './api';
 import { bytesToHex } from './hex';
+import { t } from './language';
 
 export interface ChainResult {
   success: boolean;
@@ -47,7 +48,7 @@ export async function checkScore(
       const met = day.value !== null && BigInt(day.value) >= target;
       return result?.proofHash === hash && result.success === met && day.success === met
         ? 'matching'
-        : `${side.name}, day ${index + 1}`;
+        : t(`${side.name}, day ${index + 1}`, `${side.name}, ${index + 1}. gün`);
     }),
   );
   const results = await Promise.all(checks);

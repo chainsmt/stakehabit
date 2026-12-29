@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
+import { LanguageProvider } from '@/components/language';
 import { WalletProvider } from '@/components/wallet-provider';
 import './globals.css';
 
@@ -52,7 +53,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <WalletProvider>{children}</WalletProvider>
+        <WalletProvider>
+          <LanguageProvider>{children}</LanguageProvider>
+        </WalletProvider>
       </body>
     </html>
   );

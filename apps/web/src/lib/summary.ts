@@ -2,6 +2,7 @@ import type { Challenge } from './api';
 import { formatAmount } from './amount';
 import type { TokenCode } from './config';
 import { getOpenDay } from './describe';
+import { t } from './language';
 
 type Totals = Partial<Record<TokenCode, bigint>>;
 
@@ -52,5 +53,5 @@ function formatTotals(totals: Totals): string {
   const parts = (['XLM', 'USDC'] as const)
     .filter((token) => totals[token])
     .map((token) => `${formatAmount(totals[token] ?? 0n)} ${token}`);
-  return parts.join(' and ') || '0';
+  return parts.join(t(' and ', ' ve ')) || '0';
 }

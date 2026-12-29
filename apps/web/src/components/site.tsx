@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { LegalLinks } from './legal-links';
 import { buttonClass } from './button';
+import { setLanguage, type Language } from '@/lib/language';
 import { useWallet } from './wallet-provider';
 
 const copy = {
@@ -23,7 +24,6 @@ const copy = {
     note: 'Stellar Testnet üzerinde çalışır. Yatırılanların gerçek değeri yoktur.',
   },
 };
-export type Language = keyof typeof copy;
 
 export function Logo({ href }: { href: string }) {
   return (
@@ -51,18 +51,17 @@ export function SiteHeader({
     <header className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
       <Logo href={language === 'tr' ? '/tr' : '/'} />
       <nav className="flex items-center gap-1 font-medium sm:gap-3">
-        {language === 'en' && (
-          <Link
-            href="/how-it-works"
-            className="hidden min-h-11 items-center px-2 text-muted hover:text-ink sm:flex"
-          >
-            {text.how}
-          </Link>
-        )}
+        <Link
+          href="/how-it-works"
+          className="hidden min-h-11 items-center px-2 text-muted hover:text-ink sm:flex"
+        >
+          {text.how}
+        </Link>
         {translated && (
           <Link
             href={language === 'tr' ? '/' : '/tr'}
             hrefLang={language === 'tr' ? 'en' : 'tr'}
+            onClick={() => setLanguage(language === 'tr' ? 'en' : 'tr')}
             className="flex min-h-11 items-center px-2 text-muted hover:text-ink"
           >
             {text.otherLanguage}
@@ -116,9 +115,9 @@ export function SiteFooter({ language = 'en' }: { language?: Language }) {
         </div>
         <p className="text-muted">
           <Link href="/how-it-works" className="underline underline-offset-4">
-            {copy.en.how}
+            {text.how.replace('?', '')}
           </Link>
-          , <LegalLinks />
+          , <LegalLinks language={language} />
         </p>
       </div>
     </footer>

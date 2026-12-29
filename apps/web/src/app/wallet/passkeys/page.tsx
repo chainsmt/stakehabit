@@ -7,6 +7,7 @@ import { SignedIn } from '@/components/signed-in';
 import { api, type Passkey } from '@/lib/api';
 import { addBackupPasskey, isCurrent, removePasskey } from '@/lib/passkeys';
 import { useAction } from '@/lib/use-action';
+import { t } from '@/lib/language';
 
 export default function PasskeysPage() {
   return <SignedIn>{() => <Passkeys />}</SignedIn>;
@@ -21,9 +22,9 @@ function Passkeys() {
 
   return (
     <>
-      <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">Passkeys</h1>
+      <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">{t('Passkeys', 'Passkey anahtarları')}</h1>
       <p className="mt-3 text-lg">
-        Each Passkey here has full control of your wallet.
+        {t('Each Passkey here has full control of your wallet.', 'Buradaki her Passkey cüzdanını tamamen kontrol eder.')}
       </p>
       <ul className="mt-6 divide-y divide-line border-y border-line">
         {passkeys?.map((passkey) => (
@@ -41,11 +42,9 @@ function Passkeys() {
         ))}
       </ul>
 
-      <h2 className="mt-10 text-xl font-bold">Add a backup</h2>
+      <h2 className="mt-10 text-xl font-bold">{t('Add a backup', 'Yedek ekle')}</h2>
       <p className="mt-1">
-        When your browser asks where to save it, pick another phone or a
-        security key. A backup next to the first Passkey is lost with it. Then
-        approve the backup with the Passkey you use now.
+        {t('When your browser asks where to save it, pick another phone or a security key. A backup next to the first Passkey is lost with it. Then approve the backup with the Passkey you use now.', 'Tarayıcı nereye kaydedileceğini sorduğunda başka bir telefon ya da güvenlik anahtarı seç. İlk Passkey ile aynı yerdeki yedek onunla birlikte kaybolur. Sonra yedeği şu an kullandığın Passkey ile onayla.')}
       </p>
       <form
         className="mt-4"
@@ -59,17 +58,17 @@ function Passkeys() {
         }}
       >
         <Field
-          label="Name of the backup"
+          label={t('Name of the backup', 'Yedeğin adı')}
           required
           pattern=".*\S.*"
           maxLength={40}
-          placeholder="Old phone"
+          placeholder={t('Old phone', 'Eski telefon')}
           autoComplete="off"
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
         <Button type="submit" className="mt-4 w-full" disabled={pending !== null}>
-          {pending === 'add' ? 'Adding backup' : 'Add backup Passkey'}
+          {pending === 'add' ? t('Adding backup', 'Yedek ekleniyor') : t('Add backup Passkey', 'Yedek Passkey ekle')}
         </Button>
       </form>
       <ErrorMessage>{error}</ErrorMessage>
@@ -87,13 +86,13 @@ function PasskeyItem({
   onRemove: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const name = passkey.name ?? 'First Passkey';
+  const name = passkey.name ?? t('First Passkey', 'İlk Passkey');
   return (
     <li className="py-4">
       <span className="flex min-h-11 items-center justify-between gap-4">
         <span className="min-w-0 truncate text-lg font-semibold">{name}</span>
         {isCurrent(passkey) ? (
-          <span className="text-muted">You use this one</span>
+          <span className="text-muted">{t('You use this one', 'Bunu kullanıyorsun')}</span>
         ) : (
           !confirming && (
             <Button
@@ -101,7 +100,7 @@ function PasskeyItem({
               disabled={busy}
               onClick={() => setConfirming(true)}
             >
-              Remove
+              {t('Remove', 'Kaldır')}
             </Button>
           )
         )}
@@ -109,19 +108,21 @@ function PasskeyItem({
       {confirming && (
         <div className="mt-2">
           <p>
-            {name} will no longer open this wallet, and all other devices are
-            signed out.
+            {t(
+              `${name} will no longer open this wallet, and all other devices are signed out.`,
+              `${name} artık bu cüzdanı açamayacak ve diğer bütün cihazların oturumu kapanacak.`,
+            )}
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
             <Button disabled={busy} onClick={onRemove}>
-              {busy ? 'Removing' : `Remove ${name}`}
+              {busy ? t('Removing', 'Kaldırılıyor') : t(`Remove ${name}`, `Kaldır: ${name}`)}
             </Button>
             <Button
               variant="secondary"
               disabled={busy}
               onClick={() => setConfirming(false)}
             >
-              Keep it
+              {t('Keep it', 'Kalsın')}
             </Button>
           </div>
         </div>

@@ -22,5 +22,15 @@ test.each([
   ['challenge_settled', { creator_score: 0, opponent_score: 1 }, 'Pool paid to Deniz'],
   ['challenge_settled', { creator_score: 1, opponent_score: 1 }, 'Tie, both stakes returned'],
 ])('describes %s %j', (type, payload, text) => {
-  expect(describe(type, payload)).toBe(text);
+  expect(describe(type, payload).en).toBe(text);
+});
+
+test('describes events in Turkish', () => {
+  expect(describe('challenge_created').tr).toBe('Ada yatırdı');
+  expect(
+    describe('result_submitted', { day: 0, success: true, actor: 'CA' }).tr,
+  ).toBe('Ada, 1. gün: hedef tuttu');
+  expect(
+    describe('challenge_settled', { creator_score: 0, opponent_score: 1 }).tr,
+  ).toBe('Ortadaki paranın ödendiği kişi: Deniz');
 });

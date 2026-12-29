@@ -1,3 +1,5 @@
+import { formatNumber } from '@/lib/describe';
+import { t } from '@/lib/language';
 export interface BoardDay {
   /** What the participant reported, if anything. */
   value: number | null;
@@ -40,7 +42,7 @@ export function DuelBoard({
               align="text-right"
             />
             <span className="text-center text-sm font-medium text-muted tabular-nums">
-              <span className="sr-only">Day </span>
+              <span className="sr-only">{t('Day', 'Gün')} </span>
               {day + 1}
             </span>
             <Mark side={right} day={day} metStyle="bg-rival text-on-rival" />
@@ -68,7 +70,7 @@ function Heading({
         className={`text-7xl leading-none font-bold tracking-[-0.04em] tabular-nums sm:text-8xl ${color}`}
       >
         {score}
-        <span className="sr-only"> successful days</span>
+        <span className="sr-only"> {t('successful days', 'başarılı gün')}</span>
       </p>
     </div>
   );
@@ -87,7 +89,7 @@ function Mark({
 }) {
   const { value, success } = side.days[day] ?? { value: null, success: null };
   const label =
-    success === null ? 'not finished' : success ? 'target met' : 'missed';
+    success === null ? t('not finished', 'bitmedi') : success ? t('target met', 'hedef tuttu') : t('missed', 'kaçtı');
   const style =
     success === null
       ? 'border border-dashed border-muted/50'
@@ -103,7 +105,7 @@ function Mark({
       </span>
       {value !== null && (
         <span className="truncate font-medium tabular-nums">
-          {value.toLocaleString('en-US')}
+          {formatNumber(value)}
         </span>
       )}
     </span>

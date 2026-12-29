@@ -11,6 +11,7 @@ import { api, type Challenge, type User } from '@/lib/api';
 import { getStats } from '@/lib/stats';
 import { summarize } from '@/lib/summary';
 import { useAction } from '@/lib/use-action';
+import { t } from '@/lib/language';
 
 export default function ProfilePage() {
   return <SignedIn>{(user) => <Profile user={user} />}</SignedIn>;
@@ -41,18 +42,21 @@ function Profile({ user }: { user: User }) {
 function Statistics({ challenges }: { challenges: Challenge[] }) {
   const stats = getStats(challenges);
   return (
-    <section aria-label="Statistics">
+    <section aria-label={t('Statistics', 'İstatistikler')}>
       <Details
         rows={[
-          ['Challenges won', stats.won],
-          ['Challenges tied', stats.tied],
-          ['Challenges lost', stats.lost],
+          [t('Challenges won', 'Kazanılan düellolar'), stats.won],
+          [t('Challenges tied', 'Berabere biten düellolar'), stats.tied],
+          [t('Challenges lost', 'Kaybedilen düellolar'), stats.lost],
           [
-            'Successful days',
-            `${stats.successfulDays} of ${stats.recordedDays}`,
+            t('Successful days', 'Başarılı günler'),
+            t(
+              `${stats.successfulDays} of ${stats.recordedDays}`,
+              `${stats.successfulDays} / ${stats.recordedDays}`,
+            ),
           ],
-          ['Best streak in a challenge', formatDays(stats.bestStreak)],
-          ['Won so far', summarize(challenges, 0).won],
+          [t('Best streak in a challenge', 'Bir düellodaki en iyi seri'), formatDays(stats.bestStreak)],
+          [t('Won so far', 'Bugüne kadar kazanılan'), summarize(challenges, 0).won],
         ]}
       />
     </section>
@@ -60,7 +64,7 @@ function Statistics({ challenges }: { challenges: Challenge[] }) {
 }
 
 function formatDays(days: number): string {
-  return days === 1 ? '1 day' : `${days} days`;
+  return t(days === 1 ? '1 day' : `${days} days`, `${days} gün`);
 }
 
 function Rename({ user }: { user: User }) {
@@ -76,12 +80,12 @@ function Rename({ user }: { user: User }) {
       }}
     >
       <Field
-        label="Your name"
+        label={t('Your name', 'Adın')}
         required
         pattern=".*\S.*"
         maxLength={40}
         autoComplete="nickname"
-        hint="Your friends see it in shared challenges."
+        hint={t('Your friends see it in shared challenges.', 'Arkadaşların ortak düellolarda görür.')}
         value={name}
         onChange={(event) => setName(event.target.value)}
       />
@@ -91,7 +95,7 @@ function Rename({ user }: { user: User }) {
         className="mt-3"
         disabled={pending !== null || name.trim() === user.name}
       >
-        {pending ? 'Saving' : 'Save name'}
+        {pending ? t('Saving', 'Kaydediliyor') : t('Save name', 'Adı kaydet')}
       </Button>
       <ErrorMessage>{error}</ErrorMessage>
     </form>
@@ -104,12 +108,9 @@ function CloseAccount() {
   const { pending, error, run } = useAction();
   return (
     <section className="mt-12">
-      <h2 className="text-xl font-bold">Close account</h2>
+      <h2 className="text-xl font-bold">{t('Close account', 'Hesabı kapat')}</h2>
       <p className="mt-1">
-        This permanently erases your name, check-in numbers, and notes.
-        Finished challenges stay visible to your friends without your name.
-        Your wallet and its balance stay on Stellar, controlled by your
-        Passkey.
+        {t('This permanently erases your name, check-in numbers, and notes. Finished challenges stay visible to your friends without your name. Your wallet and its balance stay on Stellar, controlled by your Passkey.', "Bu işlem adını, girdiğin sayıları ve notları kalıcı olarak siler. Biten düellolar arkadaşlarına adın olmadan görünmeye devam eder. Cüzdanın ve bakiyesi Stellar'da, Passkey anahtarının kontrolünde kalır.")}
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         {confirming ? (
@@ -118,19 +119,19 @@ function CloseAccount() {
               disabled={pending !== null}
               onClick={() => void run('close', closeAccount)}
             >
-              {pending ? 'Closing' : 'Erase my data'}
+              {pending ? t('Closing', 'Kapatılıyor') : t('Erase my data', 'Verilerimi sil')}
             </Button>
             <Button
               variant="secondary"
               disabled={pending !== null}
               onClick={() => setConfirming(false)}
             >
-              Keep account
+              {t('Keep account', 'Hesap kalsın')}
             </Button>
           </>
         ) : (
           <Button variant="secondary" onClick={() => setConfirming(true)}>
-            Close account
+            {t('Close account', 'Hesabı kapat')}
           </Button>
         )}
       </div>

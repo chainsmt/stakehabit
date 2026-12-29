@@ -13,6 +13,7 @@ import {
 import { api, ApiError, type User } from '@/lib/api';
 import { hexToBytes } from '@/lib/hex';
 import { turnOffPush } from '@/lib/push';
+import { t } from '@/lib/language';
 
 /** Loaded after the first paint, because it is most of the app's code. */
 const loadKit = () => import('@/lib/kit');
@@ -132,7 +133,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
     // The wallet exists on Stellar, but has no account here.
     const wallet = await (await loadKit()).getKit().connectWallet({ fresh: true });
-    if (!wallet) throw new Error('No wallet was found for this Passkey.');
+    if (!wallet) throw new Error(t('No wallet was found for this Passkey.', 'Bu Passkey için cüzdan bulunamadı.'));
     setUser(await openSession(wallet.contractId, wallet.credentialId, name));
   }, []);
 

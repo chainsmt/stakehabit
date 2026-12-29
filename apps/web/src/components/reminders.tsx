@@ -10,16 +10,17 @@ import {
 import { useAction } from '@/lib/use-action';
 import { Button } from './button';
 import { ErrorMessage } from './field';
+import { t } from '@/lib/language';
 
-const HINTS: Record<PushState, string> = {
-  on: 'This device tells you when a friend joins, when a day is about to end without your target, and who won.',
-  off: 'Get a message when a friend joins, when a day is about to end without your target, and who won.',
+const getHints = (): Record<PushState, string> => ({
+  on: t('This device tells you when a friend joins, when a day is about to end without your target, and who won.', 'Bu cihaz; arkadaşın katıldığında, hedefini tutturmadan gün bitmek üzereyken ve kazanan belli olduğunda haber verir. Bildirimler İngilizce gelir.'),
+  off: t('Get a message when a friend joins, when a day is about to end without your target, and who won.', 'Arkadaşın katıldığında, hedefini tutturmadan gün bitmek üzereyken ve kazanan belli olduğunda bildirim al. Bildirimler İngilizce gelir.'),
   blocked:
-    'Notifications are blocked. Allow them for this site in your browser settings.',
+    t('Notifications are blocked. Allow them for this site in your browser settings.', 'Bildirimler engelli. Tarayıcı ayarlarından bu siteye izin ver.'),
   'needs-install':
-    'On an iPhone, open the Share menu, choose "Add to Home Screen", and turn on reminders in the installed app.',
-  unavailable: 'This browser cannot show notifications.',
-};
+    t('On an iPhone, open the Share menu, choose "Add to Home Screen", and turn on reminders in the installed app.', 'iPhone kullanıyorsan Paylaş menüsünü aç, "Ana Ekrana Ekle" seçeneğini seç ve hatırlatmaları kurulan uygulamada aç.'),
+  unavailable: t('This browser cannot show notifications.', 'Bu tarayıcı bildirim gösteremiyor.'),
+});
 
 /** With `offerOnly`, it disappears unless there is something to turn on. */
 export function Reminders({ offerOnly = false }: { offerOnly?: boolean }) {
@@ -38,8 +39,8 @@ export function Reminders({ offerOnly = false }: { offerOnly?: boolean }) {
     });
   return (
     <section className="mt-10">
-      <h2 className="text-xl font-bold">Reminders</h2>
-      <p className="mt-1">{HINTS[state]}</p>
+      <h2 className="text-xl font-bold">{t('Reminders', 'Hatırlatmalar')}</h2>
+      <p className="mt-1">{getHints()[state]}</p>
       {(state === 'on' || state === 'off') && (
         <Button
           variant="secondary"
@@ -47,7 +48,7 @@ export function Reminders({ offerOnly = false }: { offerOnly?: boolean }) {
           disabled={pending !== null}
           onClick={() => change(state === 'on' ? turnOffPush : turnOnPush)}
         >
-          {state === 'on' ? 'Turn off reminders' : 'Turn on reminders'}
+          {state === 'on' ? t('Turn off reminders', 'Hatırlatmaları kapat') : t('Turn on reminders', 'Hatırlatmaları aç')}
         </Button>
       )}
       <ErrorMessage>{error}</ErrorMessage>

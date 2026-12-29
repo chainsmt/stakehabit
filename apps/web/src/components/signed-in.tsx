@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import type { User } from '@/lib/api';
+import { LanguageSwitch } from './language';
 import { LegalLinks } from './legal-links';
 import { Logo, ThemeToggle } from './site';
 import { useWallet } from './wallet-provider';
+import { t } from '@/lib/language';
 
 /** Page frame for signed-in screens. Everyone else goes to the start page. */
 export function SignedIn({
@@ -27,17 +29,20 @@ export function SignedIn({
       <header className="mb-8 flex items-center justify-between">
         <Logo href="/challenges" />
         <nav className="flex items-center gap-1">
-          <NavLink href="/wallet">Wallet</NavLink>
-          <NavLink href="/profile">Profile</NavLink>
-          <ThemeToggle label="Change between light and dark" />
+          <NavLink href="/wallet">{t('Wallet', 'Cüzdan')}</NavLink>
+          <NavLink href="/profile">{t('Profile', 'Profil')}</NavLink>
+          <ThemeToggle label={t('Change between light and dark', 'Açık ve koyu görünüm arasında geç')} />
         </nav>
       </header>
       <main>{children(user)}</main>
       <footer className="mt-16 text-muted">
         <Link href="/how-it-works" className="underline underline-offset-4">
-          How it works
+          {t('How it works', 'Nasıl çalışır')}
         </Link>
         , <LegalLinks />
+        <div className="mt-2 -ml-2">
+          <LanguageSwitch />
+        </div>
       </footer>
     </div>
   );

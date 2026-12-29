@@ -17,5 +17,7 @@ test('keeps the chosen theme, and leads to the start page', async ({ page }) => 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.getByRole('link', { name: 'Dört dakikada' }).first().click();
   await expect(page).toHaveURL('/start');
+  await expect(page.getByLabel('Adın')).toBeVisible();
+  await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByLabel('Your name')).toBeVisible();
 });

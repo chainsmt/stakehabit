@@ -8,9 +8,10 @@ import { ErrorMessage } from '@/components/field';
 import { PracticeRound } from '@/components/practice-round';
 import { SignedIn } from '@/components/signed-in';
 import { api, type Challenge } from '@/lib/api';
-import { describeStatus, formatStake, formatTime } from '@/lib/describe';
+import { describeStatus, formatNumber, formatStake, formatTime } from '@/lib/describe';
 import { summarize, type Today } from '@/lib/summary';
 import { useAction } from '@/lib/use-action';
+import { t } from '@/lib/language';
 
 const REFRESH_MS = 10_000;
 
@@ -40,8 +41,8 @@ function ChallengeList({ address }: { address: string }) {
   return (
     <>
       {summary.today.length > 0 && (
-        <section aria-label="Today" className="mb-10">
-          <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">Today</h1>
+        <section aria-label={t('Today', 'Bugün')} className="mb-10">
+          <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">{t('Today', 'Bugün')}</h1>
           <ul className="mt-4 space-y-3">
             {summary.today.map((item) => (
               <TodayItem key={item.challenge.id} {...item} />
@@ -50,24 +51,24 @@ function ChallengeList({ address }: { address: string }) {
         </section>
       )}
 
-      <h2 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">Challenges</h2>
+      <h2 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">{t('Challenges', 'Düellolar')}</h2>
       {challenges?.length === 0 ? (
         <p className="mt-3 text-lg text-muted">
-          Pick a daily goal, stake on it, and send the link to a friend.
+          {t('Pick a daily goal, stake on it, and send the link to a friend.', 'Günlük bir hedef seç, üzerine yatır ve linki bir arkadaşına gönder.')}
         </p>
       ) : (
         challenges && (
           <Details
             rows={[
-              ['Active challenges', summary.active],
-              ['Staked now', summary.staked],
-              ['Won so far', summary.won],
+              [t('Active challenges', 'Süren düellolar'), summary.active],
+              [t('Staked now', 'Şu an yatırılan'), summary.staked],
+              [t('Won so far', 'Bugüne kadar kazanılan'), summary.won],
             ]}
           />
         )
       )}
       <Link href="/challenges/new" className={`mt-5 w-full ${buttonClass()}`}>
-        Create challenge
+        {t('Create challenge', 'Düello oluştur')}
       </Link>
       <ErrorMessage>{error}</ErrorMessage>
       {challenges && !challenges.some(isRunningPractice) && (
@@ -107,6 +108,7 @@ function TodayItem({ challenge, value, closesAt }: Today) {
   const { dailyTarget, targetUnit } = challenge;
   const done = value ?? 0;
   const met = done >= dailyTarget;
+  const closes = formatTime(new Date(closesAt).toISOString());
   return (
     <li>
       <Link
@@ -118,19 +120,19 @@ function TodayItem({ challenge, value, closesAt }: Today) {
             {challenge.title}
           </span>
           <span className="font-semibold whitespace-nowrap underline underline-offset-4">
-            {value === null ? 'Check in' : 'Update'}
+            {value === null ? t('Check in', 'Sonucu gir') : t('Update', 'Güncelle')}
           </span>
         </span>
         <progress
           max={dailyTarget}
           value={Math.min(done, dailyTarget)}
-          aria-label={`${challenge.title} progress`}
+          aria-label={t(`${challenge.title} progress`, `${challenge.title} ilerlemesi`)}
           className="mt-2 block h-3 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-you [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-you"
         />
         <span className="mt-2 block text-muted">
-          {done.toLocaleString('en-US')} of{' '}
-          {dailyTarget.toLocaleString('en-US')} {targetUnit}
-          {met ? ', target met' : `, until ${formatTime(new Date(closesAt).toISOString())}`}
+          {formatNumber(done)} {t('of', '/')} {formatNumber(dailyTarget)}{' '}
+          {targetUnit}
+          {met ? t(', target met', ', hedef tuttu') : t(`, until ${closes}`, `, son: ${closes}`)}
         </span>
       </Link>
     </li>
