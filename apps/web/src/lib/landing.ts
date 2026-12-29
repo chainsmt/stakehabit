@@ -21,6 +21,8 @@ export interface LandingCopy {
   duel: {
     title: string;
     intro: string;
+    study: string;
+    source: string;
     label: string;
     goal: string;
     hint: string;
@@ -97,6 +99,9 @@ export const en: LandingCopy = {
     title: 'Every day moves the score',
     intro:
       'You both enter a number each day. Reach the target and the day counts for you. After the last day, more days takes the pool.',
+    study:
+      'A rival helps. In a trial with 602 adults, competition was the only step game whose effect was still significant after the game ended.',
+    source: 'Patel et al., 2019',
     label: 'Example week',
     goal: '20 pages a day',
     hint: 'Tap your days to change them.',
@@ -204,6 +209,9 @@ export const tr: LandingCopy = {
     title: 'Skor her gün değişir',
     intro:
       'İkiniz de her gün bir sayı girersiniz. Hedefi tutturduğun gün sana yazılır. Son günden sonra, daha çok günü olan ortadaki parayı alır.',
+    study:
+      'Rakip işe yarıyor. 602 yetişkinle yapılan deneyde, oyun bittikten sonra da anlamlı etkisi süren tek adım oyunu rekabetli olandı.',
+    source: 'Patel ve ark., 2019',
     label: 'Örnek hafta',
     goal: 'Günde 20 sayfa',
     hint: 'Değiştirmek için günlerine dokun.',

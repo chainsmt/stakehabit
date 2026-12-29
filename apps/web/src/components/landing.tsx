@@ -71,6 +71,15 @@ export function Landing({ copy, language }: { copy: LandingCopy; language: Langu
           <div className="max-w-xl max-lg:order-first">
             <h2 className={heading}>{copy.duel.title}</h2>
             <p className="mt-5 text-lg leading-relaxed text-muted sm:text-xl">{copy.duel.intro}</p>
+            <p className="mt-6 text-lg leading-relaxed">
+              {copy.duel.study}{' '}
+              <a
+                href="https://doi.org/10.1001/jamainternmed.2019.3505"
+                className="font-medium whitespace-nowrap underline underline-offset-4"
+              >
+                {copy.duel.source}
+              </a>
+            </p>
           </div>
         </Section>
 

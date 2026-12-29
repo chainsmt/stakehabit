@@ -62,7 +62,19 @@ better for the people who are willing to do it:
 
 So the open problem is getting people to start. Our answer is to make it a duel
 with someone you know: you can win your friend's stake, and not only lose your
-own. The studies above did not test that, so the app does. After a practice
+own. Trials without stakes show what a rival adds:
+
+- **Competition lasts longest.** 602 adults played a step game for 24 weeks, with
+  support from others, in teams, or against each other. The competitors gained the
+  most, 920 steps a day more than the control group. After the game ended, only
+  they still walked significantly more
+  ([Patel et al., 2019](https://doi.org/10.1001/jamainternmed.2019.3505)).
+- **Support alone did not help.** 790 students could attend exercise classes. In the
+  groups that could compare themselves with others, attendance was 90% higher than
+  in the groups that could not
+  ([Zhang et al., 2016](https://doi.org/10.1016/j.pmedr.2016.08.008)).
+
+Nobody in these studies had both a stake and a rival, so the app asks. After a practice
 round, it asks what you would start with your own money.
 
 | Answer, 29 December 2026 | People |
@@ -84,6 +96,16 @@ The app shows the two offers in random order and keeps counting in public at
   fingerprint, and a duel needs two people, so every player brings another.
 - **For the network:** regular use. A seven-day duel is 24 contract calls: two
   stakes, 14 signed check-ins, seven counts, and one payout.
+
+**Who starts first:** pairs who already compete, such as gym partners, running
+friends, roommates, and couples. They have a rival, a shared goal, and a chat to send
+the link to. That is also how it spreads: a duel needs two people, so each one starts
+with an invitation, and a rematch or a duel with someone else is one tap away.
+
+**How it could earn:** a small share of the pool, paid by the winner. This is a known
+model: DietBet has kept [10 to 25% of a pot](https://www.mymoneyblog.com/dietbet-review.html).
+Here a contract holds and pays the money, and network fees are small, so the share can
+be much lower. Today StakeHabit takes nothing.
 
 There is also money in this market. [Moonwalk Fitness](https://fortune.com/crypto/2024/10/24/fitness-app-moonwalk-that-pays-crypto-for-step-tracking-raises-3-4-million-from-hack-vc),
 where people deposit crypto on step goals, raised $3.4 million on Solana.

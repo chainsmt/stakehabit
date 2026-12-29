@@ -20,7 +20,9 @@ stakes in a Soroban contract.
 
 Most habit apps cost nothing to ignore. Field studies show that people who stake
 their own money change more, but only 11 to 14 percent accept such an offer.
-StakeHabit makes it a duel with a friend, so you can also win.
+StakeHabit makes it a duel with a friend, so you can also win. A rival helps, too: in a
+trial with 602 adults, competition raised activity more than support or teamwork, and
+only its effect was still significant after the game ended (Patel et al., 2019).
 
 This is new ground for Stellar. We searched the LumenLoop directory of 728 Stellar
 projects and found no app for staking on habits. The three prototypes we found on
@@ -30,11 +32,12 @@ What is new: the referee is a contract. Each player signs every day with a Passk
 and the contract counts the signatures. It accepts a day only from that player and
 only while the day is open. It has no owner, and it is also the admin of the
 contract that holds the stakes. So no person, no server, and no key of ours can add
-or change a result, or hold back a day that is signed on Stellar. You can check this on the live contract with one
-command.
+or change a result, or hold back a day that is signed on Stellar. You can check this on
+the live contract with one command.
 
-What it can bring: people who did not come for crypto. A duel needs two people,
-so every player brings another, and a seven-day duel is 24 contract calls on
+Who starts first: pairs who already compete, such as gym partners, running friends,
+roommates, and couples. What it can bring to Stellar: people who did not come for
+crypto. A duel needs two people, so every player brings another, and a seven-day duel is 24 contract calls on
 Stellar.
 
 Two friends stake the same amount of XLM or USDC and sign their number every
