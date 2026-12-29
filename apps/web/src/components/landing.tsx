@@ -285,7 +285,7 @@ function Comparison({ columns, rows }: LandingCopy['compare']) {
       <table className="mt-12 hidden w-full table-fixed text-left lg:table">
         <thead>
           <tr className="align-bottom">
-            <td />
+            <td aria-hidden />
             {columns.map((column, index) => (
               <th
                 key={column}

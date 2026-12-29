@@ -7,8 +7,8 @@
 3. Before you open it, run the checks that CI runs:
 
    ```bash
-   pnpm -r typecheck && pnpm -r test
-   cd contracts && cargo test
+   pnpm lint && pnpm typecheck && pnpm test
+   cd contracts && cargo fmt --check && cargo clippy --all-targets && cargo test
    ```
 
 4. If you change a screen, look at it on a phone width and in both themes. The

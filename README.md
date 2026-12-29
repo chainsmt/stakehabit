@@ -1,5 +1,8 @@
 # StakeHabit
 
+[![CI](https://github.com/chainsmt/stakehabit/actions/workflows/ci.yml/badge.svg)](https://github.com/chainsmt/stakehabit/actions/workflows/ci.yml)
+[![Duel on Testnet](https://github.com/chainsmt/stakehabit/actions/workflows/testnet.yml/badge.svg)](https://github.com/chainsmt/stakehabit/actions/workflows/testnet.yml)
+
 ![Keep the habit or pay your friend. Green books and a kettlebell, the same set in navy, and a jar of coins between them](apps/web/src/app/opengraph-image.png)
 
 Challenge a friend to a daily habit and stake XLM or USDC on it. Whoever has
@@ -59,8 +62,10 @@ better for the people who are willing to do it:
 So the open problem is getting people to start. Our answer is to make it a duel
 with someone you know: you can win your friend's stake, and not only lose your
 own. That this raises the number of people who start is our hypothesis. The
-studies above did not test it, and our pilot will
-(`infrastructure/metrics.sql`).
+studies above did not test it, so the app does: after a practice round, it asks
+what you would start with your own money, a duel, a deposit alone, or neither.
+The counts are public at
+[/api/survey](https://stakehabit-app.vercel.app/api/survey), whatever they say.
 
 ## What it can change
 
@@ -128,7 +133,12 @@ Practice contract, with one-minute days:
 Both run `contracts/stakehabit.wasm`, and `pnpm demo` checks that for the main
 one. All addresses are in [`infrastructure/README.md`](infrastructure/README.md).
 
-Tests: 20 for the contract, 44 for the API, 37 for the web app, and 13 end-to-end
+On every push, GitHub builds the contract from its source and compares it with
+the deployed file ([CI](https://github.com/chainsmt/stakehabit/actions/workflows/ci.yml)),
+and plays a new duel on Testnet with a link to each transaction
+([Testnet](https://github.com/chainsmt/stakehabit/actions/workflows/testnet.yml)).
+
+Tests: 20 for the contract, 46 for the API, 37 for the web app, and 13 end-to-end
 tests, most of which create real Passkey wallets and move funds on Testnet.
 
 Two findings from that testing:
@@ -254,7 +264,7 @@ contract you also need Rust and the Stellar CLI.
 
 ```bash
 pnpm --filter @stakehabit/api build
-pnpm test                                  # API and web unit tests
+pnpm lint && pnpm test                     # lint, API and web unit tests
 (cd contracts && cargo test)               # contract tests
 pnpm --filter @stakehabit/web test:e2e     # full flow on Testnet, about 5 minutes
 ```

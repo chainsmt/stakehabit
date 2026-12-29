@@ -170,6 +170,8 @@ function useBeats() {
   useEffect(() => {
     if (phase === 'idle') {
       if (!more) return;
+      // The queue fills from outside React, so this is where a beat starts.
+      // oxlint-disable-next-line react/set-state-in-effect
       setShown((count) => count + 1);
       setPhase('flying');
       return;
