@@ -11,10 +11,13 @@ import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 
 const WINDOW_MS = 60_000;
-const DEFAULT_LIMIT = 120;
+const DEFAULT_LIMIT = 900;
 const RATE_LIMIT = 'rateLimit';
 
-/** Requests per minute that one client may send to a route. */
+/**
+ * Requests per minute that one address may send to a route. A school or a mobile
+ * network can put many people behind one address, so there is room for a class.
+ */
 export const RateLimit = (limit: number) => SetMetadata(RATE_LIMIT, limit);
 
 /**

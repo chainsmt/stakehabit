@@ -33,7 +33,7 @@ export class SurveyController {
   }
 
   @Put('answer')
-  @RateLimit(10)
+  @RateLimit(60)
   @UseGuards(SessionGuard)
   answer(
     @CurrentUser() user: SessionUser,

@@ -34,7 +34,7 @@ export class PracticeController {
   }
 
   @Post()
-  @RateLimit(5)
+  @RateLimit(30)
   start(
     @CurrentUser() user: SessionUser,
     @Body(new ZodPipe(startSchema)) body: z.output<typeof startSchema>,
@@ -44,7 +44,7 @@ export class PracticeController {
 
   @Post(':id/opponent')
   @HttpCode(204)
-  @RateLimit(10)
+  @RateLimit(60)
   async join(
     @CurrentUser() user: SessionUser,
     @Param('id', ParseUUIDPipe) id: string,
