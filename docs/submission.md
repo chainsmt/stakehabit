@@ -37,8 +37,13 @@ the live contract with one command.
 
 Who starts first: pairs who already compete, such as gym partners, running friends,
 roommates, and couples. What it can bring to Stellar: people who did not come for
-crypto. A duel needs two people, so every player brings another, and a seven-day duel is 24 contract calls on
-Stellar.
+crypto. A duel needs two people, so every player brings another, and a seven-day
+duel is 24 contract calls on Stellar.
+
+How it could earn: a small share of the pool, paid by the winner. DietBet has kept
+10 to 25% of a pot this way (https://www.mymoneyblog.com/dietbet-review.html). Here
+a contract holds and pays the money, so the share can be much lower. Today
+StakeHabit takes nothing.
 
 Two friends stake the same amount of XLM or USDC and sign their number every
 day. After the last day, a Soroban contract pays the pool to the one with more
