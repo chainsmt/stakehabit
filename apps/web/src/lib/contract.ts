@@ -1,4 +1,4 @@
-import { contract } from '@stellar/stellar-sdk';
+import { contract, rpc } from '@stellar/stellar-sdk';
 import { getBalances } from './balances';
 import {
   NETWORK_PASSPHRASE,
@@ -11,6 +11,7 @@ import type { ChainResult } from './score-check';
 import { getKit, requireSuccess } from './kit';
 import type { Draft, HeldPayout, NewChallenge, Terms } from './api';
 import { t } from './language';
+import { patient } from './patient-rpc';
 
 type Call<A> = (args: A) => Promise<contract.AssembledTransaction<unknown>>;
 
@@ -41,6 +42,7 @@ function getClient<T = StakeHabitClient>(contractId: string): Promise<T> {
       contractId,
       networkPassphrase: NETWORK_PASSPHRASE,
       rpcUrl: RPC_URL,
+      server: patient(new rpc.Server(RPC_URL)),
     });
     client.catch(() => clients.delete(contractId));
     clients.set(contractId, client);

@@ -1,9 +1,10 @@
 import { rpc } from '@stellar/stellar-sdk';
 import { NETWORK_PASSPHRASE, RPC_URL, TOKENS, type TokenCode } from './config';
+import { patient } from './patient-rpc';
 
 export type Balances = Record<TokenCode, bigint>;
 
-const server = new rpc.Server(RPC_URL);
+const server = patient(new rpc.Server(RPC_URL));
 
 async function balance(address: string, token: TokenCode): Promise<bigint> {
   const { balanceEntry } = await server.getAssetBalance(

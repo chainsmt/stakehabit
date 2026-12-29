@@ -11,6 +11,7 @@ import {
   WEBAUTHN_VERIFIER,
 } from './config';
 import { t } from './language';
+import { patient } from './patient-rpc';
 
 let kit: SmartAccountKit | undefined;
 export const storage = new IndexedDBStorage();
@@ -24,7 +25,7 @@ export function getKit(): SmartAccountKit {
 export function createKit(
   options: Pick<SmartAccountConfig, 'storage' | 'webAuthn'>,
 ): SmartAccountKit {
-  return new SmartAccountKit({
+  const kit = new SmartAccountKit({
     rpcUrl: RPC_URL,
     networkPassphrase: NETWORK_PASSPHRASE,
     accountWasmHash: ACCOUNT_WASM_HASH,
@@ -33,6 +34,8 @@ export function createKit(
     rpName: 'StakeHabit',
     ...options,
   });
+  patient(kit.rpc);
+  return kit;
 }
 
 /** Returns the transaction hash, or throws when the transaction failed. */

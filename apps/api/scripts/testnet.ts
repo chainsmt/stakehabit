@@ -9,11 +9,23 @@ import {
 } from '@stellar/stellar-sdk';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { retryBusy } from '../src/stellar/retry-busy.ts';
 
 export const RPC_URL = 'https://soroban-testnet.stellar.org';
 export const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 export const USDC = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
 export const server = new rpc.Server(RPC_URL);
+
+// A busy node refuses requests without looking at them, so repeating them is
+// safe for transactions too.
+const post = server.httpClient.post.bind(server.httpClient);
+server.httpClient.post = (...request: Parameters<typeof post>) =>
+  retryBusy(async () => {
+    const response = await post(...request);
+    const { error } = (response.data ?? {}) as { error?: { code?: unknown } };
+    if (error) throw error;
+    return response;
+  }, [1_000, 2_000, 4_000, 8_000]);
 
 const WASM = readFileSync(
   new URL('../../../contracts/stakehabit.wasm', import.meta.url),
@@ -40,6 +52,7 @@ export async function newAccount(): Promise<Keypair> {
 export function options(keypair: Keypair) {
   return {
     rpcUrl: RPC_URL,
+    server,
     networkPassphrase: Networks.TESTNET,
     publicKey: keypair.publicKey(),
     ...contract.basicNodeSigner(keypair, Networks.TESTNET),

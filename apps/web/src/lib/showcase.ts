@@ -13,6 +13,7 @@ import { hexToBytes } from './hex';
 import { createInviteSecret } from './invite';
 import { createKit, requireSuccess } from './kit';
 import { t } from './language';
+import { patient } from './patient-rpc';
 import { checkScore } from './score-check';
 import type { Beat, Player, Schedule, Wait } from './showcase-stage';
 import { createSoftwarePasskey } from './software-passkey';
@@ -268,7 +269,7 @@ export async function runShowcase(
   });
 }
 
-const server = new rpc.Server(RPC_URL);
+const server = patient(new rpc.Server(RPC_URL));
 
 /** The challenge's own events, straight from Stellar instead of our server. */
 async function readEvents({
