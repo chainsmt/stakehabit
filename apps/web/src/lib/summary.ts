@@ -45,8 +45,15 @@ export function summarize(challenges: Challenge[], now: number) {
     active: challenges.filter(({ status }) => status === 'active').length,
     staked: formatTotals(staked),
     won: formatTotals(won),
-    today: today.sort((a, b) => a.closesAt - b.closesAt),
+    // What still needs a number comes first.
+    today: today.sort(
+      (a, b) => Number(isMet(a)) - Number(isMet(b)) || a.closesAt - b.closesAt,
+    ),
   };
+}
+
+function isMet({ challenge, value }: Today): boolean {
+  return (value ?? 0) >= challenge.dailyTarget;
 }
 
 function formatTotals(totals: Totals): string {

@@ -213,6 +213,7 @@ elif NAME.startswith('rivals'):
     pawn(GREEN,(-1.55,0,0),1.25); pawn(INK,(1.55,0,0),1.25)
     coin((0,-.1,.62),(math.pi/2,0,.38)).scale=(2.05,)*3
     if NAME=='rivals-tall': studio(YELLOW,(0,-15,3),(0,0,1.15),50,(1200,2200),(0,.31),key=.68)
+    elif NAME=='rivals-square': studio(YELLOW,(0,-12.5,3.4),(0,0,1.15),50,(1400,1400),key=.68)
     else: studio(YELLOW,(0,-12.5,2.7),(0,0,1.15),50,(2400,1100),(-.2125,.0),key=.68)
 P=S.render; P.engine='CYCLES'; S.cycles.samples=SAMPLES; S.cycles.use_denoising=True; S.cycles.max_bounces=14; S.cycles.transmission_bounces=12; S.cycles.caustics_refractive=True
 pr=bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type='METAL'; pr.get_devices()
