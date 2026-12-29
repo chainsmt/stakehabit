@@ -13,6 +13,8 @@ import {
   type ChallengeRow,
 } from '../challenges/challenges.service.js';
 import { createSchema } from '../challenges/terms.js';
+import { openDay } from '../checkins/days.js';
+import { hashNumber, newSalt } from '../checkins/proof.js';
 import { CONFIG, type Config } from '../config.js';
 import { Database } from '../database.js';
 import {
@@ -96,6 +98,35 @@ export class PracticeService {
     });
     if (row.status === 'open') await this.stake(player, row, inviteSecret);
     await this.challenges.sync(row);
+  }
+
+  /**
+   * Signs the opponent's number for the open day, like a person would. Part of
+   * the background jobs, and does nothing for other challenges.
+   */
+  async checkIn(row: ChallengeRow, now: Date): Promise<void> {
+    const { practice } = this.config;
+    if (row.contractAddress !== practice?.contractId) return;
+    const player = Keypair.fromSecret(practice.secret);
+    const address = player.publicKey();
+    const opponent = row.participants.find(
+      ({ user }) => user.wallet?.contractAddress === address,
+    );
+    const day = openDay(row, now);
+    const checkin = row.checkins.find(
+      (c) => c.userId === opponent?.userId && c.dayIndex === day,
+    );
+    // The salt is saved after signing, so it marks the day as done.
+    if (day === null || !checkin || checkin.proofSalt) return;
+
+    const { inviteHash, dailyTarget } = row;
+    const { id, measuredValue } = checkin;
+    const proofSalt = newSalt();
+    await this.stellar.checkInAs(player, row, day, {
+      success: (measuredValue ?? 0) >= dailyTarget,
+      proofHash: hashNumber({ inviteHash, address, day }, measuredValue, proofSalt),
+    });
+    await this.db.checkin.update({ where: { id }, data: { proofSalt } });
   }
 
   private async stake(

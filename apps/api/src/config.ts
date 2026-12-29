@@ -14,10 +14,21 @@ export function loadConfig() {
     relayerUrl: required('RELAYER_URL'),
     relayerApiKey: required('RELAYER_API_KEY'),
     stakehabitContractId: required('STAKEHABIT_CONTRACT_ID'),
+    /** Verifier of the contracts above and below. Counts signed check-ins. */
+    refereeContractId: required('REFEREE_CONTRACT_ID'),
+    /**
+     * Earlier contracts, whose verifier is our key instead of the referee.
+     * They get no new challenges, but the ones in them can finish.
+     */
+    legacy: {
+      contractId: process.env.LEGACY_CONTRACT_ID,
+      practiceContractId: process.env.LEGACY_PRACTICE_CONTRACT_ID,
+    },
+    /** Pays for the transactions of the background jobs. */
     verifierSecret: required('VERIFIER_SECRET'),
     /** Contract with one-minute days, and the opponent's account in it. */
     practice: loadPractice(),
-    /** Contract with 20-second days, for the demo that plays itself. */
+    /** Contract with 30-second days, for the demo that plays itself. */
     showcaseContractId: process.env.SHOWCASE_CONTRACT_ID || null,
     /** Set on serverless hosting only, see JobsService. */
     cronSecret: process.env.CRON_SECRET,
@@ -38,12 +49,31 @@ export const CONFIG = Symbol('CONFIG');
 
 /** The contracts whose challenges this API serves. */
 export function contractIds(config: Config): string[] {
-  const { stakehabitContractId, practice, showcaseContractId } = config;
+  const { showcaseContractId } = config;
   return [
-    stakehabitContractId,
-    practice?.contractId,
-    showcaseContractId,
-  ].filter((id) => typeof id === 'string');
+    ...duelContractIds(config),
+    ...practiceContractIds(config),
+    ...(showcaseContractId ? [showcaseContractId] : []),
+  ];
+}
+
+/** For challenges between two people. */
+export function duelContractIds(config: Config): string[] {
+  const { stakehabitContractId, legacy } = config;
+  return [stakehabitContractId, legacy.contractId].filter(
+    (id) => typeof id === 'string',
+  );
+}
+
+export function practiceContractIds({ practice, legacy }: Config): string[] {
+  return [practice?.contractId, legacy.practiceContractId].filter(
+    (id) => typeof id === 'string',
+  );
+}
+
+/** Whether our key records the results there, and not the referee. */
+export function isLegacy({ legacy }: Config, contractAddress: string): boolean {
+  return Object.values(legacy).includes(contractAddress);
 }
 
 export const RPC_URL = 'https://soroban-testnet.stellar.org';

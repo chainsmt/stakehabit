@@ -10,6 +10,8 @@ import { startedDays } from '../checkins/days.js';
 import {
   CONFIG,
   contractIds,
+  isLegacy,
+  practiceContractIds,
   TESTNET_TOKENS,
   type Config,
 } from '../config.js';
@@ -96,7 +98,17 @@ export class ChallengesService {
     }
     const { contractAddress, inviteHash } = row;
     const events = await this.db.chainEvent.findMany({
-      where: { contractAddress, inviteHash },
+      where: {
+        inviteHash,
+        OR: [
+          { contractAddress },
+          {
+            contractAddress: this.config.refereeContractId,
+            // Anyone can use the referee for a contract of their own.
+            payload: { path: ['stakehabit'], equals: contractAddress },
+          },
+        ],
+      },
       orderBy: { id: 'asc' },
     });
     return events.map((event) => describeEvent(event, row));
@@ -110,9 +122,15 @@ export class ChallengesService {
   }
 
   private view(row: ChallengeRow, user: SessionUser | null) {
-    const practice =
-      row.contractAddress === this.config.practice?.contractId;
-    return { ...toView(row, user), practice };
+    const { contractAddress } = row;
+    return {
+      ...toView(row, user),
+      practice: practiceContractIds(this.config).includes(contractAddress),
+      /** Contract where the players sign their days, if there is one. */
+      referee: isLegacy(this.config, contractAddress)
+        ? null
+        : this.config.refereeContractId,
+    };
   }
 
   async load(id: string): Promise<ChallengeRow> {

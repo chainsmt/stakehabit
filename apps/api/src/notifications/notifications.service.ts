@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { sendNotification, setVapidDetails } from 'web-push';
 import type { SessionUser } from '../auth/auth.service.js';
 import { withParticipants } from '../challenges/challenges.service.js';
-import { CONFIG, type Config } from '../config.js';
+import { CONFIG, duelContractIds, type Config } from '../config.js';
 import { Database } from '../database.js';
 import { getNotices, type Language, type Notice } from './notices.js';
 
@@ -66,7 +66,7 @@ export class NotificationsService {
     const since = new Date(now.getTime() - LOOKBACK_MS);
     const challenges = await this.db.challenge.findMany({
       where: {
-        contractAddress: this.config.stakehabitContractId,
+        contractAddress: { in: duelContractIds(this.config) },
         participants: { some: { user: { pushSubscriptions: { some: {} } } } },
         OR: [
           { status: 'active' },

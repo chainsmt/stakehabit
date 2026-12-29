@@ -41,16 +41,22 @@ function describe(
         (n) => `${n} got the stake back`,
         (n) => `${n} parasını geri aldı`,
       );
+    case 'checked_in': {
+      const { day, actor } = payload as { day: number; actor?: string };
+      const name = findName(row, actor);
+      return {
+        en: `${name ?? 'Someone'} signed day ${day + 1}`,
+        tr: `${name ?? 'Biri'} ${day + 1}. günü imzaladı`,
+      };
+    }
     case 'result_submitted': {
       const { day, success, actor } = payload as {
         day: number;
         success: boolean;
         actor?: string;
       };
-      const player = row.participants.find(
-        ({ user }) => actor && user.wallet?.contractAddress === actor,
-      );
-      const who = player ? `${player.user.name}, ` : '';
+      const name = findName(row, actor);
+      const who = name ? `${name}, ` : '';
       return {
         en: `${who}${who ? 'day' : 'Day'} ${day + 1}: target ${success ? 'met' : 'missed'}`,
         tr: `${who}${day + 1}. gün: hedef ${success ? 'tuttu' : 'kaçtı'}`,
@@ -79,4 +85,10 @@ function describe(
       return { en: text, tr: text };
     }
   }
+}
+
+function findName(row: Row, address?: string): string | undefined {
+  return row.participants.find(
+    ({ user }) => address && user.wallet?.contractAddress === address,
+  )?.user.name;
 }

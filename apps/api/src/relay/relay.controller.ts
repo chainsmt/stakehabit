@@ -35,10 +35,10 @@ export class RelayController {
   @RateLimit(30)
   async relay(@Body() body: unknown) {
     try {
-      const { name, wallet, ...request } = checkRelayRequest(
-        body,
-        contractIds(this.config),
-      );
+      const { name, wallet, ...request } = checkRelayRequest(body, {
+        stakehabit: contractIds(this.config),
+        referee: this.config.refereeContractId,
+      });
       if (wallet && !(await this.isKnown(wallet))) {
         throw new RelayRejected('This transaction is not sponsored');
       }

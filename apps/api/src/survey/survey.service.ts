@@ -1,6 +1,6 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import type { SessionUser } from '../auth/auth.service.js';
-import { CONFIG, type Config } from '../config.js';
+import { CONFIG, practiceContractIds, type Config } from '../config.js';
 import { Database } from '../database.js';
 import { countChoices, type Choice, type Results } from './results.js';
 
@@ -37,7 +37,7 @@ export class SurveyService {
     const played = await this.db.challenge.count({
       where: {
         status: 'settled',
-        contractAddress: this.config.practice?.contractId ?? '',
+        contractAddress: { in: practiceContractIds(this.config) },
         participants: { some: { userId: user.id } },
       },
     });

@@ -16,6 +16,7 @@ const describe = (type: string, payload: unknown = {}) =>
 test.each([
   ['challenge_created', {}, 'Ada staked'],
   ['challenge_joined', {}, 'Deniz staked'],
+  ['checked_in', { day: 1, actor: 'CA' }, 'Ada signed day 2'],
   ['result_submitted', { day: 0, success: true, actor: 'CA' }, 'Ada, day 1: target met'],
   ['result_submitted', { day: 1, success: false }, 'Day 2: target missed'],
   ['challenge_settled', { creator_score: 2, opponent_score: 1 }, 'Pool paid to Ada'],

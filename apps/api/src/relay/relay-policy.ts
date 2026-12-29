@@ -8,6 +8,8 @@ const USER_FUNCTIONS = new Set([
   'finalize_challenge',
   'claim',
 ]);
+/** Calls to the referee, as long as they are about our contracts. */
+const REFEREE_FUNCTIONS = new Set(['check_in', 'close_day']);
 /** Calls to a person's own wallet, to manage its Passkeys. */
 const WALLET_FUNCTIONS = new Set(['add_context_rule', 'remove_context_rule']);
 const TOKENS = new Set(Object.values(TESTNET_TOKENS));
@@ -22,16 +24,21 @@ export interface RelayRequest {
   wallet?: string;
 }
 
+export interface Contracts {
+  stakehabit: string[];
+  referee: string;
+}
+
 export class RelayRejected extends Error {}
 
 /**
  * Accepts only what the app needs to sponsor: wallet deployments with the
- * approved code, user calls to the StakeHabit contracts, token transfers, and
- * Passkey changes, where the caller must check that `wallet` is known.
+ * approved code, user calls to the StakeHabit contracts and their referee, token
+ * transfers, and Passkey changes, where the caller must check that `wallet` is known.
  */
 export function checkRelayRequest(
   body: unknown,
-  stakehabitContractIds: string[],
+  contracts: Contracts,
 ): RelayRequest {
   const { func, auth } = (body ?? {}) as Partial<RelayRequest>;
   if (
@@ -52,22 +59,30 @@ export function checkRelayRequest(
   } catch {
     throw new RelayRejected('Invalid XDR');
   }
-  const allowed = getAllowed(host, stakehabitContractIds);
+  const allowed = getAllowed(host, contracts);
   if (!allowed) throw new RelayRejected('This transaction is not sponsored');
   return { ...allowed, func, auth };
 }
 
 function getAllowed(
   host: xdr.HostFunction,
-  stakehabitContractIds: string[],
+  { stakehabit, referee }: Contracts,
 ): { name: string; wallet?: string } | null {
   if (host.type === 'hostFunctionTypeInvokeContract') {
     const contract = Address.fromScAddress(
       host.invokeContract.contractAddress,
     ).toString();
     const name = host.invokeContract.functionName.toString();
-    if (stakehabitContractIds.includes(contract)) {
+    if (stakehabit.includes(contract)) {
       return USER_FUNCTIONS.has(name) ? { name } : null;
+    }
+    if (contract === referee) {
+      const [target] = host.invokeContract.args;
+      return REFEREE_FUNCTIONS.has(name) &&
+        target?.type === 'scvAddress' &&
+        stakehabit.includes(Address.fromScVal(target).toString())
+        ? { name }
+        : null;
     }
     if (TOKENS.has(contract)) return name === 'transfer' ? { name } : null;
     return WALLET_FUNCTIONS.has(name) ? { name, wallet: contract } : null;

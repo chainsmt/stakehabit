@@ -18,7 +18,11 @@ export class EventIndexer {
   ) {}
 
   async run(signal: AbortSignal): Promise<void> {
-    for (const contractAddress of contractIds(this.config)) {
+    const { refereeContractId } = this.config;
+    for (const contractAddress of [
+      ...contractIds(this.config),
+      refereeContractId,
+    ]) {
       await this.index(contractAddress, signal);
     }
   }

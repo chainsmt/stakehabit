@@ -27,7 +27,7 @@ interface StakeHabit {
   get_challenge: Call<{ id: Uint8Array }, Result<OnChainChallenge>>;
   get_result: Call<
     { id: Uint8Array; participant: string; day: number },
-    unknown
+    { success: boolean; proof_hash: Uint8Array } | null | undefined
   >;
   submit_daily_result: Call<
     {
@@ -46,6 +46,31 @@ interface StakeHabit {
     { id: Uint8Array; opponent: string; invite_secret: Uint8Array },
     Result<void>
   >;
+}
+
+/** One day of a player in the referee contract. */
+interface RefereeDay {
+  stakehabit: string;
+  id: Uint8Array;
+  player: string;
+  day: number;
+}
+interface Referee {
+  check_in: Call<
+    RefereeDay & { met: boolean; proof_hash: Uint8Array },
+    Result<void>
+  >;
+  close_day: Call<Omit<RefereeDay, 'player'>, Result<void>>;
+  get_check_in: Call<
+    RefereeDay,
+    { met: boolean; proof_hash: Uint8Array } | null | undefined
+  >;
+}
+
+/** Whether the target was met, and the salted hash of the number. */
+export interface DayResult {
+  success: boolean;
+  proofHash: string;
 }
 
 /** Where a challenge is on Stellar. */
@@ -84,7 +109,7 @@ export interface WalletPasskey {
 
 @Injectable()
 export class StellarService {
-  private readonly clients = new Map<string, Promise<StakeHabit>>();
+  private readonly clients = new Map<string, Promise<unknown>>();
 
   constructor(@Inject(CONFIG) private readonly config: Config) {}
 
@@ -99,18 +124,61 @@ export class StellarService {
     return result.isOk() ? result.unwrap() : undefined;
   }
 
-  async hasResult(
+  /** The recorded result, which is final. */
+  async getResult(
     challenge: OnChainRef,
     participant: string,
     day: number,
-  ): Promise<boolean> {
+  ): Promise<DayResult | null> {
     const stakehabit = await this.connect(challenge.contractAddress);
-    const { result } = await stakehabit.get_result({
-      id: bytes(challenge.inviteHash),
-      participant,
-      day,
-    });
-    return result !== undefined && result !== null;
+    const { result } = await retryBusy(() =>
+      stakehabit.get_result({ id: bytes(challenge.inviteHash), participant, day }),
+    );
+    return result
+      ? { success: result.success, proofHash: hex(result.proof_hash) }
+      : null;
+  }
+
+  /** What the player has signed for the day so far. */
+  async getCheckIn(
+    challenge: OnChainRef,
+    player: string,
+    day: number,
+  ): Promise<DayResult | null> {
+    const referee = await this.connectReferee();
+    const { result } = await retryBusy(() =>
+      referee.get_check_in({ ...refereeDay(challenge, day), player }),
+    );
+    return result
+      ? { success: result.met, proofHash: hex(result.proof_hash) }
+      : null;
+  }
+
+  /** Lets the referee record a finished day. Needs no special key. */
+  async closeDay(challenge: OnChainRef, day: number): Promise<string> {
+    const referee = await this.connectReferee();
+    return send(await referee.close_day(refereeDay(challenge, day)));
+  }
+
+  /** Checks in with an account of our own instead of a person's wallet. */
+  async checkInAs(
+    player: Keypair,
+    challenge: OnChainRef,
+    day: number,
+    { success, proofHash }: DayResult,
+  ): Promise<string> {
+    const referee = await client<Referee>(
+      this.config.refereeContractId,
+      signer(player),
+    );
+    return send(
+      await referee.check_in({
+        ...refereeDay(challenge, day),
+        player: player.publicKey(),
+        met: success,
+        proof_hash: bytes(proofHash),
+      }),
+    );
   }
 
   /** Payouts the contract still holds because their transfer failed. */
@@ -126,7 +194,7 @@ export class StellarService {
     return result;
   }
 
-  /** Records a result with the verifier key and returns the transaction. */
+  /** Records a result with the verifier key, in a contract without referee. */
   async submitResult(
     challenge: OnChainRef,
     input: {
@@ -189,10 +257,14 @@ export class StellarService {
     );
   }
 
-  private connect(contractAddress: string): Promise<StakeHabit> {
-    let connection = this.clients.get(contractAddress);
+  private connectReferee(): Promise<Referee> {
+    return this.connect<Referee>(this.config.refereeContractId);
+  }
+
+  private connect<T = StakeHabit>(contractAddress: string): Promise<T> {
+    let connection = this.clients.get(contractAddress) as Promise<T> | undefined;
     if (!connection) {
-      connection = client<StakeHabit>(
+      connection = client<T>(
         contractAddress,
         signer(Keypair.fromSecret(this.config.verifierSecret)),
       );
@@ -268,8 +340,16 @@ function toPasskey(
   };
 }
 
+function refereeDay({ contractAddress, inviteHash }: OnChainRef, day: number) {
+  return { stakehabit: contractAddress, id: bytes(inviteHash), day };
+}
+
 function bytes(hex: string): Uint8Array {
   return Buffer.from(hex, 'hex');
+}
+
+function hex(data: Uint8Array): string {
+  return Buffer.from(data).toString('hex');
 }
 
 /** Covers two payouts, which is the most that one call makes. */

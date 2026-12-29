@@ -24,7 +24,7 @@ const startSchema = z.object({
 
 const TERMS = {
   title: 'Showcase',
-  description: 'Two scripted players. Each day lasts 20 seconds.',
+  description: 'Two scripted players. Each day lasts 30 seconds.',
   category: 'reading',
   dailyTarget: 20,
   targetUnit: 'pages',

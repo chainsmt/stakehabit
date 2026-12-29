@@ -5,7 +5,7 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { CONFIG, type Config } from './config.js';
+import { CONFIG, duelContractIds, type Config } from './config.js';
 import { Database } from './database.js';
 
 /** Results are recorded within a day, so this much delay needs attention. */
@@ -27,7 +27,7 @@ export class HealthController {
     try {
       overdue = await this.db.challenge.count({
         where: {
-          contractAddress: this.config.stakehabitContractId,
+          contractAddress: { in: duelContractIds(this.config) },
           status: 'active',
           endAt: { lt: new Date(Date.now() - OVERDUE_MS) },
         },
