@@ -50,6 +50,13 @@ seed phrase, and no network fee.
 
 From a terminal, `pnpm install && pnpm demo` plays a challenge on Testnet with
 new accounts and shows the contract refusing eight attempts to break the rules.
+GitHub plays the same challenge on every push, and rebuilds the contract from its
+source to show that it is byte for byte the deployed one:
+https://github.com/chainsmt/stakehabit/actions
+
+Does a duel really get more people to start than a deposit? We do not know yet, so
+the app asks everybody who finishes a practice round. The counts are public:
+https://stakehabit-app.vercel.app/api/survey
 
 What it uses on Stellar: Soroban, OpenZeppelin smart accounts with Passkeys and
 backup Passkeys, sponsored transactions through the OpenZeppelin relayer, and
