@@ -18,7 +18,9 @@ confirms each of the 16 real transactions, and how the contract refuses an early
 payout and a late signature.
 
 To play yourself, press "Play a practice round" to see a whole challenge alone in
-about four minutes, from an empty wallet to the payout.
+about four minutes, from an empty wallet to the payout. The
+[four-minute guide](https://stakehabit-app.vercel.app/try) shows every step, and
+[feedback](https://stakehabit-app.vercel.app/feedback) needs no wallet.
 
 Judging this for Stellar Hacks: Full Orbit? Start with [JUDGE.md](JUDGE.md).
 

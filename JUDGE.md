@@ -40,6 +40,8 @@ in `apps/web/src/lib/showcase.ts`.
 
 ## Four minutes, alone, on the live site
 
+The same steps with pictures: https://stakehabit-app.vercel.app/try
+
 1. Open https://stakehabit-app.vercel.app/start, enter a name, and create a wallet.
    You need a Passkey (Face ID, Touch ID, Windows Hello, or a screen lock).
    There is no extension and no seed phrase.
