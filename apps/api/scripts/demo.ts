@@ -1,21 +1,25 @@
 /**
- * Plays a whole challenge on Stellar Testnet with new accounts and a new copy
- * of the contract, and tries to break its rules on the way. Needs no keys, no
+ * Plays a whole challenge on Stellar Testnet with new accounts and new copies
+ * of both contracts, and tries to break its rules on the way. Needs no keys, no
  * database, and no configuration.
  */
-import { contract, type Keypair } from '@stellar/stellar-sdk';
+import { contract, scValToNative, type Keypair } from '@stellar/stellar-sdk';
 import { randomBytes } from 'node:crypto';
 import {
   deploy,
+  deployReferee,
   newAccount,
   options,
+  REFEREE_HASH,
   server,
   sha256,
   WASM_HASH,
   XLM,
 } from './testnet.ts';
 
-const LIVE = 'CAF3LJLV5IUDLTUPNFZEC6IQXBNSZU5NWD52NIVSC5MFSXBF6XLDW7WM';
+const LIVE = 'CAHPAJBX6VBHZBQPNSDZPN3OPLYZQMDE5UKG22D2U5ZOSNM5SKH4JOOB';
+const LIVE_REFEREE =
+  'CA5RJM7ITCJZHLZFENBPD7X53YGBMMMHNTENIWPCERSURLLX6DQQ3WZO';
 const EXPLORER = 'https://stellar.expert/explorer/testnet';
 const DAY_SECONDS = 20;
 const DAYS = 2;
@@ -45,14 +49,24 @@ interface StakeHabit {
     success: boolean;
     proof_hash: Buffer;
   }>;
+  set_verifier: Call<{ verifier: string }, void>;
   finalize_challenge: Call<{ id: Buffer }>;
   get_challenge: Call<{ id: Buffer }, contract.Result<OnChain>>;
+}
+interface Day {
+  stakehabit: string;
+  id: Buffer;
+  day: number;
+}
+interface Referee {
+  check_in: Call<Day & { player: string; met: boolean; proof_hash: Buffer }>;
+  close_day: Call<Day>;
 }
 interface Token {
   balance: Call<{ id: string }, bigint>;
 }
 
-/** From contracts/stakehabit/src/error.rs. */
+/** From contracts/stakehabit/src/error.rs and contracts/referee/src/lib.rs. */
 const ERRORS = {
   InvalidStatus: 10,
   InvalidInvite: 12,
@@ -61,6 +75,7 @@ const ERRORS = {
   DayNotClosed: 16,
   ResultExists: 18,
   NotFinalizable: 19,
+  DayNotOpen: 101,
 };
 
 const refusals = { expected: 0, seen: 0 };
@@ -106,6 +121,27 @@ async function refuse(
   console.log(`  refused  ${label} (${reason})`);
 }
 
+/**
+ * The simulation names everybody who has to authorize the call. Here that is
+ * the referee contract, and no key can sign for a contract.
+ */
+async function refuseKey(
+  label: string,
+  call: Promise<contract.AssembledTransaction<unknown>>,
+) {
+  refusals.expected++;
+  const transaction = await call;
+  const missing = transaction.needsNonInvokerSigningBy({
+    includeAlreadySigned: true,
+  });
+  if (missing.length !== 1 || missing[0] !== refereeId) {
+    console.log(`  ACCEPTED ${label}. This is a bug.`);
+    return;
+  }
+  refusals.seen++;
+  console.log(`  refused  ${label} (only the referee contract can)`);
+}
+
 async function waitUntil(timestamp: bigint, what: string) {
   const ms = Number(timestamp) * 1000 - Date.now() + 6_000;
   if (ms <= 0) return;
@@ -116,34 +152,59 @@ async function waitUntil(timestamp: bigint, what: string) {
 const xlm = (amount: bigint) => `${Number(amount) / 1e7} XLM`;
 
 step('1. The code');
-const live = sha256(await server.getContractWasmByContractId(LIVE));
-console.log(`  contracts/stakehabit.wasm  ${WASM_HASH}`);
-console.log(`  live contract              ${live}`);
-if (live !== WASM_HASH) throw new Error('The live contract runs other code');
-console.log('  Both are the same.');
+for (const [name, hash, address] of [
+  ['stakehabit', WASM_HASH, LIVE],
+  ['referee', REFEREE_HASH, LIVE_REFEREE],
+] as const) {
+  const live = sha256(await server.getContractWasmByContractId(address));
+  console.log(`  ${`contracts/${name}.wasm`.padEnd(26)} ${hash}`);
+  console.log(`  ${'live contract'.padEnd(26)} ${live}`);
+  if (live !== hash) throw new Error(`The live ${name} runs other code`);
+}
+console.log('  Both live contracts run the code in this repository.');
+const { storage } = await server.getContractInstance(LIVE);
+const settings = new Map(
+  storage?.map(({ key, val }) => [String(scValToNative(key)), val]),
+);
+for (const role of ['Verifier', 'Admin']) {
+  const value = settings.get(role);
+  if (!value || scValToNative(value) !== LIVE_REFEREE) {
+    throw new Error(`The live ${role} is not the referee contract`);
+  }
+}
+console.log('  The live referee is the only verifier and admin, so no key is.');
 
-step('2. New accounts and a new contract');
-const [ada, deniz, eve, verifier] = (await Promise.all([
+step('2. New accounts and new contracts');
+const [ada, deniz, eve, ourServer] = (await Promise.all([
   newAccount(),
   newAccount(),
   newAccount(),
   newAccount(),
 ])) as [Keypair, Keypair, Keypair, Keypair];
-const contractId = await deploy(eve, verifier.publicKey(), {
+const refereeId = await deployReferee(eve);
+const contractId = await deploy(eve, refereeId, {
   day_seconds: BigInt(DAY_SECONDS),
   invite_seconds: 600n,
   grace_seconds: 600n,
 });
 console.log(`  A day lasts ${DAY_SECONDS} seconds here instead of 24 hours.`);
 console.log(`  ${EXPLORER}/contract/${contractId}`);
+console.log(`  ${EXPLORER}/contract/${refereeId} (referee)`);
 
 const as = (player: Keypair) =>
   contract.Client.from<StakeHabit>({ ...options(player), contractId });
-const [byAda, byDeniz, byEve, byVerifier] = await Promise.all([
+const asPlayer = (player: Keypair) =>
+  contract.Client.from<Referee>({ ...options(player), contractId: refereeId });
+const [byAda, byDeniz, byEve, byServer] = await Promise.all([
   as(ada),
   as(deniz),
   as(eve),
-  as(verifier),
+  as(ourServer),
+]);
+const [adaSigns, denizSigns, eveSigns] = await Promise.all([
+  asPlayer(ada),
+  asPlayer(deniz),
+  asPlayer(eve),
 ]);
 const token = await contract.Client.from<Token>({
   ...options(ada),
@@ -208,45 +269,76 @@ await refuse(
 console.log(`  The contract holds ${xlm(await balance(contractId))}.`);
 
 const challenge = (await byAda.get_challenge({ id })).result.unwrap();
-const report = (player: Keypair, day: number, success: boolean) =>
-  byVerifier.submit_daily_result({
-    id,
-    participant: player.publicKey(),
-    day,
-    success,
+const onDay = (day: number) => ({ stakehabit: contractId, id, day });
+const sign = (by: Referee, player: Keypair, day: number, met: boolean) =>
+  by.check_in({
+    ...onDay(day),
+    player: player.publicKey(),
+    met,
     proof_hash: randomBytes(32),
   });
+const bothSign = async (day: number, denizMet: boolean) => {
+  const label = `Day ${day + 1}:`;
+  await Promise.all([
+    send(`${label} Ada signs "met"`, sign(adaSigns, ada, day, true)),
+    send(
+      `${label} Deniz signs "${denizMet ? 'met' : 'missed'}"`,
+      sign(denizSigns, deniz, day, denizMet),
+    ),
+  ]);
+};
 
-step('4. The days pass');
-await refuse(
-  'The server reports the last day before it ends',
-  'DayNotClosed',
-  report(ada, DAYS - 1, true),
-);
+step('4. The players sign their days');
 await refuse(
   'Deniz asks for the payout early',
   'NotFinalizable',
   byDeniz.finalize_challenge({ id }),
 );
+await waitUntil(challenge.start_timestamp, 'day 1 to start');
+await bothSign(0, true);
+await refuse(
+  'Eve signs in a duel that is not hers',
+  'NotParticipant',
+  sign(eveSigns, eve, 0, true),
+);
+await refuse(
+  'Eve has day 1 counted before it ends',
+  'DayNotClosed',
+  eveSigns.close_day(onDay(0)),
+);
 await waitUntil(
   challenge.start_timestamp + BigInt(DAY_SECONDS),
   'day 1 to end',
 );
-await send('Day 1: Ada met the target', report(ada, 0, true));
-await send('Day 1: Deniz met the target', report(deniz, 0, true));
+await bothSign(1, false);
 await refuse(
-  'The server changes a recorded result',
-  'ResultExists',
-  report(deniz, 0, false),
+  'Deniz signs day 1 again after it ended',
+  'DayNotOpen',
+  sign(denizSigns, deniz, 0, true),
 );
+await refuseKey(
+  'Our server writes a result itself',
+  byServer.submit_daily_result({
+    id,
+    participant: deniz.publicKey(),
+    day: 0,
+    success: false,
+    proof_hash: randomBytes(32),
+  }),
+);
+await refuseKey(
+  'Our server makes itself the referee',
+  byServer.set_verifier({ verifier: ourServer.publicKey() }),
+);
+// Eve pays the fee. The results are still the ones that the players signed.
+await send('Eve has day 1 counted', eveSigns.close_day(onDay(0)));
 await refuse(
-  'The server gives Eve a score',
-  'NotParticipant',
-  report(eve, 0, true),
+  'Eve has it counted twice',
+  'ResultExists',
+  eveSigns.close_day(onDay(0)),
 );
 await waitUntil(challenge.end_timestamp, 'day 2 to end');
-await send('Day 2: Ada met the target', report(ada, 1, true));
-await send('Day 2: Deniz missed it', report(deniz, 1, false));
+await send('Eve has day 2 counted', eveSigns.close_day(onDay(1)));
 
 step('5. The payout');
 const before = await balance(ada.publicKey());

@@ -1,5 +1,5 @@
 # Plays a whole challenge on Stellar Testnet with new accounts, and checks that
-# the contract refuses eight attempts to break its rules. The log links to every
+# eleven attempts to break the rules fail. The log links to every
 # transaction.
 name: Testnet
 

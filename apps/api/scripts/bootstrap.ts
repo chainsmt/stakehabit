@@ -7,7 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { deploy, newAccount } from './testnet.ts';
+import { deploy, deployReferee, newAccount } from './testnet.ts';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const envFile = fileURLToPath(new URL('../.env', import.meta.url));
@@ -39,32 +39,32 @@ run('pnpm', '--filter', '@stakehabit/api', 'build');
 run('pnpm', '--filter', '@stakehabit/api', 'db:deploy');
 
 console.log('Creating Testnet accounts');
-const [admin, verifier, opponent] = await Promise.all([
-  newAccount(),
+const [server, opponent] = await Promise.all([
   newAccount(),
   newAccount(),
 ]);
 
 console.log('Deploying the contracts');
+const referee = await deployReferee(server);
 // Three-minute days, so a challenge with a friend ends while you watch.
-const main = await deploy(admin, verifier.publicKey(), {
+const main = await deploy(server, referee, {
   day_seconds: 180n,
   invite_seconds: 3_600n,
   grace_seconds: 3_600n,
 });
-const practice = await deploy(admin, verifier.publicKey(), {
+const practice = await deploy(server, referee, {
   day_seconds: 60n,
   invite_seconds: 3_600n,
   grace_seconds: 86_400n,
 });
-const showcase = await deploy(admin, verifier.publicKey(), {
-  day_seconds: 20n,
+const showcase = await deploy(server, referee, {
+  day_seconds: 30n,
   invite_seconds: 600n,
   grace_seconds: 86_400n,
 });
 
 // For the end-to-end tests.
-const smoke = await deploy(admin, verifier.publicKey(), {
+const smoke = await deploy(server, referee, {
   day_seconds: 45n,
   invite_seconds: 180n,
   grace_seconds: 120n,
@@ -85,7 +85,8 @@ WEB_ORIGIN=http://localhost:3000
 RELAYER_URL=${RELAYER_URL}
 RELAYER_API_KEY=${apiKey}
 STAKEHABIT_CONTRACT_ID=${main}
-VERIFIER_SECRET=${verifier.secret()}
+REFEREE_CONTRACT_ID=${referee}
+VERIFIER_SECRET=${server.secret()}
 PRACTICE_CONTRACT_ID=${practice}
 PRACTICE_SECRET=${opponent.secret()}
 SHOWCASE_CONTRACT_ID=${showcase}
