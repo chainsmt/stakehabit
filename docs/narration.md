@@ -1,7 +1,7 @@
 # Film narration
 
 The text for the voice of [`film.mp4`](film.mp4), one section per scene. A scene
-lasts as long as its text. The film has no sound yet.
+lasts as long as its text. The voice was made with ElevenLabs.
 
 ## Promise
 
