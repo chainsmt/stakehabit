@@ -12,6 +12,18 @@ export function Film({ copy }: { copy: LandingCopy['film'] }) {
   const video = useRef<HTMLVideoElement>(null);
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [near, setNear] = useState(false);
+
+  // The poster is large, so it waits until the visitor comes close.
+  useEffect(() => {
+    if (!video.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => entry?.isIntersecting && setNear(true),
+      { rootMargin: '800px' },
+    );
+    observer.observe(video.current);
+    return () => observer.disconnect();
+  }, []);
 
   // Plays only while it is on screen, and never by itself for people who
   // asked for less motion.
@@ -71,7 +83,7 @@ export function Film({ copy }: { copy: LandingCopy['film'] }) {
           <video
             ref={video}
             src="/practice-round.mp4"
-            poster="/practice-round.jpg"
+            poster={near ? '/practice-round.jpg' : undefined}
             muted
             loop
             playsInline

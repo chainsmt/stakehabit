@@ -4,13 +4,14 @@ import { LanguageProvider } from '@/components/language';
 import { WalletProvider } from '@/components/wallet-provider';
 import './globals.css';
 
+// Only preloads the basic letters. The Turkish ones load when a page uses them.
 const geist = Geist({
-  subsets: ['latin', 'latin-ext'],
+  subsets: ['latin'],
   variable: '--font-geist',
 });
 
 const gabarito = Gabarito({
-  subsets: ['latin', 'latin-ext'],
+  subsets: ['latin'],
   variable: '--font-gabarito',
 });
 
