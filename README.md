@@ -1,5 +1,7 @@
 # StakeHabit
 
+![Keep the habit or pay your friend. Green books and a kettlebell, the same set in navy, and a jar of coins between them](apps/web/src/app/opengraph-image.png)
+
 Challenge a friend to a daily habit and stake XLM or USDC on it. Whoever has
 more successful days takes the pool; a tie returns both stakes.
 

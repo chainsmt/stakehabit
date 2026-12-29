@@ -1,15 +1,21 @@
 # Design
 
-A plain white page, one green, and the score. You are always green, your friend
-always has the text color, and a missed day is always grey.
+Two people, the same goal, the same stake. Every picture shows that: your things
+are green, your friend's are navy, and the coins are between them.
 
 - **Colors:** tokens in `src/app/globals.css`, with a value for each theme. Do
-  not use other colors in components.
-- **Type:** Geist. Headings are bold with tight tracking, and numbers that line
-  up use `tabular-nums`.
-- **Shape:** buttons and inputs have a radius of 12 px, panels 16 to 24 px.
-  Panels use the surface color instead of borders or shadows. Only the phone
-  frame has a shadow.
+  not use other colors in components. You are always green, your friend always
+  has the text color, and a missed day is always grey. Yellow (`sun`) belongs to
+  the pictures on the home page and does not appear in the app.
+- **Pictures:** rendered in Blender by `art/scene.py`, which builds every scene
+  in code. Plain objects on one bright background, with nothing else in view.
+  They are stored in `src/images`. Text on a picture goes inside `.daylight`, so
+  it stays readable in the dark theme.
+- **Type:** Gabarito for the large headings of the home page, Geist for
+  everything else. Numbers that line up use `tabular-nums`.
+- **Shape:** buttons and inputs have a radius of 12 px, panels and pictures 16 to
+  24 px. Panels use the surface color instead of borders or shadows. Only the
+  phone frame has a shadow.
 - **Logo:** an S made of two equal hooks, one for each player.
 - **Meaning:** never by color alone. Every bar has its number, and screen
   readers get "target met" or "missed".
