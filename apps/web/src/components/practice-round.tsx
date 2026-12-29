@@ -15,6 +15,7 @@ import { getKit, requireSuccess } from '@/lib/kit';
 import { useAction } from '@/lib/use-action';
 import { Button } from './button';
 import { ErrorMessage } from './field';
+import { Panel } from './ui';
 import { t } from '@/lib/language';
 
 /** Offers a whole challenge in about four minutes, without a friend. */
@@ -43,8 +44,7 @@ export function PracticeRound({ address }: { address: string }) {
 
   if (!available) return null;
   return (
-    <section className="mt-6 rounded-2xl bg-surface p-5">
-      <h2 className="text-xl font-bold">{t('Try it alone first', 'Önce tek başına dene')}</h2>
+    <Panel title={t('Try it alone first', 'Önce tek başına dene')}>
       <p className="mt-1">
         {t('Play two one-minute days against a practice opponent. You stake 5 test XLM, check in twice, and see the payout in about four minutes.', 'Otomatik rakibe karşı birer dakikalık iki gün oyna. 5 test XLM yatırır, iki kez sonuç girer ve yaklaşık dört dakikada ödemeyi görürsün.')}
       </p>
@@ -57,7 +57,7 @@ export function PracticeRound({ address }: { address: string }) {
         {pending === 'start' ? t('Staking 5 XLM', '5 XLM yatırılıyor') : t('Play a practice round', 'Deneme turu oyna')}
       </Button>
       <ErrorMessage>{error}</ErrorMessage>
-    </section>
+    </Panel>
   );
 }
 

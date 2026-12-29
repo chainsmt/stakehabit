@@ -1,63 +1,74 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
-import { buttonClass } from '@/components/button';
+import { useState, type ReactNode } from 'react';
 import { Details } from '@/components/details';
-import { ErrorMessage } from '@/components/field';
+import { DuelRow, TodayCard } from '@/components/duel-card';
 import { PracticeRound } from '@/components/practice-round';
 import { SignedIn } from '@/components/signed-in';
-import { api, type Challenge } from '@/lib/api';
-import { describeStatus, formatNumber, formatStake, formatTime } from '@/lib/describe';
-import { summarize, type Today } from '@/lib/summary';
-import { useAction } from '@/lib/use-action';
+import { Loading, LoadFailed, PageTitle, Panel } from '@/components/ui';
+import type { Challenge } from '@/lib/api';
+import { getOpenDay } from '@/lib/describe';
+import { getHabits, getPicture } from '@/lib/habits';
 import { t } from '@/lib/language';
+import { useChallenges, useNow } from '@/lib/store';
+import { summarize } from '@/lib/summary';
 
-const REFRESH_MS = 10_000;
+/** Finished challenges that show before someone asks for all of them. */
+const SHOWN = 5;
 
 export default function ChallengesPage() {
   return (
-    <SignedIn>{(user) => <ChallengeList address={user.address} />}</SignedIn>
+    <SignedIn title={t('Challenges', 'Düellolar')}>
+      {(user) => <Home address={user.address} />}
+    </SignedIn>
   );
 }
 
-function ChallengeList({ address }: { address: string }) {
-  const [challenges, setChallenges] = useState<Challenge[]>();
-  const [now, setNow] = useState(() => Date.now());
-  const { error, run } = useAction();
-  const refresh = useCallback(async () => {
-    setChallenges(await api.challenges());
-    setNow(Date.now());
-  }, []);
-  useEffect(() => {
-    void run('load', refresh);
-    const timer = setInterval(() => {
-      refresh().catch((cause) => console.error('Refresh failed', cause));
-    }, REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [refresh, run]);
-  const summary = summarize(challenges ?? [], now);
+function Home({ address }: { address: string }) {
+  const { value: challenges, error, refresh, retry } = useChallenges(address);
+  const now = useNow();
+  if (!challenges) {
+    return error ? <LoadFailed error={error} onRetry={retry} /> : <Loading />;
+  }
 
+  const practice = !challenges.some(knowsTheGame) && <PracticeRound address={address} />;
+  if (challenges.length === 0) return <Welcome practice={practice} />;
+
+  const summary = summarize(challenges, now);
+  const running = challenges.filter(({ status }) => status === 'open' || status === 'active');
+  const waiting = running.filter((challenge) => !getOpenDay(challenge, now));
+  const finished = challenges.filter((challenge) => !running.includes(challenge));
   return (
-    <>
-      {summary.today.length > 0 && (
-        <section aria-label={t('Today', 'Bugün')} className="mb-10">
-          <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">{t('Today', 'Bugün')}</h1>
-          <ul className="mt-4 space-y-3">
-            {summary.today.map((item) => (
-              <TodayItem key={item.challenge.id} {...item} />
-            ))}
-          </ul>
+    <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[1fr_20rem]">
+      <div className="min-w-0 space-y-10">
+        <section>
+          <PageTitle>
+            {summary.today.length > 0 ? t('Today', 'Bugün') : t('Challenges', 'Düellolar')}
+          </PageTitle>
+          {summary.today.length > 0 ? (
+            <ul className="mt-5 space-y-4">
+              {summary.today.map(({ challenge }) => (
+                <TodayCard key={challenge.id} challenge={challenge} now={now} onSaved={refresh} />
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-muted">
+              {t('There is no number to enter right now.', 'Şu an girilecek bir sonuç yok.')}
+            </p>
+          )}
         </section>
-      )}
+        {waiting.length > 0 && (
+          <DuelList title={t('Coming up', 'Sırada')} challenges={waiting} now={now} />
+        )}
+        {finished.length > 0 && (
+          <DuelList title={t('Finished', 'Bitenler')} challenges={finished} now={now} />
+        )}
+      </div>
 
-      <h2 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">{t('Challenges', 'Düellolar')}</h2>
-      {challenges?.length === 0 ? (
-        <p className="mt-3 text-lg text-muted">
-          {t('Pick a daily goal, stake on it, and send the link to a friend.', 'Günlük bir hedef seç, üzerine yatır ve linki bir arkadaşına gönder.')}
-        </p>
-      ) : (
-        challenges && (
+      <aside className="space-y-4">
+        <Panel title={t('Your stakes', 'Yatırdıkların')}>
           <Details
             rows={[
               [t('Active challenges', 'Süren düellolar'), summary.active],
@@ -65,76 +76,76 @@ function ChallengeList({ address }: { address: string }) {
               [t('Won so far', 'Bugüne kadar kazanılan'), summary.won],
             ]}
           />
-        )
+        </Panel>
+        {practice}
+      </aside>
+    </div>
+  );
+}
+
+function DuelList({
+  title,
+  challenges,
+  now,
+}: {
+  title: string;
+  challenges: Challenge[];
+  now: number;
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? challenges : challenges.slice(0, SHOWN);
+  return (
+    <section>
+      <h2 className="text-xl font-bold">{title}</h2>
+      <ul className="mt-2">
+        {shown.map((challenge) => (
+          <DuelRow key={challenge.id} challenge={challenge} now={now} />
+        ))}
+      </ul>
+      {shown.length < challenges.length && (
+        <button
+          type="button"
+          className="mt-2 min-h-11 font-semibold underline underline-offset-4"
+          onClick={() => setAll(true)}
+        >
+          {t(`Show all ${challenges.length}`, `${challenges.length} düellonun tamamını göster`)}
+        </button>
       )}
-      <Link href="/challenges/new" className={`mt-5 w-full ${buttonClass()}`}>
-        {t('Create challenge', 'Düello oluştur')}
-      </Link>
-      <ErrorMessage>{error}</ErrorMessage>
-      {challenges && !challenges.some(isRunningPractice) && (
-        <PracticeRound address={address} />
-      )}
-      <ul className="mt-8 divide-y divide-line border-line not-empty:border-y">
-        {challenges?.map((challenge) => (
-          <li key={challenge.id}>
-            <Link
-              href={`/challenges/${challenge.id}`}
-              className="flex items-center justify-between gap-4 py-4 hover:bg-surface"
-            >
-              <span className="min-w-0">
-                <span className="block truncate text-lg font-semibold">
-                  {challenge.title}
-                </span>
-                <span className="block text-muted">
-                  {describeStatus(challenge, now)}
-                </span>
-              </span>
-              <span className="rounded-lg bg-you-soft text-ink px-3 py-1 font-bold whitespace-nowrap">
-                {formatStake(challenge, challenge.opponent ? 2n : 1n)}
+    </section>
+  );
+}
+
+/** The first visit: pick a habit, or try it alone. */
+function Welcome({ practice }: { practice: ReactNode }) {
+  return (
+    <>
+      <PageTitle>{t('What do you want to do every day?', 'Her gün ne yapmak istiyorsun?')}</PageTitle>
+      <p className="mt-2 max-w-prose text-lg text-muted">
+        {t('Pick a daily goal, stake on it, and send the link to a friend.', 'Günlük bir hedef seç, üzerine yatır ve linki bir arkadaşına gönder.')}
+      </p>
+      <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+        {getHabits().map(({ category, label }) => (
+          <li key={category} className="last:max-lg:col-span-2">
+            <Link href={`/challenges/new?habit=${category}`} className="group block">
+              <Image
+                src={getPicture(category)}
+                alt=""
+                sizes="(min-width: 64rem) 14rem, 50vw"
+                className={`w-full rounded-2xl object-cover ${category === 'other' ? 'max-lg:aspect-[2/1] lg:aspect-square' : 'aspect-square'}`}
+              />
+              <span className="mt-2 block font-semibold group-hover:underline group-hover:underline-offset-4">
+                {label}
               </span>
             </Link>
           </li>
         ))}
       </ul>
+      <div className="mt-8 max-w-2xl">{practice}</div>
     </>
   );
 }
 
-function isRunningPractice({ practice, status }: Challenge): boolean {
-  return practice && (status === 'open' || status === 'active');
-}
-
-function TodayItem({ challenge, value, closesAt }: Today) {
-  const { dailyTarget, targetUnit } = challenge;
-  const done = value ?? 0;
-  const met = done >= dailyTarget;
-  const closes = formatTime(new Date(closesAt).toISOString());
-  return (
-    <li>
-      <Link
-        href={`/challenges/${challenge.id}`}
-        className="block rounded-2xl bg-surface p-4"
-      >
-        <span className="flex items-baseline justify-between gap-4">
-          <span className="truncate text-lg font-semibold">
-            {challenge.title}
-          </span>
-          <span className="font-semibold whitespace-nowrap underline underline-offset-4">
-            {value === null ? t('Check in', 'Sonucu gir') : t('Update', 'Güncelle')}
-          </span>
-        </span>
-        <progress
-          max={dailyTarget}
-          value={Math.min(done, dailyTarget)}
-          aria-label={t(`${challenge.title} progress`, `${challenge.title} ilerlemesi`)}
-          className="mt-2 block h-3 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-you [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-you"
-        />
-        <span className="mt-2 block text-muted">
-          {formatNumber(done)} {t('of', '/')} {formatNumber(dailyTarget)}{' '}
-          {targetUnit}
-          {met ? t(', target met', ', hedef tuttu') : t(`, until ${closes}`, `, son: ${closes}`)}
-        </span>
-      </Link>
-    </li>
-  );
+/** Nobody needs practice during a practice round, or after a real challenge. */
+function knowsTheGame({ practice, status }: Challenge): boolean {
+  return practice ? status === 'open' || status === 'active' : status === 'settled';
 }

@@ -4,13 +4,22 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/button';
 import { ErrorMessage, Field } from '@/components/field';
 import { SignedIn } from '@/components/signed-in';
+import { PageTitle } from '@/components/ui';
 import { api, type Passkey } from '@/lib/api';
 import { addBackupPasskey, isCurrent, removePasskey } from '@/lib/passkeys';
 import { useAction } from '@/lib/use-action';
 import { t } from '@/lib/language';
 
 export default function PasskeysPage() {
-  return <SignedIn>{() => <Passkeys />}</SignedIn>;
+  return (
+    <SignedIn title={t('Passkeys', 'Passkey anahtarları')}>
+      {() => (
+        <div className="mx-auto max-w-xl">
+          <Passkeys />
+        </div>
+      )}
+    </SignedIn>
+  );
 }
 
 function Passkeys() {
@@ -22,7 +31,7 @@ function Passkeys() {
 
   return (
     <>
-      <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">{t('Passkeys', 'Passkey anahtarları')}</h1>
+      <PageTitle>{t('Passkeys', 'Passkey anahtarları')}</PageTitle>
       <p className="mt-3 text-lg">
         {t('Each Passkey here has full control of your wallet.', 'Buradaki her Passkey cüzdanını tamamen kontrol eder.')}
       </p>

@@ -10,7 +10,7 @@ type Variant = keyof typeof variants;
 
 /** Also used for links that lead to an action. */
 export function buttonClass(variant: Variant = 'primary'): string {
-  return `inline-flex min-h-12 items-center justify-center rounded-xl px-6 py-2.5 text-center text-lg font-semibold transition-colors disabled:pointer-events-none disabled:opacity-60 ${variants[variant]}`;
+  return `inline-flex min-h-12 items-center justify-center rounded-xl px-5 py-2.5 text-center font-semibold transition-colors disabled:pointer-events-none disabled:opacity-60 ${variants[variant]}`;
 }
 
 export function Button({

@@ -130,7 +130,7 @@ export function StartLink({ start, open }: { start: string; open: string }) {
   return (
     <Link
       href={user ? '/challenges' : '/start'}
-      className={`min-h-14 px-7 ${buttonClass('dark')}`}
+      className={`min-h-14 px-7 text-lg ${buttonClass('dark')}`}
     >
       {user ? open : start}
     </Link>

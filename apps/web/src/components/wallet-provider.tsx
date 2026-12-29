@@ -43,6 +43,17 @@ async function restore(): Promise<User | null> {
   }
 }
 
+/** A busy Stellar node must not sign anybody out. */
+async function retry<T>(action: () => Promise<T>, attempts = 3): Promise<T> {
+  try {
+    return await action();
+  } catch (error) {
+    if (attempts === 1) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    return retry(action, attempts - 1);
+  }
+}
+
 async function openSession(
   address: string,
   credentialId: string,
@@ -107,7 +118,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>();
 
   useEffect(() => {
-    restore()
+    retry(restore)
       .then(setUser)
       .catch((error) => {
         console.error('Could not restore the session', error);

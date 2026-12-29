@@ -6,7 +6,9 @@ async function checkIn(page: Page, day: number, value: string) {
   await expect(form).toContainText(`Day ${day}`, { timeout: 90_000 });
   await form.getByLabel('Your push-ups today').fill(value);
   await form.getByRole('button', { name: 'Check in' }).click();
-  await expect(form.getByRole('button')).toHaveText('Update check-in');
+  await expect(
+    form.getByRole('button', { name: 'Update check-in' }),
+  ).toBeVisible();
 }
 
 // Needs a `practice` deployment in apps/api/.env.

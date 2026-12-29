@@ -7,6 +7,7 @@ import { Button, buttonClass } from '@/components/button';
 import { Details } from '@/components/details';
 import { ErrorMessage, Field, SelectField } from '@/components/field';
 import { SignedIn } from '@/components/signed-in';
+import { PageTitle } from '@/components/ui';
 import { formatAmount, parseAmount } from '@/lib/amount';
 import type { TokenCode } from '@/lib/config';
 import { sendTokens } from '@/lib/contract';
@@ -20,7 +21,15 @@ interface Transfer {
 }
 
 export default function SendPage() {
-  return <SignedIn>{(user) => <Send address={user.address} />}</SignedIn>;
+  return (
+    <SignedIn title={t('Send', 'Gönder')}>
+      {(user) => (
+        <div className="mx-auto max-w-xl">
+          <Send address={user.address} />
+        </div>
+      )}
+    </SignedIn>
+  );
 }
 
 function Send({ address }: { address: string }) {
@@ -52,7 +61,7 @@ function Send({ address }: { address: string }) {
   if (review && txHash) {
     return (
       <>
-        <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">{t('Sent', 'Gönderildi')}</h1>
+        <PageTitle>{t('Sent', 'Gönderildi')}</PageTitle>
         <p className="mt-3 text-lg">{t(`${total} left your wallet.`, `${total} cüzdanından çıktı.`)}</p>
         <a
           href={`https://stellar.expert/explorer/testnet/tx/${txHash}`}
@@ -72,7 +81,7 @@ function Send({ address }: { address: string }) {
   if (review) {
     return (
       <>
-        <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">{t('Check and send', 'Kontrol et ve gönder')}</h1>
+        <PageTitle>{t('Check and send', 'Kontrol et ve gönder')}</PageTitle>
         <Details rows={[[t('Amount', 'Miktar'), total ?? '']]} />
         <h2 className="mt-4 font-semibold">{t('To', 'Alıcı')}</h2>
         <p className="mt-1 rounded-xl bg-surface p-4 break-all">{review.to}</p>
@@ -105,7 +114,7 @@ function Send({ address }: { address: string }) {
 
   return (
     <>
-      <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">{t('Send', 'Gönder')}</h1>
+      <PageTitle>{t('Send', 'Gönder')}</PageTitle>
       <form
         className="mt-6 space-y-5"
         onSubmit={(event) => {

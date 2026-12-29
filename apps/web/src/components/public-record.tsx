@@ -7,6 +7,7 @@ import { checkScore, type ScoreCheck } from '@/lib/score-check';
 import { useAction } from '@/lib/use-action';
 import { Button } from './button';
 import { ErrorMessage } from './field';
+import { Panel } from './ui';
 import { t } from '@/lib/language';
 
 /** Links every step to its transaction, so nobody has to trust this page. */
@@ -24,8 +25,7 @@ export function PublicRecordList({ challenge }: { challenge: Challenge }) {
 
   if (records.length === 0) return <ErrorMessage>{error}</ErrorMessage>;
   return (
-    <section className="mt-10" aria-label={t('Record on Stellar', 'Stellar kaydı')}>
-      <h2 className="text-xl font-bold">{t('Record on Stellar', 'Stellar kaydı')}</h2>
+    <Panel title={t('Record on Stellar', 'Stellar kaydı')}>
       <ol className="mt-2 divide-y divide-line">
         {records.map(({ id, text, txHash }) => (
           <li key={id} className="flex justify-between gap-4 py-2">
@@ -42,7 +42,7 @@ export function PublicRecordList({ challenge }: { challenge: Challenge }) {
         ))}
       </ol>
       {hasResults(challenge) && <CheckScore challenge={challenge} />}
-    </section>
+    </Panel>
   );
 }
 
@@ -62,7 +62,7 @@ function CheckScore({ challenge }: { challenge: Challenge }) {
   const [check, setCheck] = useState<ScoreCheck>();
   const { pending, error, run } = useAction();
   return (
-    <div className="mt-5 rounded-2xl bg-surface p-5">
+    <div className="mt-3 border-t border-line pt-4">
       <p className="text-muted">
         {t('Our server records the results. Your browser can read them from Stellar and compare them with the numbers above.', "Sonuçları sunucumuz kaydeder. Tarayıcın onları Stellar'dan okuyup yukarıdaki sayılarla karşılaştırabilir.")}
       </p>

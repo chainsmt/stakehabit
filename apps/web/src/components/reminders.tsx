@@ -10,11 +10,12 @@ import {
 import { useAction } from '@/lib/use-action';
 import { Button } from './button';
 import { ErrorMessage } from './field';
+import { Panel } from './ui';
 import { t } from '@/lib/language';
 
 const getHints = (): Record<PushState, string> => ({
-  on: t('This device tells you when a friend joins, when a day is about to end without your target, and who won.', 'Bu cihaz; arkadaşın katıldığında, hedefini tutturmadan gün bitmek üzereyken ve kazanan belli olduğunda haber verir. Bildirimler İngilizce gelir.'),
-  off: t('Get a message when a friend joins, when a day is about to end without your target, and who won.', 'Arkadaşın katıldığında, hedefini tutturmadan gün bitmek üzereyken ve kazanan belli olduğunda bildirim al. Bildirimler İngilizce gelir.'),
+  on: t('This device tells you when a friend joins, when a day is about to end without your target, and who won.', 'Bu cihaz; arkadaşın katıldığında, hedefini tutturmadan gün bitmek üzereyken ve kazanan belli olduğunda haber verir.'),
+  off: t('Get a message when a friend joins, when a day is about to end without your target, and who won.', 'Arkadaşın katıldığında, hedefini tutturmadan gün bitmek üzereyken ve kazanan belli olduğunda bildirim al.'),
   blocked:
     t('Notifications are blocked. Allow them for this site in your browser settings.', 'Bildirimler engelli. Tarayıcı ayarlarından bu siteye izin ver.'),
   'needs-install':
@@ -38,8 +39,7 @@ export function Reminders({ offerOnly = false }: { offerOnly?: boolean }) {
       await refresh();
     });
   return (
-    <section className="mt-10">
-      <h2 className="text-xl font-bold">{t('Reminders', 'Hatırlatmalar')}</h2>
+    <Panel title={t('Reminders', 'Hatırlatmalar')}>
       <p className="mt-1">{getHints()[state]}</p>
       {(state === 'on' || state === 'off') && (
         <Button
@@ -52,6 +52,6 @@ export function Reminders({ offerOnly = false }: { offerOnly?: boolean }) {
         </Button>
       )}
       <ErrorMessage>{error}</ErrorMessage>
-    </section>
+    </Panel>
   );
 }

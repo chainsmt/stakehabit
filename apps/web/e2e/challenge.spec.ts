@@ -73,7 +73,9 @@ async function checkIn(page: Page, value: string, note: string) {
   await form.getByLabel('Your pages today').fill(value);
   await form.getByLabel('Note').fill(note);
   await form.getByRole('button', { name: 'Check in' }).click();
-  await expect(form.getByRole('button')).toHaveText('Update check-in');
+  await expect(
+    form.getByRole('button', { name: 'Update check-in' }),
+  ).toBeVisible();
 }
 
 test('plays a challenge from invitation to payout', async ({ browser }) => {
@@ -86,13 +88,13 @@ test('plays a challenge from invitation to payout', async ({ browser }) => {
   await friend.goto(link);
   await expect(friend.getByRole('heading')).toHaveText('Ada challenged you');
   await signUp(friend, 'Deniz');
-  const join = friend.getByRole('button', { name: 'Join and stake' });
-  await join.click({ timeout: 60_000 });
-  await expect(friend.getByText('does not have enough XLM')).toBeVisible();
-  await friend.getByRole('link', { name: 'Open wallet' }).click();
-  await fund(friend);
-  await friend.goto(link);
-  await join.click();
+  // The new wallet is empty, and it can be filled without leaving the page.
+  await friend
+    .getByRole('button', { name: 'Add test XLM' })
+    .click({ timeout: 60_000 });
+  await friend
+    .getByRole('button', { name: 'Join and stake' })
+    .click({ timeout: 45_000 });
   await expect(friend.getByTestId('status')).toContainText(/Starts|Ends/, {
     timeout: 45_000,
   });
