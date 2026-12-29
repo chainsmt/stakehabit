@@ -15,6 +15,17 @@ export function Field({
   );
 }
 
+export function TextArea({
+  label,
+  ...props
+}: ComponentProps<'textarea'> & { label: string }) {
+  return (
+    <Labelled label={label}>
+      <textarea className={`py-3 font-normal ${control}`} {...props} />
+    </Labelled>
+  );
+}
+
 export function SelectField({
   label,
   ...props

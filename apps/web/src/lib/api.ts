@@ -141,6 +141,7 @@ export type SurveyResults = Record<SurveyChoice, number> & { total: number };
 const TURKISH_ERRORS: Record<string, string> = {
   'A name is required': 'Bir ad gerekli',
   'Challenge not found': 'Düello bulunamadı',
+  'Too many requests. Try again in a minute.': 'Çok fazla istek geldi. Bir dakika sonra tekrar dene.',
   'Finish a practice round first': 'Önce bir deneme turu bitir',
   'Practice is not available': 'Deneme turu şu an kapalı',
   'Sign in first': 'Önce giriş yap',
@@ -272,6 +273,8 @@ export const api = {
   surveyResults: () => request<SurveyResults>('/survey'),
   surveyAnswer: () =>
     request<{ choice: SurveyChoice | null }>('/survey/answer'),
+  sendFeedback: (body: { message: string; mayQuote: boolean; name: string }) =>
+    request<void>('/feedback', body),
   answerSurvey: (choice: SurveyChoice) =>
     request<SurveyResults>('/survey/answer', { choice }, 'PUT'),
 };

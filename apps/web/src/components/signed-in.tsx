@@ -95,7 +95,15 @@ export function SignedIn({
           </Link>
           , <LegalLinks />
         </p>
-        <LanguageSwitch />
+        <div className="flex items-center gap-2">
+          <Link
+            href="/feedback"
+            className="flex min-h-11 items-center px-2 font-medium text-ink underline underline-offset-4"
+          >
+            {t('Tell us what you think', 'Fikrini yaz')}
+          </Link>
+          <LanguageSwitch />
+        </div>
       </footer>
 
       <nav
