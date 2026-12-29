@@ -30,7 +30,7 @@ export function HowItWorks() {
         [
           t('Can I try it alone?', 'Tek başına deneyebilir miyim?'),
           <p key="p">
-            {t('Yes. A practice round under Challenges takes about four minutes. You play two one-minute days against an account of ours, with test XLM and the same contract code.', 'Evet. Düellolar sayfasındaki deneme turu yaklaşık dört dakika sürer. Bizim bir hesabımıza karşı birer dakikalık iki gün oynarsın, test XLM ve aynı sözleşme koduyla.')}
+            {t('Yes. The live demo plays a whole challenge by itself in about three minutes. To play yourself, start a practice round under Challenges. It takes about four minutes. You play two one-minute days against an account of ours, with test XLM and the same contract code.', 'Evet. Canlı demo bütün bir düelloyu yaklaşık üç dakikada kendi kendine oynar. Kendin oynamak istersen Düellolar sayfasındaki deneme turu yaklaşık dört dakika sürer. Bizim bir hesabımıza karşı birer dakikalık iki gün oynarsın, test XLM ve aynı sözleşme koduyla.')}
           </p>,
         ],
         [

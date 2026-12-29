@@ -1,4 +1,5 @@
 import Image, { getImageProps, type StaticImageData } from 'next/image';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import hero from '@/images/hero.webp';
 import heroTall from '@/images/hero-tall.webp';
@@ -41,8 +42,14 @@ export function Landing({ copy, language }: { copy: LandingCopy; language: Langu
                 {copy.title}
               </h1>
               <p className="mt-5 max-w-md text-lg leading-relaxed sm:text-xl">{copy.intro}</p>
-              <div className="mt-7">
+              <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-1">
                 <StartLink start={copy.start} open={copy.open} />
+                <Link
+                  href="/demo"
+                  className="inline-flex min-h-14 items-center text-lg font-semibold underline underline-offset-4"
+                >
+                  {copy.watch}
+                </Link>
               </div>
               <p className="mt-3 max-w-md">{copy.startNote}</p>
             </div>

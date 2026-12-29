@@ -1,6 +1,7 @@
 import {
   IndexedDBStorage,
   SmartAccountKit,
+  type SmartAccountConfig,
   type TransactionResult,
 } from 'smart-account-kit';
 import {
@@ -16,16 +17,22 @@ export const storage = new IndexedDBStorage();
 
 /** Browser only: Passkeys and stored sessions need the window. */
 export function getKit(): SmartAccountKit {
-  kit ??= new SmartAccountKit({
+  kit ??= createKit({ storage });
+  return kit;
+}
+
+export function createKit(
+  options: Pick<SmartAccountConfig, 'storage' | 'webAuthn'>,
+): SmartAccountKit {
+  return new SmartAccountKit({
     rpcUrl: RPC_URL,
     networkPassphrase: NETWORK_PASSPHRASE,
     accountWasmHash: ACCOUNT_WASM_HASH,
     webauthnVerifierAddress: WEBAUTHN_VERIFIER,
     relayerUrl: `${window.location.origin}/api/relay`,
     rpName: 'StakeHabit',
-    storage,
+    ...options,
   });
-  return kit;
 }
 
 /** Returns the transaction hash, or throws when the transaction failed. */

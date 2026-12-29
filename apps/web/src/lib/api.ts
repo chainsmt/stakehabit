@@ -130,6 +130,7 @@ const TURKISH_ERRORS: Record<string, string> = {
   'Sign in first': 'Önce giriş yap',
   'Sign-in request expired': 'Giriş isteğinin süresi doldu',
   'The database is unavailable': 'Veritabanına ulaşılamıyor',
+  'The demo is not available': 'Demo şu an kapalı',
   'The practice opponent could not join. Try again.':
     'Otomatik rakip katılamadı. Tekrar dene.',
   'The server could not complete the request. Try again.':
@@ -170,13 +171,17 @@ async function request<T>(
   path: string,
   body?: unknown,
   method = body === undefined ? 'GET' : 'POST',
+  /** Of a player in the showcase. Everybody else has a cookie. */
+  token?: string,
 ): Promise<T> {
   const response = await fetch(`/api${path}`, {
     method,
-    ...(body !== undefined && {
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }),
+    headers: {
+      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+    ...(token && { credentials: 'omit' }),
   });
   const text = await response.text();
   if (!response.ok) {
@@ -243,4 +248,26 @@ export const api = {
     request<{ draft: Draft; input: NewChallenge }>('/practice', { inviteHash }),
   callOpponent: (id: string, inviteSecret: string) =>
     request<void>(`/practice/${id}/opponent`, { inviteSecret }),
+};
+
+/** What one scripted player of the showcase can do (see lib/showcase.ts). */
+export const showcaseApi = {
+  available: () => request<{ available: boolean }>('/showcase'),
+  signIn: (body: {
+    address: string;
+    nonce: string;
+    name: string;
+    response: unknown;
+  }) => request<{ token: string; user: User }>('/showcase/sessions', body),
+  start: (token: string, inviteHash: string) =>
+    request<{ draft: Draft; input: NewChallenge; now: string }>(
+      '/showcase',
+      { inviteHash },
+      'POST',
+      token,
+    ),
+  challenge: (token: string, id: string) =>
+    request<Challenge>(`/challenges/${id}`, undefined, 'GET', token),
+  checkIn: (token: string, id: string, value: number) =>
+    request<void>(`/challenges/${id}/checkins/today`, { value }, 'PUT', token),
 };

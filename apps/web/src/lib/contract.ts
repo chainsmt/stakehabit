@@ -50,8 +50,9 @@ function getClient<T = StakeHabitClient>(contractId: string): Promise<T> {
 
 async function submit(
   transaction: Promise<contract.AssembledTransaction<unknown>>,
+  kit = getKit(),
 ): Promise<string> {
-  return requireSuccess(await getKit().signAndSubmit(await transaction));
+  return requireSuccess(await kit.signAndSubmit(await transaction));
 }
 
 /** Checked before the Passkey prompt, so nobody signs a call that must fail. */
@@ -71,6 +72,7 @@ export async function createChallenge(
   address: string,
   input: NewChallenge,
   draft: Draft,
+  kit = getKit(),
 ): Promise<string> {
   const stake = BigInt(input.stakeAmount);
   await requireBalance(address, input.token, stake);
@@ -89,6 +91,7 @@ export async function createChallenge(
         invite_hash: hexToBytes(input.inviteHash),
       },
     }),
+    kit,
   );
 }
 
@@ -119,10 +122,18 @@ export async function readTarget(challenge: OnChain): Promise<bigint> {
   return BigInt(params.daily_target);
 }
 
+/** Whether the contract refuses to pay out now. Sends no transaction. */
+export async function refusesPayout(challenge: OnChain): Promise<boolean> {
+  const { id, client } = target(challenge);
+  const { result } = await (await client).finalize_challenge({ id });
+  return (result as contract.Result<void>).isErr();
+}
+
 export async function joinChallenge(
   address: string,
   terms: Terms,
   secret: Uint8Array,
+  kit = getKit(),
 ): Promise<string> {
   const { id, client } = target(terms);
   await requireBalance(address, terms.token, BigInt(terms.stakeAmount));
@@ -132,6 +143,7 @@ export async function joinChallenge(
       opponent: address,
       invite_secret: secret,
     }),
+    kit,
   );
 }
 

@@ -8,6 +8,7 @@ import { useWallet } from './wallet-provider';
 
 const copy = {
   en: {
+    demo: 'Live demo',
     how: 'How it works',
     start: 'Open the app',
     open: 'My challenges',
@@ -16,6 +17,7 @@ const copy = {
     note: 'Runs on Stellar Testnet. Stakes have no real value.',
   },
   tr: {
+    demo: 'Canlı demo',
     how: 'Nasıl çalışır?',
     start: 'Uygulamayı aç',
     open: 'Düellolarım',
@@ -51,6 +53,12 @@ export function SiteHeader({
     <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
       <Logo href={language === 'tr' ? '/tr' : '/'} />
       <nav className="flex items-center gap-1 font-medium sm:gap-3">
+        <Link
+          href="/demo"
+          className="hidden min-h-11 items-center px-2 text-muted hover:text-ink md:flex"
+        >
+          {text.demo}
+        </Link>
         <Link
           href="/how-it-works"
           className="hidden min-h-11 items-center px-2 text-muted hover:text-ink sm:flex"
@@ -114,6 +122,10 @@ export function SiteFooter({ language = 'en' }: { language?: Language }) {
           <p className="mt-2 text-muted">{text.note}</p>
         </div>
         <p className="text-muted">
+          <Link href="/demo" className="underline underline-offset-4">
+            {text.demo}
+          </Link>
+          ,{' '}
           <Link href="/how-it-works" className="underline underline-offset-4">
             {text.how.replace('?', '')}
           </Link>
