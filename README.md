@@ -131,15 +131,19 @@ anyone stakes.
 
 ## Proof that it works
 
-One practice round on the live site, played by us on 29 December 2026, before the
-referee contract was added:
+One practice round on the live site, played by our own test wallet on 29 December
+2026:
 
 | What happened | Transaction |
 |---|---|
-| The player stakes 5 XLM from a Passkey wallet | [07c926f1…](https://stellar.expert/explorer/testnet/tx/07c926f1c66e23291e281b91400f2b3a41a4f494a11feb7ebb7cd4fd6a2f6963) |
-| The practice opponent stakes 5 XLM | [a928637d…](https://stellar.expert/explorer/testnet/tx/a928637daa0b42ee04509e41879f64130adb4b7e25edb73fa40e0a39906a35c7) |
-| The last result is recorded, 16 seconds after the last day | [157f41c0…](https://stellar.expert/explorer/testnet/tx/157f41c03a68885c7678a27bd7cf48a5dc2fac84d7daf008ff72daec42e10e61) |
-| The contract pays 10 XLM to the winner, 5 seconds later | [52182bfc…](https://stellar.expert/explorer/testnet/tx/52182bfc87de6215e6761ebf3f3b0214db7367f5d4162cb15b0132cee7bb0c97) |
+| The player stakes 5 XLM from a Passkey wallet | [efb96f52…](https://stellar.expert/explorer/testnet/tx/efb96f525ab76b8943a1e40fd244a23a625f2e6513d419350b077b8ffbdafc36) |
+| The practice opponent stakes 5 XLM | [7f0f605f…](https://stellar.expert/explorer/testnet/tx/7f0f605ff19c79bf45c0885d04ba10368f4cbff60c13aa3365ef91a1ed1c7c53) |
+| The player signs day 1: target met | [8a4ba71d…](https://stellar.expert/explorer/testnet/tx/8a4ba71d0e8ce36b497fb58705254bc9b05a2b290f2363ad2369afcf4d5e9322) |
+| The referee contract counts day 1 for both | [b36baec1…](https://stellar.expert/explorer/testnet/tx/b36baec14d270df90ddb24e7bad0e851f1bca855048b5dc8a419aec4de990740) |
+| The player signs day 2: target met | [1b9c837b…](https://stellar.expert/explorer/testnet/tx/1b9c837b40397a562cedf5c8430bc3a432f1fbcfe5a60dfc526aa3e8d93a0fc7) |
+| The opponent signs day 2: target missed | [b9f2b7c3…](https://stellar.expert/explorer/testnet/tx/b9f2b7c3f8ba0e5b8adbc6a701fb386c11c61a79972a6ccc86a75a09bd16de66) |
+| The referee contract counts day 2 for both | [81a3d098…](https://stellar.expert/explorer/testnet/tx/81a3d098b8954f978ffbd7c2c5f3b64dda8f4eb875331345b398fcdf005c8166) |
+| The contract pays 10 XLM to the winner, 5 seconds later | [3858d498…](https://stellar.expert/explorer/testnet/tx/3858d498186fec968512f053f728cd2561ae7b8e1264a8cdc72c3965429c82b5) |
 
 Other cases, also with our own test wallets:
 

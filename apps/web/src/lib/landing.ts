@@ -69,10 +69,10 @@ export interface LandingCopy {
 }
 
 const hashes = [
-  '07c926f1c66e23291e281b91400f2b3a41a4f494a11feb7ebb7cd4fd6a2f6963',
-  'a928637daa0b42ee04509e41879f64130adb4b7e25edb73fa40e0a39906a35c7',
-  '157f41c03a68885c7678a27bd7cf48a5dc2fac84d7daf008ff72daec42e10e61',
-  '52182bfc87de6215e6761ebf3f3b0214db7367f5d4162cb15b0132cee7bb0c97',
+  'efb96f525ab76b8943a1e40fd244a23a625f2e6513d419350b077b8ffbdafc36',
+  '1b9c837b40397a562cedf5c8430bc3a432f1fbcfe5a60dfc526aa3e8d93a0fc7',
+  '81a3d098b8954f978ffbd7c2c5f3b64dda8f4eb875331345b398fcdf005c8166',
+  '3858d498186fec968512f053f728cd2561ae7b8e1264a8cdc72c3965429c82b5',
 ] as const;
 
 export const en: LandingCopy = {
@@ -160,8 +160,8 @@ export const en: LandingCopy = {
     link: 'View on Stellar',
     transactions: [
       ['The player stakes 5 XLM from a Passkey wallet', hashes[0]],
-      ['The practice opponent stakes 5 XLM', hashes[1]],
-      ['The last result is recorded, 16 seconds after the last day', hashes[2]],
+      ['The player signs the last day with a Passkey', hashes[1]],
+      ['The referee contract counts that day for both players', hashes[2]],
       ['The contract pays 10 XLM to the winner, 5 seconds later', hashes[3]],
     ],
     terminal:
@@ -267,8 +267,8 @@ export const tr: LandingCopy = {
     link: "Stellar'da gör",
     transactions: [
       ['Oyuncu, Passkey cüzdanından 5 XLM yatırır', hashes[0]],
-      ['Otomatik rakip 5 XLM yatırır', hashes[1]],
-      ['Son sonuç, son günden 16 saniye sonra kaydedilir', hashes[2]],
+      ['Oyuncu son günü Passkey ile imzalar', hashes[1]],
+      ['Hakem sözleşmesi o günü iki oyuncu için de sayar', hashes[2]],
       ['Sözleşme 5 saniye sonra kazanana 10 XLM öder', hashes[3]],
     ],
     terminal:
