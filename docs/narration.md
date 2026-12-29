@@ -36,9 +36,9 @@ Can somebody take it out early? We ask, and the contract refuses.
 
 ## Days
 
-Every day, both report how many pages they read. Ada reaches the target of twenty.
-On day two, Deniz reads only eight. When a day is over, our server records the
-results on Stellar, and nobody can change them after that.
+Every day, both enter how many pages they read, and sign it with a Passkey. On day
+two, Deniz reads only eight. No referee decides the score, and neither do we. A
+contract without an owner counts what the players signed.
 
 ## Payout
 
@@ -52,13 +52,13 @@ minutes, against an opponent of ours.
 
 ## Attempts
 
-We also tried to break the rules in eight ways, like joining without an invitation,
-or settling twice. The contract refused all eight.
+We also tried to break the rules in eleven ways. Even our own server could not
+write a result. All eleven attempts failed.
 
 ## Outage
 
-And if our server stops, the stakes are not stuck. One day after the end, anyone
-can trigger the payout.
+And if our server stops, the stakes are not stuck. The signed days are
+on Stellar, and anyone can trigger the payout.
 
 ## Stellar
 
