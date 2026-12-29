@@ -35,7 +35,7 @@ export function Landing({ copy, language }: { copy: LandingCopy; language: Langu
       <main>
         <div className="daylight relative isolate flex min-h-[calc(36rem+50vw)] flex-col bg-sun text-ink xl:min-h-[44rem]">
           <Backdrop wide={hero} tall={heroTall} alt={copy.picture} first />
-          <SiteHeader language={language} translated />
+          <SiteHeader language={language} otherHref={language === 'tr' ? '/' : '/tr'} />
           <Section className="w-full flex-1 pt-6 sm:pt-12 xl:grid xl:items-center xl:pt-0 xl:pb-16">
             <div className="max-w-xl xl:max-w-[42%]">
               <h1

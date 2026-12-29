@@ -10,6 +10,7 @@ import { DuelBoard, type BoardDay } from '@/components/duel-board';
 import { ErrorMessage } from '@/components/field';
 import { InvitePanel } from '@/components/invite-panel';
 import { CallOpponent } from '@/components/practice-round';
+import { PracticeGuide } from '@/components/practice-guide';
 import { PracticeQuestion } from '@/components/practice-question';
 import { PublicRecordList } from '@/components/public-record';
 import { Reminders } from '@/components/reminders';
@@ -75,7 +76,12 @@ function ChallengeView({ id, address }: { id: string; address: string }) {
       <div className="mt-8 grid items-start gap-x-10 gap-y-6 lg:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-6">
           {getOutcome(challenge) && <Ending challenge={challenge} />}
-          {challenge.practice && status === 'settled' && <PracticeQuestion challengeId={id} />}
+          {challenge.practice && status === 'settled' && (
+            <div id="question" className="scroll-mt-20">
+              <PracticeQuestion challengeId={id} />
+            </div>
+          )}
+          {challenge.practice && <PracticeGuide challenge={challenge} now={now} />}
           {status === 'open' &&
             !expired &&
             (challenge.practice ? (
@@ -207,7 +213,15 @@ function Ending({ challenge }: { challenge: Challenge }) {
       )}
       <div className="p-5 sm:p-6">
         <p className="text-2xl font-bold text-balance">{describeOutcome(challenge)}</p>
-        <Link href={next} className={`mt-4 ${buttonClass()}`}>
+        {challenge.practice && challenge.status === 'settled' && (
+          <a href="#question" className={`mt-4 mr-3 ${buttonClass()}`}>
+            {t('Answer one question', 'Tek soruyu yanıtla')}
+          </a>
+        )}
+        <Link
+          href={next}
+          className={`mt-4 ${buttonClass(challenge.practice ? 'secondary' : 'primary')}`}
+        >
           {challenge.practice
             ? t('Challenge a friend', 'Bir arkadaşına meydan oku')
             : challenge.status === 'settled'

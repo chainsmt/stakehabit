@@ -6,6 +6,7 @@ import { t } from '@/lib/language';
 import { getWhatsAppLink, share } from '@/lib/share';
 import { useAction } from '@/lib/use-action';
 import { Button, buttonClass } from './button';
+import { FeedbackForm } from './feedback-form';
 import { ErrorMessage } from './field';
 import { Panel } from './ui';
 
@@ -66,6 +67,12 @@ export function PracticeQuestion({ challengeId }: { challengeId: string }) {
           {describeResults(results)}
         </p>
       )}
+      {results && (
+        <div className="mt-5 border-t border-line pt-5">
+          <h3 className="mb-3 font-semibold">{t('What did you think of it?', 'Nasıl buldun?')}</h3>
+          <FeedbackForm />
+        </div>
+      )}
       {results && <PassOn />}
     </Panel>
   );
@@ -74,7 +81,7 @@ export function PracticeQuestion({ challengeId }: { challengeId: string }) {
 /** Says nothing about the question, so the next answer stays independent. */
 function PassOn() {
   const { error, run } = useAction();
-  const link = `${window.location.origin}/start`;
+  const link = `${window.location.origin}${t('/try', '/dene')}`;
   const message = t(
     'Play a practice round of StakeHabit. It takes four minutes and uses free test money:',
     "StakeHabit'te bir deneme turu oyna. Dört dakika sürüyor, ücretsiz test parasıyla:",

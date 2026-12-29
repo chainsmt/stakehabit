@@ -9,6 +9,9 @@ import { useWallet } from './wallet-provider';
 const copy = {
   en: {
     demo: 'Live demo',
+    guide: 'Four-minute guide',
+    guideHref: '/try',
+    feedback: 'Tell us what you think',
     how: 'How it works',
     start: 'Open the app',
     open: 'My challenges',
@@ -18,6 +21,9 @@ const copy = {
   },
   tr: {
     demo: 'Canlı demo',
+    guide: 'Dört dakikalık rehber',
+    guideHref: '/dene',
+    feedback: 'Fikrini yaz',
     how: 'Nasıl çalışır?',
     start: 'Uygulamayı aç',
     open: 'Düellolarım',
@@ -41,11 +47,11 @@ export function Logo({ href }: { href: string }) {
 
 export function SiteHeader({
   language = 'en',
-  translated = false,
+  otherHref,
 }: {
   language?: Language;
-  /** Whether this page exists in the other language. */
-  translated?: boolean;
+  /** Where this page is in the other language, if it is anywhere. */
+  otherHref?: string;
 }) {
   const { user } = useWallet();
   const text = copy[language];
@@ -65,9 +71,9 @@ export function SiteHeader({
         >
           {text.how}
         </Link>
-        {translated && (
+        {otherHref && (
           <Link
-            href={language === 'tr' ? '/' : '/tr'}
+            href={otherHref}
             hrefLang={language === 'tr' ? 'en' : 'tr'}
             onClick={() => setLanguage(language === 'tr' ? 'en' : 'tr')}
             className="flex min-h-11 items-center px-2 text-muted hover:text-ink"
@@ -126,8 +132,16 @@ export function SiteFooter({ language = 'en' }: { language?: Language }) {
             {text.demo}
           </Link>
           ,{' '}
+          <Link href={text.guideHref} className="underline underline-offset-4">
+            {text.guide}
+          </Link>
+          ,{' '}
           <Link href="/how-it-works" className="underline underline-offset-4">
             {text.how.replace('?', '')}
+          </Link>
+          ,{' '}
+          <Link href="/feedback" className="underline underline-offset-4">
+            {text.feedback}
           </Link>
           , <LegalLinks language={language} />
         </p>

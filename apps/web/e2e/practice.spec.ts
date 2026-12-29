@@ -23,6 +23,9 @@ test('plays a practice round alone', async ({ browser }) => {
   await page
     .getByRole('button', { name: 'Play a practice round' })
     .click({ timeout: 60_000 });
+  await expect(page.getByRole('region', { name: 'What to do now' })).toBeVisible({
+    timeout: 90_000,
+  });
   await expect(page.getByTestId('status')).toContainText(/Starts|Ends/, {
     timeout: 90_000,
   });
@@ -55,8 +58,14 @@ test('plays a practice round alone', async ({ browser }) => {
   await expect(question.getByRole('status')).toContainText('would start a duel');
   await expect(question.getByRole('link', { name: 'Send on WhatsApp' })).toHaveAttribute(
     'href',
-    /wa\.me.*start$/,
+    /wa\.me.*try$/,
   );
+  const feedback = question.getByRole('form', { name: 'Feedback' });
+  await feedback.getByLabel('What was unclear').fill('The timer confused me.');
+  await feedback.getByLabel('You may publish this').check();
+  await expect(feedback.getByRole('textbox', { name: 'First name' })).toHaveValue('Ada');
+  await feedback.getByRole('button', { name: 'Send feedback' }).click();
+  await expect(question.getByText('Thank you, we got it')).toBeVisible();
   await page.reload();
   await expect(question.getByRole('button', { pressed: true })).toContainText('A duel');
 

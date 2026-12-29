@@ -31,12 +31,12 @@ export function setLanguage(next: Language) {
   apply(next);
 }
 
-/**
- * The person's own choice, or else the language of the browser. Opening the
- * Turkish landing page is a choice too.
- */
+/** Pages that exist only in Turkish. Opening one is a choice too. */
+const TURKISH_PAGES = ['/tr', '/dene'];
+
+/** The person's own choice, or else the language of the browser. */
 export function restoreLanguage() {
-  if (window.location.pathname === '/tr') return setLanguage('tr');
+  if (TURKISH_PAGES.includes(window.location.pathname)) return setLanguage('tr');
   let saved: string | null = null;
   try {
     saved = localStorage.getItem(KEY);

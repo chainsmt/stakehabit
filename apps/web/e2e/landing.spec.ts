@@ -21,3 +21,12 @@ test('keeps the chosen theme, and leads to the start page', async ({ page }) => 
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByLabel('Your name')).toBeVisible();
 });
+
+test('explains the round in Turkish, and takes feedback without a wallet', async ({ page }) => {
+  await page.goto('/dene');
+  await expect(page.getByRole('heading', { name: 'Dört dakikada dene' })).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'Fikrini yaz' }).click();
+  await page.getByLabel('Ne anlaşılmadı').fill('Passkey penceresi açılmadı.');
+  await page.getByRole('button', { name: 'Fikrimi gönder' }).click();
+  await expect(page.getByText('Teşekkürler, bize ulaştı.')).toBeVisible();
+});
