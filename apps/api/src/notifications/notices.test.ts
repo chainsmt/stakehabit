@@ -27,7 +27,10 @@ const kinds = (input: NoticeInput, now: Date) =>
 test('tells the creator that a friend joined', () => {
   const [notice] = getNotices(challenge(), at(0.5));
   expect(notice).toMatchObject({ userId: 'a', kind: 'joined' });
-  expect(notice?.body).toBe('Deniz joined your challenge.');
+  expect(notice?.body).toEqual({
+    en: 'Deniz joined your challenge.',
+    tr: 'Deniz düellona katıldı.',
+  });
 });
 
 test('reminds only people who miss the target, late in the day', () => {
@@ -39,12 +42,13 @@ test('reminds only people who miss the target, late in the day', () => {
   });
   expect(kinds(input, at(1.8))).toEqual(['a joined']);
   expect(kinds(input, at(1.95))).toEqual(['a joined', 'd reminder-1']);
-  expect(getNotices(input, at(1.95))[1]?.body).toContain('15 pages to go');
+  expect(getNotices(input, at(1.95))[1]?.body.en).toContain('15 pages to go');
+  expect(getNotices(input, at(1.95))[1]?.body.tr).toContain('15 pages kaldı');
 });
 
 test('tells each side how a challenge ended', () => {
   const settled = challenge({ status: 'settled' });
-  const bodies = getNotices(settled, at(2.1)).map(({ body }) => body);
+  const bodies = getNotices(settled, at(2.1)).map(({ body }) => body.en);
   expect(bodies[0]).toContain('You won');
   expect(bodies[1]).toContain('Ada won');
   expect(getNotices(settled, at(5))).toEqual([]);

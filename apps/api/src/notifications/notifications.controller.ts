@@ -26,6 +26,7 @@ const key = z.string().max(200).regex(/^[\w-]+=*$/);
 const subscribeSchema = z.object({
   endpoint,
   keys: z.object({ p256dh: key, auth: key }),
+  language: z.enum(['en', 'tr']).default('en'),
 });
 const unsubscribeSchema = z.object({ endpoint: z.string().max(1_000) });
 

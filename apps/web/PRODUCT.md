@@ -22,7 +22,7 @@ Challenges last 1 to 30 days with stakes of 1 to 100 XLM or 1 to 20 USDC. A prac
 - Passkey wallets, sponsored fees, backup Passkeys, reminders, rematches, and a public record of every transaction.
 - Stellar Testnet only. Stakes have no real value, and the contract has not been audited.
 - Check-ins are self-reported and not verified. The app must say so before anyone stakes.
-- Everything is in English and Turkish, except the legal pages and push messages, which are in English. Put both texts next to each other with `t(en, tr)` from `src/lib/language.ts`.
+- Everything is in English and Turkish, except the legal pages, which are in English. Put both texts next to each other with `t(en, tr)` from `src/lib/language.ts`.
 - Terms: challenge, stake, pool, check-in, practice round, tie.
 
 ## Brand Commitments

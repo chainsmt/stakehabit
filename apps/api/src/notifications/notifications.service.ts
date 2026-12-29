@@ -4,7 +4,7 @@ import type { SessionUser } from '../auth/auth.service.js';
 import { withParticipants } from '../challenges/challenges.service.js';
 import { CONFIG, type Config } from '../config.js';
 import { Database } from '../database.js';
-import { getNotices, type Notice } from './notices.js';
+import { getNotices, type Language, type Notice } from './notices.js';
 
 const LOOKBACK_MS = 48 * 3_600_000;
 const SEND_TIMEOUT_MS = 10_000;
@@ -14,6 +14,7 @@ const GONE = new Set([404, 410]);
 export interface Subscription {
   endpoint: string;
   keys: { p256dh: string; auth: string };
+  language: Language;
 }
 
 @Injectable()
@@ -37,9 +38,14 @@ export class NotificationsService {
 
   async subscribe(
     user: SessionUser,
-    { endpoint, keys }: Subscription,
+    { endpoint, keys, language }: Subscription,
   ): Promise<void> {
-    const data = { userId: user.id, p256dh: keys.p256dh, auth: keys.auth };
+    const data = {
+      userId: user.id,
+      p256dh: keys.p256dh,
+      auth: keys.auth,
+      language,
+    };
     await this.db.pushSubscription.upsert({
       where: { endpoint },
       create: { endpoint, ...data },
@@ -109,8 +115,9 @@ export class NotificationsService {
     if (count === 0) return;
 
     const url = `/challenges/${challengeId}`;
-    const payload = JSON.stringify({ title, body, url });
-    for (const { endpoint, p256dh, auth } of subscriptions) {
+    for (const { endpoint, p256dh, auth, language } of subscriptions) {
+      const text = body[language === 'tr' ? 'tr' : 'en'];
+      const payload = JSON.stringify({ title, body: text, url });
       try {
         await sendNotification(
           { endpoint, keys: { p256dh, auth } },

@@ -219,6 +219,7 @@ export const api = {
     request<void>('/notifications/subscriptions', {
       endpoint: subscription.endpoint,
       keys: subscription.keys,
+      language: getLanguage(),
     }),
   unsubscribe: (endpoint: string) =>
     request<void>('/notifications/subscriptions', { endpoint }, 'DELETE'),

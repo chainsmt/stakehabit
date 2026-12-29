@@ -24,11 +24,13 @@ export interface NoticeInput {
   checkins: { userId: string; dayIndex: number; measuredValue: number | null }[];
 }
 
+export type Language = 'en' | 'tr';
+
 export interface Notice {
   userId: string;
   kind: string;
   title: string;
-  body: string;
+  body: Record<Language, string>;
 }
 
 /** Everything the participants should hear about a challenge right now. */
@@ -46,10 +48,19 @@ export function getNotices(challenge: NoticeInput, now: Date): Notice[] {
       const difference = you.successfulDays - (friend?.successfulDays ?? 0);
       const body =
         difference > 0
-          ? 'You won. The pool is in your wallet.'
+          ? {
+              en: 'You won. The pool is in your wallet.',
+              tr: 'Kazandın. Havuz cüzdanında.',
+            }
           : difference < 0
-            ? `${friend?.user.name} won this one. Play again?`
-            : 'It is a tie. Your stake is back in your wallet.';
+            ? {
+                en: `${friend?.user.name} won this one. Play again?`,
+                tr: `Bu sefer ${friend?.user.name} kazandı. Tekrar oynar mısın?`,
+              }
+            : {
+                en: 'It is a tie. Your stake is back in your wallet.',
+                tr: 'Berabere. Yatırdığın miktar cüzdanına döndü.',
+              };
       return { userId: you.userId, kind: 'settled', title, body };
     });
   }
@@ -58,7 +69,10 @@ export function getNotices(challenge: NoticeInput, now: Date): Notice[] {
       userId,
       kind: 'expired',
       title,
-      body: 'Nobody joined in time. Your stake is back in your wallet.',
+      body: {
+        en: 'Nobody joined in time. Your stake is back in your wallet.',
+        tr: 'Süresi içinde kimse katılmadı. Yatırdığın miktar cüzdanına döndü.',
+      },
     }));
   }
   return [];
@@ -68,7 +82,11 @@ function joined({ title, participants }: NoticeInput): Notice[] {
   const creator = participants.find(({ role }) => role === 'creator');
   const friend = participants.find(({ role }) => role === 'opponent');
   if (!creator || !friend) return [];
-  const body = `${friend.user.name} joined your challenge.`;
+  const { name } = friend.user;
+  const body = {
+    en: `${name} joined your challenge.`,
+    tr: `${name} düellona katıldı.`,
+  };
   return [{ userId: creator.userId, kind: 'joined', title, body }];
 }
 
@@ -86,12 +104,16 @@ function reminders(challenge: NoticeInput, now: Date): Notice[] {
         (c) => c.userId === userId && c.dayIndex === day,
       )?.measuredValue ?? 0;
     if (done >= dailyTarget) return [];
-    const missing = (dailyTarget - done).toLocaleString('en-US');
+    const missing = (locale: string) =>
+      `${(dailyTarget - done).toLocaleString(locale)} ${targetUnit}`;
     return {
       userId,
       kind: `reminder-${day}`,
       title: challenge.title,
-      body: `${missing} ${targetUnit} to go today. Check in before the day ends.`,
+      body: {
+        en: `${missing('en-US')} to go today. Check in before the day ends.`,
+        tr: `Bugün ${missing('tr-TR')} kaldı. Gün bitmeden sonucunu gir.`,
+      },
     };
   });
 }

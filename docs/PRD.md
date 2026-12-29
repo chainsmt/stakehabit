@@ -354,7 +354,7 @@ The verifier key is stored only on the server, separate from the relayer and adm
 
 ## 7.1. Onboarding
 
-- App in English and Turkish. Legal pages and push messages are in English only.
+- App in English and Turkish. Push messages follow the language of the device. Legal pages are in English only.
 - Landing page in both languages: an example score that visitors can change, a recorded practice round, what each ending pays, its transactions, and what people have to trust.
 - Start page: create a new wallet with a Passkey.
 - Sign in with an existing Passkey.

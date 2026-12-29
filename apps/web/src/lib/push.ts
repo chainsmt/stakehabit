@@ -47,6 +47,13 @@ export async function turnOnPush(): Promise<void> {
   }
 }
 
+/** Reminders on this device follow its language. */
+export async function updatePushLanguage(): Promise<void> {
+  if (!('serviceWorker' in navigator)) return;
+  const subscription = await getSubscription();
+  if (subscription) await api.subscribe(subscription.toJSON());
+}
+
 /** Also runs at sign-out, so the next person gets no messages. */
 export async function turnOffPush(): Promise<void> {
   if (!('serviceWorker' in navigator)) return;

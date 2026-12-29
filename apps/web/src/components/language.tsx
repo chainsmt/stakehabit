@@ -12,6 +12,7 @@ import {
   setLanguage,
   subscribeLanguage,
 } from '@/lib/language';
+import { updatePushLanguage } from '@/lib/push';
 
 /** Starts in English like the server, and changes before the first paint. */
 export function LanguageProvider({ children }: { children: ReactNode }) {
@@ -31,7 +32,12 @@ export function LanguageSwitch() {
       type="button"
       lang={other}
       className="min-h-11 px-2 font-medium text-muted hover:text-ink"
-      onClick={() => setLanguage(other)}
+      onClick={() => {
+        setLanguage(other);
+        updatePushLanguage().catch((error) =>
+          console.error('Could not change the language of reminders', error),
+        );
+      }}
     >
       {other === 'tr' ? 'Türkçe' : 'English'}
     </button>
