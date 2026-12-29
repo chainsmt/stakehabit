@@ -1,7 +1,6 @@
 import { rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { MemoryStorage, type SmartAccountKit } from 'smart-account-kit';
-import { api, ApiError, showcaseApi, type Challenge } from './api';
-import { getBalances } from './balances';
+import { api, ApiError, showcaseApi } from './api';
 import { RPC_URL, TOKENS } from './config';
 import {
   createChallenge,
@@ -15,44 +14,13 @@ import { createInviteSecret } from './invite';
 import { createKit, requireSuccess } from './kit';
 import { t } from './language';
 import { checkScore } from './score-check';
+import type { Beat, Player, Schedule, Wait } from './showcase-stage';
 import { createSoftwarePasskey } from './software-passkey';
 
-export const PLAYERS = ['Ada', 'Deniz'] as const;
-type Player = (typeof PLAYERS)[number];
-
 /** What each of them reports. The target is 20, so Deniz misses day 2. */
-export const PLAN: Record<Player, number[]> = {
+const PLAN: Record<Player, number[]> = {
   Ada: [22, 25, 21],
   Deniz: [24, 8, 20],
-};
-
-export const STEPS = ['wallets', 'money', 'stakes', 'days', 'payout', 'check'] as const;
-export type Step = (typeof STEPS)[number];
-
-export interface Row {
-  id: string;
-  step: Step;
-  text: string;
-  /** Transaction on Stellar. */
-  hash?: string;
-}
-
-export interface ShowcaseState {
-  step: Step | 'done';
-  rows: Row[];
-  /** XLM in each wallet, read from Stellar. */
-  balances: Partial<Record<Player, bigint>>;
-  challenge: Challenge | null;
-  /** Server time minus the time of this device, in milliseconds. */
-  clockOffset: number;
-}
-
-export const initialState: ShowcaseState = {
-  step: 'wallets',
-  rows: [],
-  balances: {},
-  challenge: null,
-  clockOffset: 0,
 };
 
 interface Wallet {
@@ -74,33 +42,40 @@ const GIVE_UP_MS = 6 * 60_000;
  * the server job that records the results. Only the two people are scripted.
  */
 export async function runShowcase(
-  update: (change: (state: ShowcaseState) => ShowcaseState) => void,
+  show: {
+    /** Something happened. The same ID can arrive more than once. */
+    beat: (beat: Beat) => void;
+    /** Nothing happens until the next beat, and this is why. */
+    wait: (wait: Wait) => void;
+    schedule: (schedule: Schedule) => void;
+  },
   signal: AbortSignal,
 ): Promise<void> {
-  const set = (change: Partial<ShowcaseState>) =>
-    update((state) => ({ ...state, ...change }));
-  const add = (row: Row) =>
-    update((state) =>
-      state.rows.some(({ id }) => id === row.id)
-        ? state
-        : { ...state, rows: [...state.rows, row] },
-    );
   const wait = (ms: number) => pause(ms, signal);
   const attempt = <T>(action: () => Promise<T>) => retry(action, signal);
 
   const firstLedger = attempt(async () => (await server.getLatestLedger()).sequence);
 
   // 1. Two wallets, each with a Passkey of its own.
+  show.wait({
+    step: 'wallets',
+    title: t('Opening two wallets', 'İki cüzdan açılıyor'),
+    detail: t('Both are smart accounts, opened with a new Passkey. We pay the fee, and Stellar confirms in a few seconds.', 'İkisi de yeni bir Passkey ile açılan akıllı hesap. Ücreti biz öderiz, Stellar birkaç saniyede onaylar.'),
+    sending: ['Ada', 'Deniz'],
+  });
   const open = async (name: Player): Promise<Wallet> => {
     const { passkey, kit, address } = await attempt(async () => {
       const passkey = await createSoftwarePasskey();
       const kit = createKit({ storage: new MemoryStorage(), webAuthn: passkey });
       const wallet = await kit.createWallet('StakeHabit', name, { autoSubmit: true });
       const hash = requireSuccess(wallet.submitResult);
-      add({
+      show.beat({
         id: `wallet-${name}`,
         step: 'wallets',
-        text: t(`${name}'s smart account is on Stellar`, `${name} için akıllı hesap Stellar'da açıldı`),
+        kind: 'wallet',
+        player: name,
+        title: t(`${name} has a wallet`, `${name} cüzdanını açtı`),
+        detail: t('It is a contract on Stellar that only this Passkey can use.', "Stellar'da, yalnızca bu Passkey'in kullanabildiği bir sözleşme."),
         hash,
       });
       return { passkey, kit, address: wallet.contractId };
@@ -112,58 +87,74 @@ export async function runShowcase(
       });
       return showcaseApi.signIn({ address, nonce, name, response });
     });
-    add({
+    show.beat({
       id: `session-${name}`,
       step: 'wallets',
-      text: t(`${name} signed in to our server with the Passkey`, `${name} sunucumuza Passkey ile giriş yaptı`),
+      kind: 'session',
+      player: name,
+      title: t(`${name} signs in`, `${name} giriş yapıyor`),
+      detail: t('Our server checks the Passkey against the wallet. There is no password.', "Sunucumuz Passkey'i cüzdanla karşılaştırır. Şifre yok."),
     });
     return { name, address, kit, token };
   };
   const [ada, deniz] = await Promise.all([open('Ada'), open('Deniz')]);
 
   // 2. Test money from Stellar's faucet.
-  const showBalances = async () => {
-    const [a, d] = await Promise.all(
-      [ada, deniz].map(({ address }) => getBalances(address)),
-    );
-    set({ balances: { Ada: a!.XLM, Deniz: d!.XLM } });
-  };
-  set({ step: 'money' });
+  show.wait({
+    step: 'money',
+    title: t('Getting free test money', 'Ücretsiz test parası geliyor'),
+    detail: t('It comes from the faucet of Stellar Testnet and has no real value.', "Stellar Testnet'in musluğundan gelir, gerçek değeri yoktur."),
+    sending: ['Ada', 'Deniz'],
+  });
   await Promise.all(
     [ada, deniz].map(({ name, kit }) =>
       attempt(async () => {
-        const hash = requireSuccess(await kit.fundWallet(TOKENS.XLM.contract));
-        add({
+        const result = await kit.fundWallet(TOKENS.XLM.contract);
+        const hash = requireSuccess(result);
+        const amount = Math.floor(result.amount ?? 0);
+        show.beat({
           id: `money-${name}`,
           step: 'money',
-          text: t(`${name} received free test XLM`, `${name} ücretsiz test XLM aldı`),
+          kind: 'money',
+          player: name,
+          amount,
+          title: t(`${name} receives test XLM`, `${name} test XLM aldı`),
+          detail: t(`${amount} XLM arrive in the wallet.`, `Cüzdana ${amount} XLM geldi.`),
           hash,
         });
       }),
     ),
   );
-  await attempt(showBalances);
 
   // 3. Both stakes go into the contract.
-  set({ step: 'stakes' });
+  const signing = (name: Player) =>
+    show.wait({
+      step: 'stakes',
+      title: t(`${name} signs a stake of 10 XLM`, `${name} 10 XLM için imza atıyor`),
+      detail: t('The transaction is on its way. The money leaves the wallet when Stellar confirms it.', 'İşlem yola çıktı. Para, Stellar onayladığı anda cüzdandan çıkar.'),
+      sending: [name],
+    });
+  signing('Ada');
   const invite = await createInviteSecret();
   const { draft, input, now } = await attempt(() =>
     showcaseApi.start(ada.token, invite.hash),
   );
   const clockOffset = Date.parse(now) - Date.now();
-  set({ clockOffset });
-  const load = async () => {
-    const challenge = await showcaseApi.challenge(ada.token, draft.id);
-    set({ challenge });
-    return challenge;
-  };
+  const load = () => showcaseApi.challenge(ada.token, draft.id);
   const events = {
     contractId: draft.contractAddress,
     inviteHash: invite.hash,
     startLedger: await firstLedger,
     names: { [ada.address]: ada.name, [deniz.address]: deniz.name },
   };
-  const showEvents = async () => (await readEvents(events)).forEach(add);
+  /** Waits for an event of this kind, and shows all that are new. */
+  const showEvents = async (expected?: Beat['kind'], count = 1) => {
+    const beats = await readEvents(events);
+    beats.forEach(show.beat);
+    if (expected && beats.filter(({ kind }) => kind === expected).length < count) {
+      throw new Error(`Stellar does not show the ${expected} yet`);
+    }
+  };
 
   await attempt(async () => {
     // An earlier attempt may have reached Stellar without an answer.
@@ -171,7 +162,8 @@ export async function runShowcase(
       await createChallenge(ada.address, input, draft, ada.kit);
     }
   });
-  await attempt(showEvents);
+  await attempt(() => showEvents('stake'));
+  signing('Deniz');
   await attempt(async () => {
     const challenge = await load();
     if (challenge.status === 'draft') throw new Error('Not on Stellar yet');
@@ -184,27 +176,25 @@ export async function runShowcase(
     if (!loaded.startAt) throw new Error('Not on Stellar yet');
     return loaded;
   });
-  await attempt(showEvents);
-  await attempt(showBalances);
+  await attempt(() => showEvents('stake', 2));
 
   // 4. The days. The visits below also wake the job that records results.
-  set({ step: 'days' });
+  const start = Date.parse(challenge.startAt!) - clockOffset;
+  const end = Date.parse(challenge.endAt!) - clockOffset;
+  const day = (end - start) / challenge.durationDays;
+  show.schedule({ start, end });
   void attempt(async () => {
     if (!(await refusesPayout(challenge))) return;
-    add({
+    show.beat({
       id: 'refused',
       step: 'days',
-      text: t(
-        'We ask the contract to pay out early, and it refuses',
-        'Sözleşmeden erken ödeme istiyoruz, reddediyor',
-      ),
+      kind: 'refused',
+      title: t('Can somebody take the money early?', 'Biri parayı erken alabilir mi?'),
+      detail: t('We ask the contract to pay now. It refuses, because the days are not over.', 'Sözleşmeden hemen ödemesini istiyoruz. Günler bitmediği için reddediyor.'),
     });
   }).catch(() => {
     // Only an extra. The challenge goes on without it.
   });
-  const start = Date.parse(challenge.startAt!) - clockOffset;
-  const end = Date.parse(challenge.endAt!) - clockOffset;
-  const day = (end - start) / challenge.durationDays;
   const checkIns = [ada, deniz].map(async ({ name, token }) => {
     for (const [index, value] of PLAN[name].entries()) {
       await wait(start + index * day + CHECK_IN_DELAY_MS[name] - Date.now());
@@ -215,13 +205,18 @@ export async function runShowcase(
         console.error(`${name} could not check in`, error);
         continue;
       }
-      add({
+      const met = value >= input.dailyTarget;
+      show.beat({
         id: `checkin-${name}-${index}`,
         step: 'days',
-        text: t(
-          `Day ${index + 1}: ${name} reports ${value} pages`,
-          `${index + 1}. gün: ${name} ${value} sayfa yazdı`,
-        ),
+        kind: 'checkin',
+        player: name,
+        day: index,
+        value,
+        title: t(`${name} read ${value} pages`, `${name} ${value} sayfa okudu`),
+        detail: met
+          ? t('That reaches the target of 20. The number goes to our server, not to Stellar.', "20 sayfalık hedef tuttu. Sayı Stellar'a değil, sunucumuza gider.")
+          : t('That is below the target of 20, so this day will not count.', '20 sayfalık hedefin altında, bu gün sayılmayacak.'),
       });
     }
   });
@@ -240,40 +235,37 @@ export async function runShowcase(
       );
     }
     await wait(POLL_MS);
-    if (Date.now() > end) set({ step: 'payout' });
     [challenge] = await attempt(() => Promise.all([load(), showEvents()]));
   }
   await allCheckIns;
-  set({ step: 'payout' });
-  await attempt(async () => {
-    const rows = await readEvents(events);
-    rows.forEach(add);
-    if (!rows.some(({ step }) => step === 'payout')) {
-      throw new Error('The payout event is not visible yet');
-    }
-  });
-  await attempt(showBalances);
+  await attempt(() => showEvents('payout'));
 
   // 6. This browser compares the page with Stellar.
-  set({ step: 'check' });
+  show.wait({
+    step: 'check',
+    title: t('Checking the score', 'Skor kontrol ediliyor'),
+    detail: t('Your browser reads all results from Stellar.', "Tarayıcın bütün sonuçları Stellar'dan okuyor."),
+  });
   const { matching, wrong } = await attempt(async () => {
     const target = await readTarget(challenge);
     return checkScore(challenge, target, (address, index) =>
       readResult(challenge, address, index),
     );
   });
-  add({
+  show.beat({
     id: 'check',
     step: 'check',
-    text:
+    kind: 'check',
+    success: wrong.length === 0,
+    title:
       wrong.length > 0
-        ? t(`These results differ from Stellar: ${wrong.join('; ')}`, `Stellar ile uyuşmayan sonuçlar: ${wrong.join('; ')}`)
-        : t(
-            `${matching} of ${matching} results on this page match Stellar`,
-            `Bu sayfadaki ${matching} sonucun ${matching} tanesi Stellar ile uyuşuyor`,
-          ),
+        ? t('Some results differ from Stellar', 'Bazı sonuçlar Stellar ile uyuşmuyor')
+        : t(`${matching} of ${matching} results match Stellar`, `${matching} sonucun hepsi Stellar ile aynı`),
+    detail:
+      wrong.length > 0
+        ? wrong.join('; ')
+        : t('Your browser checked them, so you do not have to trust our server.', 'Bunu tarayıcın kontrol etti, sunucumuza güvenmen gerekmez.'),
   });
-  set({ step: 'done' });
 }
 
 const server = new rpc.Server(RPC_URL);
@@ -288,8 +280,8 @@ async function readEvents({
   contractId: string;
   inviteHash: string;
   startLedger: number;
-  names: Record<string, string>;
-}): Promise<Row[]> {
+  names: Record<string, Player>;
+}): Promise<Beat[]> {
   const id = xdr.ScVal.scvBytes(hexToBytes(inviteHash)).toXdr('base64');
   const { events } = await server.getEvents({
     startLedger,
@@ -308,46 +300,57 @@ async function readEvents({
   });
   return events.flatMap(({ id, topic, value, txHash }) => {
     const [type, , actor] = topic.map((entry) => scValToNative(entry) as unknown);
-    const row = describe(String(type), names[String(actor)] ?? '', scValToNative(value), names);
-    return row ? [{ ...row, id, hash: txHash }] : [];
+    const beat = describe(String(type), names[String(actor)], scValToNative(value), names);
+    return beat ? [{ ...beat, id, hash: txHash }] : [];
   });
 }
 
 function describe(
   type: string,
-  name: string,
+  player: Player | undefined,
   value: unknown,
-  names: Record<string, string>,
-): Pick<Row, 'step' | 'text'> | null {
+  names: Record<string, Player>,
+): Omit<Beat, 'id' | 'hash'> | null {
   switch (type) {
     case 'challenge_created':
-      return {
-        step: 'stakes',
-        text: t(`${name} stakes 10 XLM in the contract`, `${name} sözleşmeye 10 XLM yatırdı`),
-      };
     case 'challenge_joined':
       return {
         step: 'stakes',
-        text: t(`${name} accepts with the invitation and stakes 10 XLM`, `${name} davetle katıldı ve 10 XLM yatırdı`),
+        kind: 'stake',
+        player,
+        amount: 10,
+        title: t(`10 XLM leave ${player}'s wallet`, `${player}: 10 XLM cüzdandan çıktı`),
+        detail:
+          type === 'challenge_created'
+            ? t('The contract holds them now. Nobody can take them out before the end.', 'Artık sözleşmede duruyor. Bitmeden kimse çekemez.')
+            : t('Both stakes are locked in the contract. The duel can begin.', 'İki tarafın parası da sözleşmede kilitli. Düello başlayabilir.'),
       };
     case 'result_submitted': {
       const { day, success } = value as { day: number; success: boolean };
       return {
         step: 'days',
-        text: t(
-          `Day ${day + 1} recorded for ${name}: ${success ? 'met' : 'missed'}`,
-          `${day + 1}. gün ${name} için kaydedildi: ${success ? 'tuttu' : 'kaçtı'}`,
-        ),
+        kind: 'result',
+        player,
+        day,
+        success,
+        title: success
+          ? t(`${player} gets a point for day ${day + 1}`, `${player} ${day + 1}. günden puan aldı`)
+          : t(`${player} gets no point for day ${day + 1}`, `${player} ${day + 1}. günden puan alamadı`),
+        detail: t('Our server records the result on Stellar. After that, nobody can change it.', "Sunucumuz sonucu Stellar'a kaydeder. Sonrasında kimse değiştiremez."),
       };
     }
     case 'challenge_settled': {
       const { winner } = value as { winner?: string | null };
-      const paid = winner && names[winner];
+      const paid = winner ? names[winner] : undefined;
       return {
         step: 'payout',
-        text: paid
-          ? t(`The contract pays 20 XLM to ${paid}`, `Sözleşme 20 XLM ödedi, alan: ${paid}`)
-          : t('A tie. The contract returns both stakes', 'Berabere. Sözleşme iki tarafın parasını geri verdi'),
+        kind: 'payout',
+        player: paid,
+        amount: 20,
+        title: paid
+          ? t(`The contract pays ${paid} 20 XLM`, `Sözleşme 20 XLM ödedi: ${paid}`)
+          : t('A tie. Both stakes go back', 'Berabere. İki tarafın parası geri döndü'),
+        detail: t('It pays by itself. Nobody had to claim anything.', 'Ödemeyi kendisi yapar. Kimsenin talep etmesi gerekmedi.'),
       };
     }
     default:

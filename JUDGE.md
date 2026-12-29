@@ -17,9 +17,10 @@ system in front of you:
 4. The server job records six results and settles. The contract pays 20 XLM.
 5. Your browser compares all six results with Stellar.
 
-Thirteen transactions appear, each with a link. The accounts, the sponsored
-transactions, the sessions, and the job are the ones that people use. What is
-scripted: the two players and their numbers. Their Passkeys are keys in the
+Everything happens on one screen, one event at a time: the money leaves a wallet
+when Stellar confirms the transaction. All 13 transactions have a link. The
+accounts, the sponsored transactions, the sessions, and the job are the ones that
+people use. What is scripted: the two players and their numbers. Their Passkeys are keys in the
 page's memory, so nothing asks for your fingerprint. The code is in
 `apps/web/src/lib/showcase.ts`.
 
