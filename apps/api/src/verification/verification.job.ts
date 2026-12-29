@@ -16,13 +16,15 @@ import {
 
 /** The ledger clock is a little behind ours. */
 const CLOSE_DELAY_MS = 5_000;
+/** Challenges handled at the same time, so one round does not delay another. */
+const PARALLEL = 8;
 
 /**
  * Closes finished days, settles finished challenges, and refunds expired
  * invitations. Anyone could do the same, because the results are the ones that
  * the players signed. Every step is safe to repeat, so failures are retried on
- * the next run. Runs must not overlap: all transactions use one account and
- * need consecutive sequence numbers.
+ * the next run. Runs must not overlap: payouts use one account and need
+ * consecutive sequence numbers.
  */
 @Injectable()
 export class VerificationJob {
@@ -45,16 +47,25 @@ export class VerificationJob {
       include: withParticipants,
       orderBy: { endAt: { sort: 'asc', nulls: 'last' } },
     });
-    for (const row of rows) {
-      if (signal.aborted) return;
-      try {
-        await this.process(await this.challenges.sync(row), signal);
-      } catch (error) {
-        const reason = `${row.id}: ${String(error)}`;
-        // Expected while the ledger clock is slightly behind.
-        if (error instanceof ContractRejected) this.logger.debug(reason);
-        else this.logger.warn(reason);
+    const waiting = rows.values();
+    const work = async () => {
+      // All workers take from the same iterator.
+      for (const row of waiting) {
+        if (signal.aborted) return;
+        await this.attempt(row, signal);
       }
+    };
+    await Promise.all(Array.from({ length: PARALLEL }, work));
+  }
+
+  private async attempt(row: ChallengeRow, signal: AbortSignal): Promise<void> {
+    try {
+      await this.process(await this.challenges.sync(row), signal);
+    } catch (error) {
+      const reason = `${row.id}: ${String(error)}`;
+      // Expected while the ledger clock is slightly behind.
+      if (error instanceof ContractRejected) this.logger.debug(reason);
+      else this.logger.warn(reason);
     }
   }
 

@@ -1,5 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { ChannelsClient } from '@openzeppelin/relayer-plugin-channels';
 import { contract, Keypair, rpc } from '@stellar/stellar-sdk';
+import { createRelayer } from '../relay/relayer.js';
 import { retryBusy } from './retry-busy.js';
 import {
   CONFIG,
@@ -109,9 +111,15 @@ export interface WalletPasskey {
 
 @Injectable()
 export class StellarService {
+  private readonly logger = new Logger(StellarService.name);
   private readonly clients = new Map<string, Promise<unknown>>();
+  private readonly relayer: ChannelsClient;
+  private readonly rpc = new rpc.Server(RPC_URL);
+  private queue: Promise<unknown> = Promise.resolve();
 
-  constructor(@Inject(CONFIG) private readonly config: Config) {}
+  constructor(@Inject(CONFIG) private readonly config: Config) {
+    this.relayer = createRelayer(config);
+  }
 
   /** Undefined when the contract does not know the challenge. */
   async getChallenge(
@@ -157,7 +165,9 @@ export class StellarService {
   /** Lets the referee record a finished day. Needs no special key. */
   async closeDay(challenge: OnChainRef, day: number): Promise<string> {
     const referee = await this.connectReferee();
-    return send(await referee.close_day(refereeDay(challenge, day)));
+    return this.sponsorOrSend(() =>
+      referee.close_day(refereeDay(challenge, day)),
+    );
   }
 
   /** Checks in with an account of our own instead of a person's wallet. */
@@ -167,17 +177,15 @@ export class StellarService {
     day: number,
     { success, proofHash }: DayResult,
   ): Promise<string> {
-    const referee = await client<Referee>(
-      this.config.refereeContractId,
-      signer(player),
-    );
-    return send(
+    const referee = await this.connectReferee();
+    return this.sponsor(
       await referee.check_in({
         ...refereeDay(challenge, day),
         player: player.publicKey(),
         met: success,
         proof_hash: bytes(proofHash),
       }),
+      player,
     );
   }
 
@@ -206,36 +214,30 @@ export class StellarService {
   ): Promise<string> {
     const { participant, day, success } = input;
     const stakehabit = await this.connect(challenge.contractAddress);
-    return send(
-      await stakehabit.submit_daily_result({
-        id: bytes(challenge.inviteHash),
-        participant,
-        day,
-        success,
-        proof_hash: bytes(input.proofHash),
-      }),
-    );
-  }
-
-  async finalize(challenge: OnChainRef): Promise<string> {
-    const stakehabit = await this.connect(challenge.contractAddress);
-    return send(
-      withPayoutHeadroom(
-        await stakehabit.finalize_challenge({
+    return this.inTurn(async () =>
+      send(
+        await stakehabit.submit_daily_result({
           id: bytes(challenge.inviteHash),
+          participant,
+          day,
+          success,
+          proof_hash: bytes(input.proofHash),
         }),
       ),
     );
   }
 
+  async finalize(challenge: OnChainRef): Promise<string> {
+    const stakehabit = await this.connect(challenge.contractAddress);
+    const id = bytes(challenge.inviteHash);
+    return this.sponsorOrSend(() => stakehabit.finalize_challenge({ id }));
+  }
+
   /** Refunds the creator after the invitation has expired. */
   async refundExpired(challenge: OnChainRef): Promise<string> {
     const stakehabit = await this.connect(challenge.contractAddress);
-    return send(
-      withPayoutHeadroom(
-        await stakehabit.cancel_challenge({ id: bytes(challenge.inviteHash) }),
-      ),
-    );
+    const id = bytes(challenge.inviteHash);
+    return this.sponsorOrSend(() => stakehabit.cancel_challenge({ id }));
   }
 
   /** Joins with an account of our own instead of a person's wallet. */
@@ -244,17 +246,69 @@ export class StellarService {
     challenge: OnChainRef,
     inviteSecret: string,
   ): Promise<string> {
-    const stakehabit = await client<StakeHabit>(
-      challenge.contractAddress,
-      signer(player),
-    );
-    return send(
+    const stakehabit = await this.connect(challenge.contractAddress);
+    return this.sponsor(
       await stakehabit.join_challenge({
         id: bytes(challenge.inviteHash),
         opponent: player.publicKey(),
         invite_secret: bytes(inviteSecret),
       }),
+      player,
     );
+  }
+
+  /**
+   * Sends a call through the relayer, which uses many accounts, so calls can
+   * run at the same time. The player signs only the permission for the call.
+   */
+  private async sponsor(
+    transaction: contract.AssembledTransaction<Result<void>>,
+    player?: Keypair,
+  ): Promise<string> {
+    requireAccepted(transaction);
+    if (player) {
+      const { signAuthEntry } = contract.basicNodeSigner(
+        player,
+        NETWORK_PASSPHRASE,
+      );
+      const address = player.publicKey();
+      await transaction.signAuthEntries({ address, signAuthEntry });
+    }
+    const operation = transaction.built?.operations[0];
+    if (operation?.type !== 'invokeHostFunction') {
+      throw new Error('Expected a contract call');
+    }
+    const { hash } = await this.relayer.submitSorobanTransaction({
+      func: operation.func.toXdr('base64'),
+      auth: (operation.auth ?? []).map((entry) => entry.toXdr('base64')),
+    });
+    if (!hash) throw new Error('The relayer returned no transaction');
+    const { status } = await this.rpc.pollTransaction(hash, { attempts: 20 });
+    if (status !== 'SUCCESS') throw new Error(`Transaction ended as ${status}`);
+    return hash;
+  }
+
+  /**
+   * Uses our own account when the relayer fails. That also covers payouts to a
+   * frozen recipient, which need more than the relayer's simulation allows.
+   */
+  private async sponsorOrSend(
+    build: () => Promise<contract.AssembledTransaction<Result<void>>>,
+  ): Promise<string> {
+    try {
+      return await this.sponsor(await build());
+    } catch (error) {
+      if (error instanceof ContractRejected) throw error;
+      this.logger.warn(`Sending without the relayer: ${String(error)}`);
+      return this.inTurn(async () => send(withPayoutHeadroom(await build())));
+    }
+  }
+
+  /** Our account needs consecutive sequence numbers, so its calls wait. */
+  private inTurn<T>(task: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(task);
+    this.queue = result.catch(() => undefined);
+    return result;
   }
 
   private connectReferee(): Promise<Referee> {
@@ -382,12 +436,16 @@ function withPayoutHeadroom<T>(
   return transaction;
 }
 
+function requireAccepted({
+  result,
+}: contract.AssembledTransaction<Result<void>>): void {
+  if (result.isErr()) throw new ContractRejected(result.unwrapErr().message);
+}
+
 async function send(
   transaction: contract.AssembledTransaction<Result<void>>,
 ): Promise<string> {
-  if (transaction.result.isErr()) {
-    throw new ContractRejected(transaction.result.unwrapErr().message);
-  }
+  requireAccepted(transaction);
   const { getTransactionResponse } = await transaction.signAndSend();
   if (getTransactionResponse?.status !== 'SUCCESS') {
     throw new Error(`Transaction ended as ${getTransactionResponse?.status}`);

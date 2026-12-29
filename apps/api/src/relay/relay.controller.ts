@@ -7,11 +7,12 @@ import {
   Logger,
   Post,
 } from '@nestjs/common';
-import { ChannelsClient } from '@openzeppelin/relayer-plugin-channels';
+import type { ChannelsClient } from '@openzeppelin/relayer-plugin-channels';
 import { CONFIG, contractIds, type Config } from '../config.js';
 import { Database } from '../database.js';
 import { RateLimit } from '../rate-limit.js';
 import { checkRelayRequest, RelayRejected } from './relay-policy.js';
+import { createRelayer } from './relayer.js';
 
 @Controller('relay')
 export class RelayController {
@@ -22,17 +23,13 @@ export class RelayController {
     @Inject(CONFIG) private readonly config: Config,
     @Inject(Database) private readonly db: Database,
   ) {
-    this.channels = new ChannelsClient({
-      baseUrl: config.relayerUrl,
-      apiKey: config.relayerApiKey,
-      timeout: 60_000,
-    });
+    this.channels = createRelayer(config);
   }
 
   /** Responses follow the shape Smart Account Kit's relayer client expects. */
   @Post()
   @HttpCode(200)
-  @RateLimit(30)
+  @RateLimit(150)
   async relay(@Body() body: unknown) {
     try {
       const { name, wallet, ...request } = checkRelayRequest(body, {

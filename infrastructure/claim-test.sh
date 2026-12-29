@@ -80,6 +80,8 @@ api() { # StellarService method, challenge
     await new StellarService({
       stakehabitContractId: contract,
       verifierSecret: process.env.VERIFIER_SECRET,
+      relayerUrl: process.env.RELAYER_URL,
+      relayerApiKey: process.env.RELAYER_API_KEY,
     })[method]({ contractAddress: contract, inviteHash: id });
     process.exit();" "$contract" "$1" "$2")
 }
