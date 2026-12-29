@@ -15,7 +15,7 @@ import { hexToBytes } from '@/lib/hex';
 import { turnOffPush } from '@/lib/push';
 import { t } from '@/lib/language';
 
-/** Loaded after the first paint, because it is most of the app's code. */
+/** Loaded when it is needed, because it is most of the app's code. */
 const loadKit = () => import('@/lib/kit');
 
 interface Wallet {
@@ -30,17 +30,20 @@ interface Wallet {
 
 const WalletContext = createContext<Wallet | null>(null);
 
-/** Restores a session only when the wallet and the server agree on it. */
+/**
+ * Restores a session only when the wallet and the server agree on it. Asks the
+ * server first, so visitors without a session never load the wallet code.
+ */
 async function restore(): Promise<User | null> {
-  const wallet = await (await loadKit()).getKit().connectWallet();
-  if (!wallet) return null;
+  let user: User;
   try {
-    const user = await api.me();
-    return user.address === wallet.contractId ? user : null;
+    user = await api.me();
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return null;
     throw error;
   }
+  const wallet = await (await loadKit()).getKit().connectWallet();
+  return wallet?.contractId === user.address ? user : null;
 }
 
 /** A busy Stellar node must not sign anybody out. */
