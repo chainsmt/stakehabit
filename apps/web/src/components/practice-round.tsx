@@ -21,7 +21,8 @@ import { t } from '@/lib/language';
 /** Offers a whole challenge in about four minutes, without a friend. */
 export function PracticeRound({ address }: { address: string }) {
   const router = useRouter();
-  const [available, setAvailable] = useState(false);
+  // Shown at once, because it is only missing on servers without a contract.
+  const [available, setAvailable] = useState(true);
   const { pending, error, run } = useAction();
   useEffect(
     () =>

@@ -118,12 +118,12 @@ function DuelList({
 /** The first visit: pick a habit, or try it alone. */
 function Welcome({ practice }: { practice: ReactNode }) {
   return (
-    <>
+    <div className="flex flex-col">
       <PageTitle>{t('What do you want to do every day?', 'Her gün ne yapmak istiyorsun?')}</PageTitle>
       <p className="mt-2 max-w-prose text-lg text-muted">
         {t('Pick a daily goal, stake on it, and send the link to a friend.', 'Günlük bir hedef seç, üzerine yatır ve linki bir arkadaşına gönder.')}
       </p>
-      <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+      <ul className="mt-6 grid grid-cols-2 max-sm:order-2 gap-3 sm:gap-4 lg:grid-cols-5">
         {getHabits().map(({ category, label }) => (
           <li key={category} className="last:max-lg:col-span-2">
             <Link href={`/challenges/new?habit=${category}`} className="group block">
@@ -140,8 +140,9 @@ function Welcome({ practice }: { practice: ReactNode }) {
           </li>
         ))}
       </ul>
-      <div className="mt-8 max-w-2xl">{practice}</div>
-    </>
+      {/* On phones the pictures would push it off the screen. */}
+      <div className="mt-8 max-w-2xl max-sm:order-1 max-sm:mt-6">{practice}</div>
+    </div>
   );
 }
 
