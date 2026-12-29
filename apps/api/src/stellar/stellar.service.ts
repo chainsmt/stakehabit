@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { contract, Keypair, rpc } from '@stellar/stellar-sdk';
+import { retryBusy } from './retry-busy.js';
 import {
   CONFIG,
   NETWORK_PASSPHRASE,
@@ -92,9 +93,9 @@ export class StellarService {
     challenge: OnChainRef,
   ): Promise<OnChainChallenge | undefined> {
     const stakehabit = await this.connect(challenge.contractAddress);
-    const { result } = await stakehabit.get_challenge({
-      id: bytes(challenge.inviteHash),
-    });
+    const { result } = await retryBusy(() =>
+      stakehabit.get_challenge({ id: bytes(challenge.inviteHash) }),
+    );
     return result.isOk() ? result.unwrap() : undefined;
   }
 
@@ -119,7 +120,10 @@ export class StellarService {
     token: string,
   ): Promise<bigint> {
     const stakehabit = await this.connect(contractAddress);
-    return (await stakehabit.get_claimable({ recipient, token })).result;
+    const { result } = await retryBusy(() =>
+      stakehabit.get_claimable({ recipient, token }),
+    );
+    return result;
   }
 
   /** Records a result with the verifier key and returns the transaction. */
@@ -204,7 +208,7 @@ export class StellarService {
    */
   async getPasskeys(wallet: string): Promise<WalletPasskey[]> {
     const account = await client<SmartAccountReads>(wallet);
-    const count = (await account.get_context_rules_count()).result;
+    const count = (await retryBusy(() => account.get_context_rules_count())).result;
     const passkeys: (WalletPasskey | null)[] = [];
     let found = 0;
     for (let first = 0; found < count && first < MAX_RULE_IDS; ) {
@@ -227,7 +231,9 @@ async function readRule(
   account: SmartAccountReads,
   id: number,
 ): Promise<ContextRule | null> {
-  const { result } = await account.get_context_rule({ context_rule_id: id });
+  const { result } = await retryBusy(() =>
+    account.get_context_rule({ context_rule_id: id }),
+  );
   // The SDK returns the errors that the contract declares.
   return 'signers' in result ? result : null;
 }

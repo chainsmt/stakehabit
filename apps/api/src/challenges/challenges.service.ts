@@ -2,6 +2,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type { SessionUser } from '../auth/auth.service.js';
@@ -33,6 +34,8 @@ export type ChallengeRow = Prisma.ChallengeGetPayload<{
 
 @Injectable()
 export class ChallengesService {
+  private readonly logger = new Logger(ChallengesService.name);
+
   constructor(
     @Inject(CONFIG) private readonly config: Config,
     @Inject(Database) private readonly db: Database,
@@ -74,7 +77,7 @@ export class ChallengesService {
 
   /** Current state for a participant, refreshed from the contract. */
   async get(user: SessionUser, id: string) {
-    const row = await this.sync(await this.load(id));
+    const row = await this.refresh(await this.load(id));
     if (!row.participants.some((p) => p.userId === user.id)) {
       throw new ForbiddenException('You are not part of this challenge');
     }
@@ -97,7 +100,7 @@ export class ChallengesService {
 
   /** Public terms for someone who received the invitation link. */
   async getInvite(id: string) {
-    const row = await this.sync(await this.load(id));
+    const row = await this.refresh(await this.load(id));
     const { creator, opponent: _, ...terms } = this.view(row, null);
     return { ...terms, creator: { name: creator?.name } };
   }
@@ -130,7 +133,17 @@ export class ChallengesService {
       orderBy: { createdAt: 'desc' },
       take: 5,
     });
-    await Promise.all(drafts.map((draft) => this.sync(draft)));
+    await Promise.all(drafts.map((draft) => this.refresh(draft)));
+  }
+
+  /** Like `sync`, but shows the last known state when Stellar is unreachable. */
+  private async refresh(row: ChallengeRow): Promise<ChallengeRow> {
+    try {
+      return await this.sync(row);
+    } catch (error) {
+      this.logger.warn(`Could not refresh ${row.id}: ${describe(error)}`);
+      return row;
+    }
   }
 
   /** Copies the contract state into the database. */
@@ -185,6 +198,11 @@ export class ChallengesService {
     ]);
     return this.load(row.id);
   }
+}
+
+/** RPC errors are plain objects. */
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : JSON.stringify(error);
 }
 
 function hex(bytes: Uint8Array): string {
