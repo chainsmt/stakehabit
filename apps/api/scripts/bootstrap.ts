@@ -57,6 +57,11 @@ const practice = await deploy(admin, verifier.publicKey(), {
   invite_seconds: 3_600n,
   grace_seconds: 86_400n,
 });
+const showcase = await deploy(admin, verifier.publicKey(), {
+  day_seconds: 20n,
+  invite_seconds: 600n,
+  grace_seconds: 86_400n,
+});
 
 // For the end-to-end tests.
 const smoke = await deploy(admin, verifier.publicKey(), {
@@ -83,6 +88,7 @@ STAKEHABIT_CONTRACT_ID=${main}
 VERIFIER_SECRET=${verifier.secret()}
 PRACTICE_CONTRACT_ID=${practice}
 PRACTICE_SECRET=${opponent.secret()}
+SHOWCASE_CONTRACT_ID=${showcase}
 SMOKE_CONTRACT_ID=${smoke}
 `,
   { mode: 0o600 },

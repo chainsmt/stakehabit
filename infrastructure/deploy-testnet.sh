@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploys the StakeHabit contract to Stellar Testnet and prints its address.
 #
-# Usage: infrastructure/deploy-testnet.sh production|practice|demo|smoke
+# Usage: infrastructure/deploy-testnet.sh production|practice|demo|smoke|showcase
 #
 # Uses the local Stellar CLI identities `stakehabit-admin` and
 # `stakehabit-verifier`, creating and funding them when missing. Set VERIFIER to
@@ -13,7 +13,8 @@ case "${1:-}" in
   practice)   day=60    invite=3600   grace=86400 ;;
   demo)       day=180   invite=3600   grace=180 ;;
   smoke)      day=45    invite=180    grace=120 ;;
-  *) echo "usage: $0 production|practice|demo|smoke" >&2; exit 1 ;;
+  showcase)   day=20    invite=600    grace=86400 ;;
+  *) echo "usage: $0 production|practice|demo|smoke|showcase" >&2; exit 1 ;;
 esac
 
 xlm=CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC

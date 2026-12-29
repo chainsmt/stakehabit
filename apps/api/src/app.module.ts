@@ -21,6 +21,7 @@ import { PracticeController } from './practice/practice.controller.js';
 import { PracticeService } from './practice/practice.service.js';
 import { RateLimitGuard } from './rate-limit.js';
 import { RelayController } from './relay/relay.controller.js';
+import { ShowcaseController } from './showcase/showcase.controller.js';
 import { StellarService } from './stellar/stellar.service.js';
 import { UsersController } from './users/users.controller.js';
 import { UsersService } from './users/users.service.js';
@@ -38,6 +39,7 @@ import { VerificationJob } from './verification/verification.job.js';
     NotificationsController,
     PasskeysController,
     PracticeController,
+    ShowcaseController,
     UsersController,
   ],
   providers: [

@@ -23,7 +23,7 @@ import {
 } from './auth.service.js';
 import { CurrentUser, SESSION_COOKIE, SessionGuard } from './session.guard.js';
 
-const verifySchema = z.object({
+export const verifySchema = z.object({
   address: z
     .string()
     .refine((value) => StrKey.isValidContract(value))

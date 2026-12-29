@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | `production` | 24 hours | 48 hours | 24 hours | `CAF3LJLV5IUDLTUPNFZEC6IQXBNSZU5NWD52NIVSC5MFSXBF6XLDW7WM` |
 | `practice` | 1 minute | 1 hour | 24 hours | `CBUPOMV6BVJ6RZLETKFPMEHVQKAPHXGWQB5TXZVN4TVUUEBMNJNPP2SG` |
+| `showcase` | 20 seconds | 10 minutes | 24 hours | `CAITH4Q4L5F6RCV72QX2V3WM4VFHCURUQRMNMUBQ2MOG4J2MZMUGU2ZZ` |
 | `demo` | 3 minutes | 1 hour | 3 minutes | `CAXPXMMZJLJN6YUESOGMWZU3C4J3VSTMNFBW4PBXOMMLJL2XF2THAPWV` |
 | `smoke` | 45 seconds | 3 minutes | 2 minutes | `CAJMCBAVJB4VETMEQIKBENIA5PC6OSLNRMTOFSFH6P5ZXHPX44K6BGOQ` |
 
@@ -11,7 +12,7 @@ Stake limits are 1–100 XLM and 1–20 USDC. Testnet resets delete these
 contracts; redeploy and update the table afterwards.
 
 ```bash
-infrastructure/deploy-testnet.sh production|practice|demo|smoke
+infrastructure/deploy-testnet.sh production|practice|demo|smoke|showcase
 infrastructure/smoke-test.sh SMOKE_CONTRACT_ID
 infrastructure/claim-test.sh SMOKE_CONTRACT_ID   # frozen recipient, about 4 minutes
 infrastructure/send-test-usdc.sh WALLET_ADDRESS AMOUNT
@@ -41,6 +42,8 @@ the background jobs run four times a day and after API requests, which fits its
    - `PRACTICE_CONTRACT_ID` and `PRACTICE_SECRET`: a `practice` deployment with
      the same verifier, and the funded account that plays the opponent. Each
      round can cost it 5 test XLM. Leave both out to hide practice rounds.
+   - `SHOWCASE_CONTRACT_ID`: a `showcase` deployment with the same verifier, for
+     the demo at `/demo`. Leave it out to turn the demo off.
    - `VERIFIER_SECRET`: use a key that is only used here. Two databases must
      not share a verifier, because their transactions would collide.
 3. Connect the GitHub repository in the project's Git settings, so every push

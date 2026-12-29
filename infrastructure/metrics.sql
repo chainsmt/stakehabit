@@ -3,9 +3,14 @@
 \pset null '-'
 
 WITH
--- Practice rounds are against our own account, not a friend.
+showcase AS (
+  SELECT * FROM challenges
+  WHERE description = 'Two scripted players. Each day lasts 20 seconds.'
+),
+-- Practice rounds are against our own account, not a friend, and the demo has
+-- scripted players.
 real AS (
-  SELECT * FROM challenges c WHERE NOT EXISTS (
+  SELECT * FROM challenges c WHERE c.id NOT IN (SELECT id FROM showcase) AND NOT EXISTS (
     SELECT 1 FROM challenge_participants p
     JOIN wallets w ON w.user_id = p.user_id
     WHERE p.challenge_id = c.id AND w.credential_id = 'practice-opponent'
@@ -35,7 +40,9 @@ metrics (position, metric, part, total) AS (
   FROM relay_requests WHERE name = 'deploy_wallet'
   UNION ALL
   SELECT 2, 'Challenge creation (users who created one)',
-    (SELECT count(*) FROM creators), (SELECT count(*) FROM users)
+    (SELECT count(*) FROM creators), (SELECT count(*) FROM users WHERE id NOT IN (
+      SELECT user_id FROM challenge_participants
+      WHERE challenge_id IN (SELECT id FROM showcase)))
   UNION ALL
   SELECT 3, 'Challenge activation (created challenges that were joined)',
     count(*) FILTER (WHERE status IN ('active', 'settled')), count(*)

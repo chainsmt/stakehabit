@@ -17,6 +17,8 @@ export function loadConfig() {
     verifierSecret: required('VERIFIER_SECRET'),
     /** Contract with one-minute days, and the opponent's account in it. */
     practice: loadPractice(),
+    /** Contract with 20-second days, for the demo that plays itself. */
+    showcaseContractId: process.env.SHOWCASE_CONTRACT_ID || null,
     /** Set on serverless hosting only, see JobsService. */
     cronSecret: process.env.CRON_SECRET,
     /** Key pair for web push. Without it, notifications are off. */
@@ -36,10 +38,12 @@ export const CONFIG = Symbol('CONFIG');
 
 /** The contracts whose challenges this API serves. */
 export function contractIds(config: Config): string[] {
-  const { stakehabitContractId, practice } = config;
-  return practice
-    ? [stakehabitContractId, practice.contractId]
-    : [stakehabitContractId];
+  const { stakehabitContractId, practice, showcaseContractId } = config;
+  return [
+    stakehabitContractId,
+    practice?.contractId,
+    showcaseContractId,
+  ].filter((id) => typeof id === 'string');
 }
 
 export const RPC_URL = 'https://soroban-testnet.stellar.org';
