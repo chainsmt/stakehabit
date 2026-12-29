@@ -183,6 +183,11 @@ function isDayNotOpen({ simulation }: contract.AssembledTransaction<unknown>) {
   );
 }
 
+/** Loads the referee's interface early, so signing starts sooner. */
+export function prepareSigning(referee: string | null | undefined): void {
+  if (referee) void getClient<RefereeClient>(referee).catch(() => undefined);
+}
+
 /**
  * Signs the player's own result for an open day. Stellar gets whether the
  * target was met and a salted hash. The number itself goes to our server only.

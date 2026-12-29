@@ -53,6 +53,10 @@ test('plays a practice round alone', async ({ browser }) => {
   const question = page.getByRole('region', { name: 'One question' });
   await question.getByRole('button', { name: /^A duel with a friend/ }).click();
   await expect(question.getByRole('status')).toContainText('would start a duel');
+  await expect(question.getByRole('link', { name: 'Send on WhatsApp' })).toHaveAttribute(
+    'href',
+    /wa\.me.*start$/,
+  );
   await page.reload();
   await expect(question.getByRole('button', { pressed: true })).toContainText('A duel');
 

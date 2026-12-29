@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { api, type SurveyChoice, type SurveyResults } from '@/lib/api';
 import { t } from '@/lib/language';
+import { getWhatsAppLink, share } from '@/lib/share';
 import { useAction } from '@/lib/use-action';
+import { Button, buttonClass } from './button';
 import { ErrorMessage } from './field';
 import { Panel } from './ui';
 
@@ -64,7 +66,41 @@ export function PracticeQuestion({ challengeId }: { challengeId: string }) {
           {describeResults(results)}
         </p>
       )}
+      {results && <PassOn />}
     </Panel>
+  );
+}
+
+/** Says nothing about the question, so the next answer stays independent. */
+function PassOn() {
+  const { error, run } = useAction();
+  const link = `${window.location.origin}/start`;
+  const message = t(
+    'Play a practice round of StakeHabit. It takes four minutes and uses free test money:',
+    "StakeHabit'te bir deneme turu oyna. Dört dakika sürüyor, ücretsiz test parasıyla:",
+  );
+  return (
+    <div className="mt-5 border-t border-line pt-5">
+      <p className="font-semibold">
+        {t('Who should play next?', 'Sırada kim oynasın?')}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-3 max-sm:flex-col">
+        <a
+          href={getWhatsAppLink(message, link)}
+          target="_blank"
+          rel="noreferrer"
+          className={buttonClass('secondary')}
+        >
+          {t('Send on WhatsApp', "WhatsApp'tan gönder")}
+        </a>
+        {'share' in navigator && (
+          <Button variant="secondary" onClick={() => void run('share', () => share(message, link))}>
+            {t('Send another way', 'Başka yolla gönder')}
+          </Button>
+        )}
+      </div>
+      <ErrorMessage>{error}</ErrorMessage>
+    </div>
   );
 }
 

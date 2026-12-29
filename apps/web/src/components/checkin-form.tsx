@@ -1,8 +1,8 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { api, type Challenge, type Day } from '@/lib/api';
-import { signDay } from '@/lib/contract';
+import { prepareSigning, signDay } from '@/lib/contract';
 import { formatNumber, formatTime } from '@/lib/describe';
 import { t } from '@/lib/language';
 import { useAction } from '@/lib/use-action';
@@ -34,6 +34,8 @@ export function CheckinForm({
   const [note, setNote] = useState(saved?.note ?? '');
   const { pending, error, run } = useAction();
   const { dailyTarget, targetUnit, durationDays } = challenge;
+  const { referee } = challenge;
+  useEffect(() => prepareSigning(referee), [referee]);
   const done = saved?.value ?? null;
   const closes = formatTime(new Date(day.closesAt).toISOString());
 
@@ -103,6 +105,14 @@ export function CheckinForm({
                 )}
           </p>
         </>
+      )}
+      {pending !== null && referee && (
+        <p role="status" className="mt-3 font-medium">
+          {t(
+            'Confirm with your Passkey. Then Stellar needs about ten seconds.',
+            "Passkey'inle onayla. Sonrası Stellar'da yaklaşık on saniye sürer.",
+          )}
+        </p>
       )}
       <ErrorMessage>{error}</ErrorMessage>
     </form>

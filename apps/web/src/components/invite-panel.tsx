@@ -5,6 +5,7 @@ import type { Challenge } from '@/lib/api';
 import { describeGoal, formatStake } from '@/lib/describe';
 import { getInviteLink } from '@/lib/invite';
 import { t } from '@/lib/language';
+import { getWhatsAppLink, share } from '@/lib/share';
 import { useAction } from '@/lib/use-action';
 import { Button, buttonClass } from './button';
 import { ErrorMessage } from './field';
@@ -32,16 +33,6 @@ export function InvitePanel({ challenge }: { challenge: Challenge }) {
     `I challenge you: ${challenge.title}, ${goal}. We each stake ${stake}. Are you in?`,
     `Sana meydan okuyorum: ${challenge.title}. ${goal}. İkimiz de ${stake} yatırıyoruz. Var mısın?`,
   );
-  async function share() {
-    try {
-      await navigator.share({ text: message, url: link! });
-    } catch (error) {
-      // Closing the share menu is not a failure.
-      if (!(error instanceof DOMException && error.name === 'AbortError')) {
-        throw error;
-      }
-    }
-  }
   return (
     <Panel title={title}>
       <p className="mt-1 text-muted">
@@ -55,12 +46,12 @@ export function InvitePanel({ challenge }: { challenge: Challenge }) {
       </p>
       <div className="mt-4 flex flex-wrap gap-3 max-sm:flex-col">
         {'share' in navigator && (
-          <Button onClick={() => void run('share', share)}>
+          <Button onClick={() => void run('share', () => share(message, link))}>
             {t('Send invitation', 'Daveti gönder')}
           </Button>
         )}
         <a
-          href={`https://wa.me/?text=${encodeURIComponent(`${message} ${link}`)}`}
+          href={getWhatsAppLink(message, link)}
           target="_blank"
           rel="noreferrer"
           className={buttonClass('share' in navigator ? 'secondary' : 'primary')}
