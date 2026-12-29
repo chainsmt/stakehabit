@@ -45,7 +45,7 @@ export function Showcase() {
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState<Wait | null>(null);
   const [schedule, setSchedule] = useState<Schedule | null>(null);
-  const { beats, flying, busy, add, reset } = useBeats();
+  const { beats, flying, busy, more, add, reset } = useBeats();
   const controller = useRef<AbortController>(undefined);
 
   useEffect(() => {
@@ -87,7 +87,7 @@ export function Showcase() {
   }
 
   const last = beats.at(-1);
-  const done = !busy && last?.kind === 'check';
+  const done = !busy && !more && last?.kind === 'check';
   const running = started && !done && !error;
   const now = useClock(running);
   const clock = running && schedule ? getDay(schedule, now) : null;
@@ -175,7 +175,12 @@ function useBeats() {
       return;
     }
     const timer = setTimeout(
-      () => setPhase(phase === 'flying' ? 'landed' : 'idle'),
+      () => {
+        if (phase === 'flying') return setPhase('landed');
+        // Straight to the next one, so that nothing else shows in between.
+        if (more) setShown((count) => count + 1);
+        setPhase(more ? 'flying' : 'idle');
+      },
       phase === 'flying' ? FLIGHT_MS : crowded ? SHORT_HOLD_MS : HOLD_MS,
     );
     return () => clearTimeout(timer);
@@ -194,7 +199,8 @@ function useBeats() {
   return {
     beats: queue.slice(0, shown),
     flying: phase === 'flying',
-    busy: phase !== 'idle' || more,
+    busy: phase !== 'idle',
+    more,
     add,
     reset,
   };
