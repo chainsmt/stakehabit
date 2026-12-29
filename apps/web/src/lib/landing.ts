@@ -81,7 +81,7 @@ export const en: LandingCopy = {
     'You and a friend stake the same amount on a daily goal. Whoever keeps it on more days gets both stakes.',
   start: 'Try it alone in four minutes',
   open: 'Open my challenges',
-  watch: 'Watch a duel play itself',
+  watch: 'Watch the live demo',
   startNote: 'Free test money. No extension and no seed phrase.',
   picture:
     'Green books and a green kettlebell, the same set in navy, and a jar of coins between them',
@@ -188,7 +188,7 @@ export const tr: LandingCopy = {
     'Arkadaşınla günlük bir hedefe aynı miktarı yatırırsınız. Hedefi daha çok gün tutturan ikisini de alır.',
   start: 'Dört dakikada tek başına dene',
   open: 'Düellolarımı aç',
-  watch: 'Kendi kendine oynanan düelloyu izle',
+  watch: 'Canlı demoyu izle',
   startNote: 'Test parası ücretsiz. Eklenti ve gizli kelimeler yok.',
   picture:
     'Yeşil kitaplar ve yeşil bir kettlebell, aynı takımın laciverti ve ortalarında bir kavanoz para',

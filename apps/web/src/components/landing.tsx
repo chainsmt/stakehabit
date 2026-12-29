@@ -15,6 +15,7 @@ import rivalsTall from '@/images/rivals-tall.webp';
 import vault from '@/images/vault.webp';
 import water from '@/images/water.webp';
 import type { LandingCopy } from '@/lib/landing';
+import { buttonClass } from './button';
 import { DuelPlay } from './duel-play';
 import { Film } from './film';
 import type { Language } from '@/lib/language';
@@ -42,12 +43,9 @@ export function Landing({ copy, language }: { copy: LandingCopy; language: Langu
                 {copy.title}
               </h1>
               <p className="mt-5 max-w-md text-lg leading-relaxed sm:text-xl">{copy.intro}</p>
-              <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-1">
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 <StartLink start={copy.start} open={copy.open} />
-                <Link
-                  href="/demo"
-                  className="inline-flex min-h-14 items-center text-lg font-semibold underline underline-offset-4"
-                >
+                <Link href="/demo" className={`${buttonClass('secondary')} min-h-14 text-lg`}>
                   {copy.watch}
                 </Link>
               </div>
