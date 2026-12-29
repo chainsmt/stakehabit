@@ -11,7 +11,7 @@ import { EventIndexer } from '../history/event-indexer.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { VerificationJob } from '../verification/verification.job.js';
 
-const INTERVAL_MS = 10_000;
+const INTERVAL_MS = 5_000;
 /** No new transaction starts after this. Vercel stops functions at 300 s. */
 const BUDGET_MS = 200_000;
 /** Longer than any run, so a crashed run is the only one that expires. */

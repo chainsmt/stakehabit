@@ -510,7 +510,7 @@ Statistics are computed in the web app from the user's challenges.
 
 ### Internal jobs
 
-On a server, the jobs run every 10 seconds. Serverless hosting has no long-running process, so there they start at GET /jobs/run, which requires a secret token. A scheduler calls it four times a day, and every API request triggers it as well.
+On a server, the jobs run every 5 seconds. Serverless hosting has no long-running process, so there they start at GET /jobs/run, which requires a secret token. A scheduler calls it four times a day, and every API request triggers it as well.
 
 - Close finished days and submit results.
 - Finalize completed challenges and refund expired invitations.
