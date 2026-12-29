@@ -1,6 +1,7 @@
 import Image, { getImageProps, type StaticImageData } from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { preload } from 'react-dom';
 import hero from '@/images/hero.webp';
 import heroTall from '@/images/hero-tall.webp';
 import minutes from '@/images/minutes.webp';
@@ -211,11 +212,18 @@ function Backdrop({
     src: tall,
     ...(first && { loading: 'eager', fetchPriority: 'high' }),
   });
+  const { srcSet } = getImageProps({ ...common, src: wide }).props;
+  if (first) {
+    // Otherwise the fonts and scripts in the head come before the picture.
+    const options = { as: 'image', imageSizes: '100vw', fetchPriority: 'high' } as const;
+    preload(props.src, { ...options, imageSrcSet: props.srcSet, media: '(width < 80rem)' });
+    preload(wide.src, { ...options, imageSrcSet: srcSet, media: '(min-width: 80rem)' });
+  }
   return (
     <picture>
       <source
         media="(min-width: 80rem)"
-        srcSet={getImageProps({ ...common, src: wide }).props.srcSet}
+        srcSet={srcSet}
         sizes="100vw"
       />
       <img {...props} alt={alt} className="absolute inset-0 -z-10 h-full w-full object-cover object-bottom xl:object-right-bottom" />
