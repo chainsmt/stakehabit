@@ -8,6 +8,7 @@ import { CheckinsController } from './checkins/checkins.controller.js';
 import { CheckinsService } from './checkins/checkins.service.js';
 import { CONFIG, loadConfig } from './config.js';
 import { Database } from './database.js';
+import { FeedbackController } from './feedback/feedback.controller.js';
 import { EventIndexer } from './history/event-indexer.js';
 import { HealthController } from './health.controller.js';
 import { HistoryController } from './history/history.controller.js';
@@ -35,6 +36,7 @@ import { VerificationJob } from './verification/verification.job.js';
     AuthController,
     ChallengesController,
     CheckinsController,
+    FeedbackController,
     HealthController,
     HistoryController,
     JobsController,

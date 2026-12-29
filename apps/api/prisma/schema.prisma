@@ -20,6 +20,7 @@ model User {
   pushSubscriptions PushSubscription[]
   notifications     Notification[]
   surveyAnswer      SurveyAnswer?
+  feedback          Feedback[]
 
   @@map("users")
 }
@@ -238,4 +239,21 @@ model SurveyAnswer {
   user      User         @relation(fields: [userId], references: [id])
 
   @@map("survey_answers")
+}
+
+/// What somebody thinks of the app, in their own words.
+model Feedback {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// Null when the person had no wallet yet.
+  userId    String?  @map("user_id") @db.Uuid
+  message   String
+  /// First name for a quote. Empty unless `mayQuote`.
+  name      String   @default("")
+  /// Whether we may publish the message with that name.
+  mayQuote  Boolean  @default(false) @map("may_quote")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("feedback")
 }

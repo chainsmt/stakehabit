@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "prisma generate && tsc --noEmit && tsc -p scripts",
     "demo": "node scripts/demo.ts",
+    "feedback": "node --env-file-if-exists=.env dist/feedback/list.js",
     "bootstrap": "node scripts/bootstrap.ts",
     "db:migrate": "node --env-file=.env node_modules/prisma/build/index.js migrate dev",
     "db:deploy": "node --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy",

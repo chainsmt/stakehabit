@@ -47,6 +47,7 @@ export class UsersService {
       this.db.pushSubscription.deleteMany({ where: { userId } }),
       this.db.notification.deleteMany({ where: { userId } }),
       this.db.surveyAnswer.deleteMany({ where: { userId } }),
+      this.db.feedback.deleteMany({ where: { userId } }),
       this.db.wallet.deleteMany({ where: { userId } }),
       this.db.user.update({
         where: { id: userId },

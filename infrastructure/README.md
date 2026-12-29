@@ -66,6 +66,14 @@ the background jobs run four times a day and after API requests, which fits its
    by hand, run `vercel deploy --prod` in a clean clone. The CLI does not read
    `.gitignore`; `.vercelignore` keeps secrets out of the upload.
 
+To read what people wrote at `/feedback`, build the API and run the script with
+the variables of the live site. Quote only messages that it marks as allowed:
+
+```sh
+pnpm --filter @stakehabit/api build
+vercel env run -e production -- pnpm --filter @stakehabit/api feedback
+```
+
 GitHub Actions opens `/api/health` every hour (`.github/workflows/health.yml`).
 It fails when the database is away or a finished challenge is not settled after
 12 hours, and it starts the background jobs, so reminders arrive on time.
