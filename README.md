@@ -10,7 +10,9 @@ no real value).
 
 **Watch the whole system run: https://stakehabit-app.vercel.app/demo.** One click, no
 wallet. Two scripted players open wallets, stake, check in, and get paid in about
-three minutes, with 13 real transactions.
+three minutes. You see on one screen when money leaves a wallet, when Stellar
+confirms each of the 13 real transactions, and how the contract refuses an early
+payout.
 
 To play yourself, press "Play a practice round" to see a whole challenge alone in
 about four minutes, from an empty wallet to the payout.
@@ -20,7 +22,7 @@ Judging this for Stellar Hacks: Full Orbit? Start with [JUDGE.md](JUDGE.md).
 <img src="docs/images/practice-round.gif" width="330" alt="A practice round: create a wallet with a Passkey, stake 5 XLM, check in on two days, and win 10 XLM">
 
 This is a recording of the live site. The waiting times are sped up. There is
-also a [71-second film with captions](docs/film.mp4).
+also a [two-minute film](docs/film.mp4), and its [text](docs/narration.md).
 
 ## How it works
 

@@ -51,6 +51,11 @@ credits the amount when it fails. The owner can `claim` it later.
 **Practice rounds use the real contract.** They run on a second deployment of
 the same Wasm, with one-minute days. A key on the server plays the opponent.
 
+**The demo uses the real system too.** `/demo` runs on a third deployment, with
+20-second days. The page plays both players with Passkeys that exist only in its
+memory. It shows a transaction when Stellar has confirmed it, and money moves on
+the screen only then (`apps/web/src/lib/showcase.ts`).
+
 **Jobs run once at a time.** A lease in the database keeps two API instances
 from sending the same result twice.
 
