@@ -61,11 +61,19 @@ better for the people who are willing to do it:
 
 So the open problem is getting people to start. Our answer is to make it a duel
 with someone you know: you can win your friend's stake, and not only lose your
-own. That this raises the number of people who start is our hypothesis. The
-studies above did not test it, so the app does: after a practice round, it asks
-what you would start with your own money, a duel, a deposit alone, or neither.
-The counts are public at
-[/api/survey](https://stakehabit-app.vercel.app/api/survey), whatever they say.
+own. The studies above did not test that, so the app does. After a practice
+round, it asks what you would start with your own money.
+
+| Answer, 29 December 2026 | People |
+|---|---|
+| A duel with a friend | 10 |
+| A deposit alone | 1 |
+| Neither | 0 |
+
+These are the first 11 people who finished a round and answered. We invited them,
+so it is a small first sign and not a study, and saying so is easier than staking.
+The app shows the two offers in random order and keeps counting in public at
+[/api/survey](https://stakehabit-app.vercel.app/api/survey).
 
 ## What it can change
 

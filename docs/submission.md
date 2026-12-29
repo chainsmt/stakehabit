@@ -54,9 +54,10 @@ GitHub plays the same challenge on every push, and rebuilds the contract from it
 source to show that it is byte for byte the deployed one:
 https://github.com/chainsmt/stakehabit/actions
 
-Does a duel really get more people to start than a deposit? We do not know yet, so
-the app asks everybody who finishes a practice round. The counts are public:
-https://stakehabit-app.vercel.app/api/survey
+Does a duel get more people to start than a deposit? The app asks everybody who
+finishes a practice round. Of the first 11 people who answered, 10 would start a
+duel, 1 a deposit, and nobody neither (29 December 2026, people we invited). The
+live count is public: https://stakehabit-app.vercel.app/api/survey
 
 What it uses on Stellar: Soroban, OpenZeppelin smart accounts with Passkeys and
 backup Passkeys, sponsored transactions through the OpenZeppelin relayer, and

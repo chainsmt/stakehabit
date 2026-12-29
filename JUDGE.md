@@ -15,7 +15,7 @@ searched 728 Stellar projects and found no app for staking on habits
 |---|---|---|
 | Working product | A whole duel, from an empty wallet to the payout | [/demo](https://stakehabit-app.vercel.app/demo), or `pnpm install && pnpm demo`. GitHub plays one on every push: [Testnet runs](https://github.com/chainsmt/stakehabit/actions/workflows/testnet.yml) |
 | Innovation | A duel instead of a deposit, with no referee, no extension, no fee, and no claim step. Your browser can check the server against Stellar | [Comparison](README.md#what-already-exists-on-stellar), and **Check the score myself** in a practice round |
-| Market fit | Studies show that stakes work and that few people start. We ask everybody who finishes a practice round whether a duel changes that | [Studies](README.md#the-problem), and the public count at [/api/survey](https://stakehabit-app.vercel.app/api/survey) |
+| Market fit | Studies show that stakes work and that few people start. Of the first 11 people who finished a practice round and answered, 10 would start a duel and 1 a deposit | [Studies and answers](README.md#the-problem), and the live count at [/api/survey](https://stakehabit-app.vercel.app/api/survey) |
 | Code quality | The deployed contract is the one in this repository, and every push is linted and tested | [CI](https://github.com/chainsmt/stakehabit/actions/workflows/ci.yml): the `reproduce` job rebuilds the contract and compares the bytes |
 
 ## Three minutes, one click, on the live site
