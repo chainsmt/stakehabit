@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { describeError } from './kit';
+import { describeError } from './errors';
 
 /** Runs one async action at a time and keeps its error for display. */
 export function useAction() {
