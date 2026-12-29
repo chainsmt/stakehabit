@@ -3,12 +3,10 @@ import type { NextConfig } from 'next';
 const apiUrl = process.env.API_URL ?? 'http://127.0.0.1:4000';
 
 const config: NextConfig = {
-  experimental: {
-    // Relayed transactions are answered after on-chain confirmation.
-    proxyTimeout: 90_000,
-    // The styles are small, and a separate file delays the first paint.
-    inlineCss: true,
-  },
+  // Relayed transactions are answered after on-chain confirmation.
+  experimental: { proxyTimeout: 90_000 },
+  // Smaller than WebP for the pictures of the home page.
+  images: { formats: ['image/avif', 'image/webp'] },
   // On Vercel, app/api/[...path]/route.ts runs the API instead.
   rewrites: async () =>
     process.env.VERCEL
