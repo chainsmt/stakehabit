@@ -5,7 +5,7 @@ import type { LandingCopy } from '@/lib/landing';
 import { Phone } from './phone';
 
 /** Where each step starts in public/practice-round.mp4, in seconds. */
-const STARTS = [0, 4.9, 13.9, 30];
+const STARTS = [0, 3.7, 12.4, 28.4];
 
 /** A recording of the app, with steps that jump to their moment. */
 export function Film({ copy }: { copy: LandingCopy['film'] }) {

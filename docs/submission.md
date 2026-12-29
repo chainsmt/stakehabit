@@ -9,7 +9,7 @@ stakes in a Soroban contract.
 
 - App: https://stakehabit-app.vercel.app
 - Code: https://github.com/chainsmt/stakehabit
-- Film (73 seconds, captions, no sound): https://github.com/chainsmt/stakehabit/blob/main/docs/film.mp4
+- Film (71 seconds, captions, no sound): https://github.com/chainsmt/stakehabit/blob/main/docs/film.mp4
 - Judge guide: https://github.com/chainsmt/stakehabit/blob/main/JUDGE.md
 - Main contract (Testnet): `CAF3LJLV5IUDLTUPNFZEC6IQXBNSZU5NWD52NIVSC5MFSXBF6XLDW7WM`
 - Practice contract (Testnet): `CBUPOMV6BVJ6RZLETKFPMEHVQKAPHXGWQB5TXZVN4TVUUEBMNJNPP2SG`
