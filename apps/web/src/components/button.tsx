@@ -2,6 +2,8 @@ import type { ComponentProps } from 'react';
 
 const variants = {
   primary: 'bg-you text-on-you hover:bg-ink hover:text-paper',
+  /** For bright pictures, where green has too little contrast. */
+  dark: 'bg-ink text-paper hover:bg-you hover:text-on-you',
   secondary: 'border border-muted/60 bg-paper hover:border-ink',
 };
 type Variant = keyof typeof variants;

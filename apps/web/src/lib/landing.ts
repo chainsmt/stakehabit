@@ -6,7 +6,19 @@ export interface LandingCopy {
   start: string;
   open: string;
   startNote: string;
+  /** Describes the opening picture. */
+  picture: string;
+  habits: {
+    title: string;
+    intro: string;
+    pages: string;
+    pushUps: string;
+    water: string;
+    minutes: string;
+  };
   duel: {
+    title: string;
+    intro: string;
     label: string;
     goal: string;
     hint: string;
@@ -68,7 +80,20 @@ export const en: LandingCopy = {
   start: 'Try it alone in four minutes',
   open: 'Open my challenges',
   startNote: 'Free test money. No extension and no seed phrase.',
+  picture:
+    'Green books and a green kettlebell, the same set in navy, and a jar of coins between them',
+  habits: {
+    title: 'Anything you can count',
+    intro: 'Pick the habit, the daily target, and how many days it lasts.',
+    pages: '20 pages',
+    pushUps: '30 push-ups',
+    water: '8 glasses',
+    minutes: '25 minutes',
+  },
   duel: {
+    title: 'Every day moves the score',
+    intro:
+      'You both enter a number each day. Reach the target and the day counts for you. After the last day, more days takes the pool.',
     label: 'Example week',
     goal: '20 pages a day',
     hint: 'Tap your days to change them.',
@@ -161,7 +186,20 @@ export const tr: LandingCopy = {
   start: 'Dört dakikada tek başına dene',
   open: 'Düellolarımı aç',
   startNote: 'Test parası ücretsiz. Eklenti ve gizli kelimeler yok.',
+  picture:
+    'Yeşil kitaplar ve yeşil bir kettlebell, aynı takımın laciverti ve ortalarında bir kavanoz para',
+  habits: {
+    title: 'Sayabildiğin her şey olur',
+    intro: 'Alışkanlığı, günlük hedefi ve kaç gün süreceğini sen seçersin.',
+    pages: '20 sayfa',
+    pushUps: '30 şınav',
+    water: '8 bardak su',
+    minutes: '25 dakika',
+  },
   duel: {
+    title: 'Skor her gün değişir',
+    intro:
+      'İkiniz de her gün bir sayı girersiniz. Hedefi tutturduğun gün sana yazılır. Son günden sonra, daha çok günü olan ortadaki parayı alır.',
     label: 'Örnek hafta',
     goal: 'Günde 20 sayfa',
     hint: 'Değiştirmek için günlerine dokun.',

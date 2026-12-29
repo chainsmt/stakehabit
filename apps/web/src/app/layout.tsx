@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist } from 'next/font/google';
+import { Gabarito, Geist } from 'next/font/google';
 import { LanguageProvider } from '@/components/language';
 import { WalletProvider } from '@/components/wallet-provider';
 import './globals.css';
@@ -7,6 +7,11 @@ import './globals.css';
 const geist = Geist({
   subsets: ['latin', 'latin-ext'],
   variable: '--font-geist',
+});
+
+const gabarito = Gabarito({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-gabarito',
 });
 
 export const metadata: Metadata = {
@@ -45,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={geist.variable}
+      className={`${geist.variable} ${gabarito.variable}`}
       // The script below sets data-theme before React starts.
       suppressHydrationWarning
     >

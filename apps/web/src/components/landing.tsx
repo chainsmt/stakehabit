@@ -1,31 +1,70 @@
+import Image, { getImageProps, type StaticImageData } from 'next/image';
 import type { ReactNode } from 'react';
+import hero from '@/images/hero.webp';
+import heroTall from '@/images/hero-tall.webp';
+import minutes from '@/images/minutes.webp';
+import pages from '@/images/pages.webp';
+import alone from '@/images/payout-alone.webp';
+import lose from '@/images/payout-lose.webp';
+import tie from '@/images/payout-tie.webp';
+import win from '@/images/payout-win.webp';
+import pushUps from '@/images/push-ups.webp';
+import rivals from '@/images/rivals.webp';
+import rivalsTall from '@/images/rivals-tall.webp';
+import vault from '@/images/vault.webp';
+import water from '@/images/water.webp';
 import type { LandingCopy } from '@/lib/landing';
 import { DuelPlay } from './duel-play';
 import { Film } from './film';
 import type { Language } from '@/lib/language';
 import { SiteFooter, SiteHeader, StartLink } from './site';
 
-const heading = 'text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl';
+/** In the order of the endings in the copy. */
+const payouts = [win, lose, tie, alone];
+
+const heading =
+  'font-display text-4xl leading-none font-extrabold tracking-[-0.02em] sm:text-6xl';
 
 export function Landing({ copy, language }: { copy: LandingCopy; language: Language }) {
-  const { endings, compare, proof, trust } = copy;
+  const { habits, endings, compare, proof, trust } = copy;
   return (
     <div lang={language}>
-      <SiteHeader language={language} translated />
       <main>
-        <Section className="grid items-center gap-14 pt-8 pb-24 lg:grid-cols-[1fr_auto] lg:gap-20 lg:pt-12">
-          <div className="max-w-2xl">
-            <h1 className="text-[clamp(2.9rem,6.2vw,5.5rem)] leading-[1.02] font-bold tracking-[-0.04em]">
-              {copy.title}
-            </h1>
-            <p className="mt-6 max-w-xl text-xl leading-relaxed text-muted">{copy.intro}</p>
-            <div className="mt-9">
-              <StartLink start={copy.start} open={copy.open} />
+        <div className="daylight relative isolate flex min-h-[calc(36rem+50vw)] flex-col bg-sun text-ink xl:min-h-[44rem]">
+          <Backdrop wide={hero} tall={heroTall} alt={copy.picture} first />
+          <SiteHeader language={language} translated />
+          <Section className="w-full flex-1 pt-6 sm:pt-12 xl:grid xl:items-center xl:pt-0 xl:pb-16">
+            <div className="max-w-xl xl:max-w-[42%]">
+              <h1
+                className={`font-display leading-[0.95] font-extrabold tracking-[-0.025em] ${language === 'tr' ? 'text-[clamp(2.75rem,5vw,5rem)]' : 'text-[clamp(3rem,6.2vw,6rem)]'}`}
+              >
+                {copy.title}
+              </h1>
+              <p className="mt-5 max-w-md text-lg leading-relaxed sm:text-xl">{copy.intro}</p>
+              <div className="mt-7">
+                <StartLink start={copy.start} open={copy.open} />
+              </div>
+              <p className="mt-3 max-w-md">{copy.startNote}</p>
             </div>
-            <p className="mt-4 max-w-md text-muted">{copy.startNote}</p>
-          </div>
-          <div className="lg:w-[21.5rem]">
-            <DuelPlay copy={copy.duel} />
+          </Section>
+        </div>
+
+        <Section className="py-20 sm:py-28">
+          <h2 className={heading}>{habits.title}</h2>
+          <p className="mt-4 text-lg text-muted sm:text-xl">{habits.intro}</p>
+          <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-5 lg:auto-rows-[19rem] lg:grid-cols-4">
+            <Habit name={habits.pages} image={pages} className="col-span-2 aspect-square lg:row-span-2 lg:aspect-auto" />
+            <Habit name={habits.pushUps} image={pushUps} className="col-span-2 [&>img]:object-[50%_38%] aspect-[4/3] lg:aspect-auto" />
+            <Habit name={habits.water} image={water} className="aspect-[4/5] lg:aspect-auto" />
+            <Habit name={habits.minutes} image={minutes} dark className="aspect-[4/5] lg:aspect-auto" />
+          </ul>
+        </Section>
+
+        <Section className="grid items-center gap-12 pb-20 sm:pb-28 lg:grid-cols-2 lg:gap-24">
+          <DuelPlay copy={copy.duel} />
+          <div className="max-w-xl max-lg:order-first">
+            <h2 className={heading}>{copy.duel.title}</h2>
+            <p className="mt-5 text-lg leading-relaxed text-muted sm:text-xl">{copy.duel.intro}</p>
           </div>
         </Section>
 
@@ -38,78 +77,79 @@ export function Landing({ copy, language }: { copy: LandingCopy; language: Langu
         <Section className="py-20 sm:py-28">
           <div className="max-w-2xl">
             <h2 className={heading}>{endings.title}</h2>
-            <p className="mt-4 text-lg text-muted">{endings.intro}</p>
+            <p className="mt-4 text-lg text-muted sm:text-xl">{endings.intro}</p>
           </div>
-          <ul className="mt-12 space-y-8">
-            {endings.rows.map(({ when, why, you, friend }) => (
-              <li key={when} className="grid items-center gap-x-10 gap-y-3 lg:grid-cols-[20rem_1fr]">
-                <div>
-                  <h3 className="text-lg font-semibold">{when}</h3>
-                  <p className="text-muted">{why}</p>
-                </div>
-                <dl className="flex gap-2">
-                  <Payout label={endings.you} amount={you} none={endings.nothing} color="bg-you text-on-you" />
+          <ul className="mt-12 grid gap-x-6 gap-y-12 sm:grid-cols-2">
+            {endings.rows.map(({ when, why, you, friend }, index) => (
+              <li key={when}>
+                <Image src={payouts[index]!} alt="" sizes="(min-width: 40rem) 45vw, 92vw" className="w-full rounded-3xl" />
+                <h3 className="mt-5 text-2xl font-bold tracking-tight">{when}</h3>
+                <p className="text-lg text-muted">{why}</p>
+                <dl className="mt-3 flex flex-wrap gap-x-8 text-lg">
+                  <Payout label={endings.you} amount={you} none={endings.nothing} color="bg-you" />
                   {friend !== null && (
-                    <Payout label={endings.friend} amount={friend} none={endings.nothing} color="bg-rival text-on-rival" />
+                    <Payout label={endings.friend} amount={friend} none={endings.nothing} color="bg-rival" />
                   )}
                 </dl>
               </li>
             ))}
           </ul>
-          <div className="mt-14 grid gap-2 rounded-3xl bg-surface p-7 sm:p-9 lg:grid-cols-[20rem_1fr] lg:gap-10">
-            <h3 className="text-lg font-semibold">{endings.outage[0]}</h3>
-            <p className="max-w-2xl text-lg text-muted">{endings.outage[1]}</p>
+          <div className="mt-16 max-w-2xl">
+            <h3 className="text-2xl font-bold tracking-tight">{endings.outage[0]}</h3>
+            <p className="mt-1 text-lg text-muted">{endings.outage[1]}</p>
           </div>
         </Section>
 
-        <Section className="pb-20 sm:pb-28">
-          <h2 className={heading}>{compare.title}</h2>
-          <p className="mt-4 text-lg text-muted">{compare.intro}</p>
-          <Comparison {...compare} />
-        </Section>
-
-        <div className="bg-[#111827] text-white dark:bg-surface">
-          <Section className="py-20 sm:py-28">
-            <div className="max-w-2xl">
-              <h2 className={heading}>{proof.title}</h2>
-              <p className="mt-4 text-lg text-white/75">{proof.intro}</p>
-            </div>
-            <ol className="mt-10 divide-y divide-white/20 border-y border-white/20 text-lg">
+        <div className="bg-night text-white lg:grid lg:grid-cols-2">
+          <Image
+            src={vault}
+            alt=""
+            sizes="(min-width: 64rem) 50vw, 100vw"
+            className="aspect-[4/3] h-full w-full object-cover lg:aspect-auto"
+          />
+          <div className="px-5 py-16 sm:px-8 sm:py-24 lg:max-w-[40rem] lg:pl-16">
+            <h2 className={heading}>{proof.title}</h2>
+            <p className="mt-5 text-lg text-white/80">{proof.intro}</p>
+            <ol className="mt-8 divide-y divide-white/20 border-y border-white/20 text-lg">
               {proof.transactions.map(([text, hash]) => (
-                <li key={hash} className="flex flex-wrap items-center justify-between gap-x-8 py-3">
+                <li key={hash} className="flex items-center justify-between gap-6 py-2">
                   <span>{text}</span>
                   <a
                     href={`https://stellar.expert/explorer/testnet/tx/${hash}`}
                     target="_blank"
                     rel="noreferrer"
                     aria-label={`${proof.link}: ${text}`}
-                    className="flex min-h-11 items-center font-medium text-[#4ade80] underline underline-offset-4 focus-visible:outline-white"
+                    className="flex min-h-11 shrink-0 items-center font-medium text-sun underline underline-offset-4 focus-visible:outline-white"
                   >
                     {proof.link}
                   </a>
                 </li>
               ))}
             </ol>
-            <div className="mt-12 grid items-center gap-6 lg:grid-cols-2 lg:gap-12">
-              <code className="rounded-2xl bg-white/10 px-6 py-5 text-base sm:text-lg">
-                pnpm install && pnpm demo
-              </code>
-              <p className="max-w-xl text-lg text-white/75">
-                {proof.terminal}{' '}
-                <a
-                  href="https://github.com/chainsmt/stakehabit"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-white underline underline-offset-4 focus-visible:outline-white"
-                >
-                  {proof.code}
-                </a>
-              </p>
-            </div>
-          </Section>
+            <code className="mt-10 block rounded-2xl bg-white/10 px-6 py-4 sm:text-lg">
+              pnpm install && pnpm demo
+            </code>
+            <p className="mt-4 text-white/80">
+              {proof.terminal}{' '}
+              <a
+                href="https://github.com/chainsmt/stakehabit"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-white underline underline-offset-4 focus-visible:outline-white"
+              >
+                {proof.code}
+              </a>
+            </p>
+          </div>
         </div>
 
-        <Section className="grid gap-10 py-20 sm:py-28 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
+        <Section className="py-20 sm:py-28">
+          <h2 className={heading}>{compare.title}</h2>
+          <p className="mt-4 text-lg text-muted">{compare.intro}</p>
+          <Comparison {...compare} />
+        </Section>
+
+        <Section className="grid gap-10 pb-20 sm:pb-28 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
           <h2 className={heading}>{trust.title}</h2>
           <dl className="divide-y divide-line">
             {trust.items.map(([title, text]) => (
@@ -121,14 +161,17 @@ export function Landing({ copy, language }: { copy: LandingCopy; language: Langu
           </dl>
         </Section>
 
-        <div className="bg-you-soft">
-          <Section className="flex flex-col justify-between gap-8 py-16 sm:py-24 lg:flex-row lg:items-center">
-            <div>
-              <h2 className={heading}>{copy.end.title}</h2>
-              <p className="mt-3 text-xl">{copy.end.text}</p>
-            </div>
-            <div className="shrink-0">
-              <StartLink start={copy.start} open={copy.open} />
+        <div className="daylight relative isolate min-h-[calc(27rem+50vw)] bg-sun text-ink xl:grid xl:min-h-[38rem] xl:items-center">
+          <Backdrop wide={rivals} tall={rivalsTall} alt="" />
+          <Section className="w-full pt-14 xl:py-20">
+            <div className="max-w-xl xl:max-w-[42%]">
+              <h2 className="font-display text-5xl leading-[0.95] font-extrabold tracking-[-0.025em] lg:text-7xl">
+                {copy.end.title}
+              </h2>
+              <p className="mt-4 text-xl">{copy.end.text}</p>
+              <div className="mt-7">
+                <StartLink start={copy.start} open={copy.open} />
+              </div>
             </div>
           </Section>
         </div>
@@ -144,7 +187,65 @@ function Section({ className, children }: { className: string; children: ReactNo
   );
 }
 
-/** A share of the pool, as wide as the amount. */
+/** A picture behind a whole section, framed differently for tall screens. */
+function Backdrop({
+  wide,
+  tall,
+  alt,
+  first = false,
+}: {
+  wide: StaticImageData;
+  tall: StaticImageData;
+  alt: string;
+  /** Whether it is on screen when the page opens. */
+  first?: boolean;
+}) {
+  const common = { alt, sizes: '100vw' };
+  const { props } = getImageProps({
+    ...common,
+    src: tall,
+    ...(first && { loading: 'eager', fetchPriority: 'high' }),
+  });
+  return (
+    <picture>
+      <source
+        media="(min-width: 80rem)"
+        srcSet={getImageProps({ ...common, src: wide }).props.srcSet}
+        sizes="100vw"
+      />
+      <img {...props} alt={alt} className="absolute inset-0 -z-10 h-full w-full object-cover object-bottom xl:object-right-bottom" />
+    </picture>
+  );
+}
+
+function Habit({
+  name,
+  image,
+  dark = false,
+  className,
+}: {
+  name: string;
+  image: StaticImageData;
+  /** Whether the picture is dark, so that the name is white. */
+  dark?: boolean;
+  className: string;
+}) {
+  return (
+    <li className={`daylight relative overflow-hidden rounded-3xl ${dark ? 'text-white' : 'text-ink'} ${className}`}>
+      <Image
+        src={image}
+        alt=""
+        fill
+        sizes="(min-width: 64rem) 50vw, 92vw"
+        className="object-cover"
+      />
+      <span className="absolute top-4 left-5 font-display text-2xl leading-none font-bold sm:top-6 sm:left-7 sm:text-4xl">
+        {name}
+      </span>
+    </li>
+  );
+}
+
 function Payout({
   label,
   amount,
@@ -157,14 +258,10 @@ function Payout({
   color: string;
 }) {
   return (
-    <div
-      className={`flex min-h-20 min-w-32 flex-col justify-center rounded-2xl px-5 py-2 ${amount ? color : 'border border-dashed border-muted/60'}`}
-      style={{ flexGrow: amount, flexBasis: 0 }}
-    >
-      <dt className="text-sm leading-tight">{label}</dt>
-      <dd className="mt-1 text-xl leading-none font-bold whitespace-nowrap">
-        {amount ? `${amount} XLM` : none}
-      </dd>
+    <div className="flex items-center gap-2">
+      <span className={`daylight size-3 rounded-full ring-1 ring-white/70 ${color}`} aria-hidden />
+      <dt>{label}</dt>
+      <dd className="font-bold">{amount ? `${amount} XLM` : none}</dd>
     </div>
   );
 }

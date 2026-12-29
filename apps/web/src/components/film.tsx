@@ -39,7 +39,7 @@ export function Film({ copy }: { copy: LandingCopy['film'] }) {
   return (
     <div className="grid items-center gap-12 lg:grid-cols-[1fr_auto] lg:gap-24">
       <div>
-        <h2 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">
+        <h2 className="font-display text-4xl leading-none font-extrabold tracking-[-0.02em] sm:text-6xl">
           {copy.title}
         </h2>
         <p className="mt-4 max-w-lg text-lg text-muted">{copy.intro}</p>

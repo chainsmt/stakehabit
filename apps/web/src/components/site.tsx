@@ -48,7 +48,7 @@ export function SiteHeader({
   const { user } = useWallet();
   const text = copy[language];
   return (
-    <header className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+    <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
       <Logo href={language === 'tr' ? '/tr' : '/'} />
       <nav className="flex items-center gap-1 font-medium sm:gap-3">
         <Link
@@ -125,18 +125,12 @@ export function SiteFooter({ language = 'en' }: { language?: Language }) {
 }
 
 /** The main action of the landing page. Signed-in people go on where they were. */
-export function StartLink({
-  start,
-  open,
-}: {
-  start: string;
-  open: string;
-}) {
+export function StartLink({ start, open }: { start: string; open: string }) {
   const { user } = useWallet();
   return (
     <Link
       href={user ? '/challenges' : '/start'}
-      className={`min-h-14 px-7 ${buttonClass()}`}
+      className={`min-h-14 px-7 ${buttonClass('dark')}`}
     >
       {user ? open : start}
     </Link>

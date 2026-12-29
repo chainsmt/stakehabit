@@ -15,10 +15,15 @@
   --color-on-rival: var(--paper);
   --color-alert: var(--alert);
   --color-bezel: var(--bezel);
+  --color-sun: #ffd23f;
+  --color-night: #141c2e;
   --font-sans: var(--font-geist), sans-serif;
+  --font-display: var(--font-gabarito), var(--font-geist), sans-serif;
 }
 
-:root {
+/* .daylight keeps the light colors on top of a bright picture. */
+:root,
+.daylight {
   color-scheme: light;
   --paper: #ffffff;
   --surface: #f3f5f7;
