@@ -22,9 +22,9 @@ their own money change more, but only 11 to 14 percent accept such an offer.
 StakeHabit makes it a duel with a friend, so you can also win.
 
 This is new ground for Stellar. We searched the LumenLoop directory of 728 Stellar
-projects and found no app for staking on habits. The few prototypes on GitHub need
-a browser wallet and a referee. StakeHabit needs neither: a fingerprint opens the
-wallet, both friends see both numbers, and the contract pays by itself.
+projects and found no app for staking on habits. The three prototypes we found on
+GitHub need a web wallet and a referee. StakeHabit needs neither: a fingerprint
+opens the wallet, both friends see both numbers, and the contract pays by itself.
 
 What it can bring: people who did not come for crypto. A duel needs two people,
 so every player brings another, and a seven-day duel is 17 contract calls on
