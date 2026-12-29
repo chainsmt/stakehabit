@@ -14,9 +14,9 @@ searched 728 Stellar projects and found no app for staking on habits
 | Criterion | What to look at | How to check it |
 |---|---|---|
 | Working product | A whole duel, from an empty wallet to the payout | [/demo](https://stakehabit-app.vercel.app/demo), or `pnpm install && pnpm demo`. GitHub plays one on every push: [Testnet runs](https://github.com/chainsmt/stakehabit/actions/workflows/testnet.yml) |
-| Innovation | A duel instead of a deposit, with no referee, no extension, no fee, and no claim step. Your browser can check the server against Stellar | [Comparison](README.md#what-already-exists-on-stellar), and **Check the score myself** in a practice round |
+| Innovation | The players sign their own days with a Passkey, and a contract without an owner counts them. No person, no server, and no key decides the score. A duel instead of a deposit, with no extension, no fee, and no claim step | [Comparison](README.md#what-already-exists-on-stellar), [`contracts/referee`](contracts/referee/src/lib.rs), and `pnpm demo`, where our own server fails to write a result |
 | Market fit | Studies show that stakes work and that few people start. Of the first 11 people who finished a practice round and answered, 10 would start a duel and 1 a deposit | [Studies and answers](README.md#the-problem), and the live count at [/api/survey](https://stakehabit-app.vercel.app/api/survey) |
-| Code quality | The deployed contract is the one in this repository, and every push is linted and tested | [CI](https://github.com/chainsmt/stakehabit/actions/workflows/ci.yml): the `reproduce` job rebuilds the contract and compares the bytes |
+| Code quality | The deployed contracts are the ones in this repository, and every push is linted and tested | [CI](https://github.com/chainsmt/stakehabit/actions/workflows/ci.yml): the `reproduce` job rebuilds both contracts and compares the bytes |
 
 ## Three minutes, one click, on the live site
 
@@ -26,13 +26,13 @@ system in front of you:
 
 1. Each gets a new smart account, and signs in to our API with its Passkey.
 2. Both receive test XLM and stake 10 XLM in the contract.
-3. They report their pages for three days of 20 seconds. The page also asks the
-   contract for an early payout, which it refuses.
-4. The server job records six results and settles. The contract pays 20 XLM.
+3. They sign their pages for three days of 30 seconds. The page also asks for an
+   early payout and signs a day that is over. The contracts refuse both.
+4. A contract counts the signatures of each day, and the pool of 20 XLM is paid.
 5. Your browser compares all six results with Stellar.
 
 Everything happens on one screen, one event at a time: the money leaves a wallet
-when Stellar confirms the transaction. All 13 transactions have a link. The
+when Stellar confirms the transaction. All 16 transactions have a link. The
 accounts, the sponsored transactions, the sessions, and the job are the ones that
 people use. What is scripted: the two players and their numbers. Their Passkeys
 are keys in the page's memory, so nothing asks for your fingerprint. The code is
@@ -45,7 +45,8 @@ in `apps/web/src/lib/showcase.ts`.
    There is no extension and no seed phrase.
 2. Press **Play a practice round**. It adds test XLM if you have none, stakes 5
    XLM, and an account of ours stakes against you.
-3. A day lasts one minute. Report 10 or more push-ups on both days.
+3. A day lasts one minute. Enter 10 or more push-ups on both days, and sign with
+   your Passkey.
 4. You win 10 XLM, usually within half a minute after day 2. Under **Record on
    Stellar**, every step links to its transaction, and **Check the score
    myself** compares all results with Stellar in your browser.
@@ -63,19 +64,23 @@ Needs Node.js 22.18+ and pnpm. No keys, no database, no configuration.
 pnpm install && pnpm demo
 ```
 
-It compares `contracts/stakehabit.wasm` with the live contract, deploys a new
-copy with 20-second days, plays a challenge between two new accounts, and
-checks the payout. On the way it tries to break the rules eight times:
+It compares the files in `contracts/` with the live contracts, shows that no key
+is the verifier or the admin of the live one, deploys new copies with 20-second
+days, plays a challenge between two new accounts, and checks the payout. On the
+way it tries to break the rules eleven times:
 
 | Attempt | Contract error |
 |---|---|
 | Join without the invitation | `InvalidInvite` |
 | Play against yourself | `SameParticipant` |
 | Join a full challenge | `InvalidStatus` |
-| Our server reports a day before it ends | `DayNotClosed` |
 | Ask for the payout early | `NotFinalizable` |
-| Our server changes a recorded result | `ResultExists` |
-| Our server gives a score to an outsider | `NotParticipant` |
+| Sign in a duel of other people | `NotParticipant` |
+| Have a day counted before it ends | `DayNotClosed` |
+| Sign a day that is over | `DayNotOpen` |
+| Our server writes a result itself | Needs the referee contract, no key can sign for it |
+| Our server makes itself the referee | Needs the referee contract as well |
+| Have a day counted twice | `ResultExists` |
 | Settle twice | `InvalidStatus` |
 
 ## The whole app on your machine
@@ -98,12 +103,13 @@ one minute in practice rounds.
 | Who can move the stakes? | `contracts/stakehabit/src/lib.rs`: `finalize_challenge`, `cancel_challenge`, `claim` |
 | What if a payout fails? | `pay` in the same file, and `blocked_recipient_does_not_block_the_other` in `test.rs` |
 | Does the pool always add up? | `every_outcome_pays_out_exactly_the_pool` in `test.rs` |
-| How can a player catch a dishonest server? | `apps/web/src/lib/score-check.ts` |
+| Who decides the score? | `contracts/referee/src/lib.rs`: `check_in` and `close_day` |
+| How does the browser check the numbers? | `apps/web/src/lib/score-check.ts` |
 | Which transactions do we sponsor? | `apps/api/src/relay/relay-policy.ts` |
 | How do backup Passkeys work? | `apps/web/src/lib/passkeys.ts` |
 
 ## What you trust
 
 It runs on Testnet with test money. Players report their own numbers, as friends
-do, and our server records whether the target was met. It cannot pay anyone except
-the two players. The details are in [SECURITY.md](SECURITY.md).
+do, so you trust your friend. You do not have to trust us with the score or with
+the stakes. The details are in [SECURITY.md](SECURITY.md).

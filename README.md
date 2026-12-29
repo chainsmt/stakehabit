@@ -14,8 +14,8 @@ no real value).
 **Watch the whole system run: https://stakehabit-app.vercel.app/demo.** One click, no
 wallet. Two scripted players open wallets, stake, check in, and get paid in about
 three minutes. You see on one screen when money leaves a wallet, when Stellar
-confirms each of the 13 real transactions, and how the contract refuses an early
-payout.
+confirms each of the 16 real transactions, and how the contract refuses an early
+payout and a late signature.
 
 To play yourself, press "Play a practice round" to see a whole challenge alone in
 about four minutes, from an empty wallet to the payout.
@@ -31,7 +31,8 @@ also a [narrated film of two and a half minutes](docs/film.mp4), and its [text](
 
 1. Pick a daily target, stake 1 to 100 XLM or 1 to 20 USDC, and send the link to
    a friend, who joins with the same stake.
-2. Both report their number every day.
+2. Every day, both enter their number and sign it with a fingerprint. A contract
+   counts the signatures. There is no referee, and our server has no say.
 3. After the last day, the contract pays both stakes to the winner without
    anyone asking for it.
 
@@ -81,8 +82,8 @@ The app shows the two offers in random order and keeps counting in public at
   duel you can win, and the person on the other side is someone you know.
 - **For Stellar:** new users who did not come for crypto. A wallet opens with a
   fingerprint, and a duel needs two people, so every player brings another.
-- **For the network:** regular use. A seven-day duel is 17 contract calls: two
-  stakes, 14 daily results, and one payout.
+- **For the network:** regular use. A seven-day duel is 24 contract calls: two
+  stakes, 14 signed check-ins, seven counts, and one payout.
 
 There is also money in this market. [Moonwalk Fitness](https://fortune.com/crypto/2024/10/24/fitness-app-moonwalk-that-pays-crypto-for-step-tracking-raises-3-4-million-from-hack-vc),
 where people deposit crypto on step goals, raised $3.4 million on Solana.
@@ -105,19 +106,33 @@ This is how they describe themselves, as of 29 December 2026:
 
 | | Who decides | Wallet | Result |
 |---|---|---|---|
-| **StakeHabit** | Both players report, the higher score wins | Passkey, no install | Friend against friend, paid out automatically |
+| **StakeHabit** | The players: each signs their own days, and a contract counts | Passkey, no install | Friend against friend, paid out automatically |
 | [Forfeit](https://github.com/0xafrolite/forfeit-stellar) | A referee reviews photos and videos | Web wallet such as Freighter | Finishers claim the pot, or it goes to charity |
 | [Lumenpact](https://github.com/LumenpactHQ/lumenpact) | A judge | Freighter, xBull, or Albedo | Refund, or the stake goes to a penalty address |
 | [PledgeKeep](https://github.com/starboytiimz/pledgekeep) | A referee | Freighter | Refund, or the stake goes to a chosen recipient |
 
-What we add is the part that lets someone outside crypto use it with a friend:
-no extension, no seed phrase, no fees, no third person to find, and no claim
-step at the end. The price is trust. Check-ins are self-reported, so StakeHabit
-is for people who trust each other, and the app says so before anyone stakes.
+Two things are new here.
+
+**Nobody stands between the players and the score.** A daily habit needs an answer
+every day, and in the projects above a person gives it. Here a second contract,
+the [referee](contracts/referee/src/lib.rs), does. It accepts a day only with that
+player's Passkey signature, and only while the day is open. When the day is over,
+anyone can have it counted. Nobody else, including us and your friend, can add,
+change, or hold back a day that is signed on Stellar. The referee is also the admin of the stakes contract and
+has no function for that role, so there is no owner key. `pnpm demo` checks this
+on the live contract.
+
+**Someone outside crypto can use it with a friend.** No extension, no seed phrase,
+no fees, no third person to find, and no claim step. Signing a day is one touch.
+
+The price is trust in your friend. A signature proves who said it, not that it is
+true. So StakeHabit is for people who trust each other, and the app says so before
+anyone stakes.
 
 ## Proof that it works
 
-One practice round on the live site, played by us on 29 December 2026:
+One practice round on the live site, played by us on 29 December 2026, before the
+referee contract was added:
 
 | What happened | Transaction |
 |---|---|
@@ -135,18 +150,20 @@ Other cases, also with our own test wallets:
 | The winner claims it later | [df4eefe9…](https://stellar.expert/explorer/testnet/tx/df4eefe90a3d6508607359d7dd2f58f5891db519c258191fb76b6267ad3cf5a1) |
 
 Main contract, with 24-hour days:
-[`CAF3LJLV…`](https://stellar.expert/explorer/testnet/contract/CAF3LJLV5IUDLTUPNFZEC6IQXBNSZU5NWD52NIVSC5MFSXBF6XLDW7WM).
+[`CAHPAJBX…`](https://stellar.expert/explorer/testnet/contract/CAHPAJBX6VBHZBQPNSDZPN3OPLYZQMDE5UKG22D2U5ZOSNM5SKH4JOOB).
 Practice contract, with one-minute days:
-[`CBUPOMV6…`](https://stellar.expert/explorer/testnet/contract/CBUPOMV6BVJ6RZLETKFPMEHVQKAPHXGWQB5TXZVN4TVUUEBMNJNPP2SG).
-Both run `contracts/stakehabit.wasm`, and `pnpm demo` checks that for the main
-one. All addresses are in [`infrastructure/README.md`](infrastructure/README.md).
+[`CBAA5UBZ…`](https://stellar.expert/explorer/testnet/contract/CBAA5UBZFNEX6GETYF6DEVHUJV7Q6K7GSR7LUHPX7GCVI5HUT622X6HI).
+Referee for both:
+[`CA5RJM7I…`](https://stellar.expert/explorer/testnet/contract/CA5RJM7ITCJZHLZFENBPD7X53YGBMMMHNTENIWPCERSURLLX6DQQ3WZO).
+`pnpm demo` compares the main contract and the referee with the files in
+`contracts/`. All addresses are in [`infrastructure/README.md`](infrastructure/README.md).
 
-On every push, GitHub builds the contract from its source and compares it with
-the deployed file ([CI](https://github.com/chainsmt/stakehabit/actions/workflows/ci.yml)),
+On every push, GitHub builds both contracts from their source and compares them
+with the deployed files ([CI](https://github.com/chainsmt/stakehabit/actions/workflows/ci.yml)),
 and plays a new duel on Testnet with a link to each transaction
 ([Testnet](https://github.com/chainsmt/stakehabit/actions/workflows/testnet.yml)).
 
-Tests: 20 for the contract, 46 for the API, 39 for the web app, and 13 end-to-end
+Tests: 31 for the contracts, 53 for the API, 40 for the web app, and 13 end-to-end
 tests, most of which create real Passkey wallets and move funds on Testnet.
 
 Two findings from that testing:
@@ -173,9 +190,14 @@ flowchart TB
 
   app -->|"check-ins, and calls signed by the wallet"| api
   api --- db
-  api -->|"create, join, cancel"| relayer
+  referee["<b>Referee contract</b><br>counts signed days, has no owner"]
+
+  api -->|"create, join, cancel, check in"| relayer
   relayer -->|"from each player's smart account"| contract
-  api -->|"daily results, settlement"| contract
+  relayer -->|"days signed by the players"| referee
+  api -->|"asks to count a day"| referee
+  referee -->|"daily results"| contract
+  api -->|"asks for the payout"| contract
   contract -->|"stakes in, payout out"| tokens
 
   classDef ours fill:#15803d,stroke:#15803d,color:#ffffff
@@ -183,7 +205,7 @@ flowchart TB
   classDef chain fill:#111827,stroke:#6b7280,color:#ffffff
   class app,api ours
   class db,relayer other
-  class contract,tokens chain
+  class contract,referee,tokens chain
 ```
 
 Green runs on our server or in the browser, black runs on Stellar, and grey is
@@ -196,14 +218,17 @@ sequenceDiagram
   actor A as You
   actor B as Your friend
   participant S as API and jobs
+  participant R as Referee contract
   participant C as StakeHabit contract
   A->>C: create_challenge, stake deposited
   A->>B: Link with a secret
   B->>C: join_challenge with the secret, same stake
   loop Every day
-    A->>S: Your number
-    B->>S: Their number
-    S->>C: submit_daily_result, met or missed
+    A->>R: check_in, signed by you: met or missed
+    B->>R: check_in, signed by your friend
+    Note over A,S: The numbers go to the API only
+    S->>R: close_day, which anyone can call
+    R->>C: submit_daily_result for both
   end
   S->>C: finalize_challenge
   C->>A: Both stakes, if you have more successful days
@@ -215,11 +240,13 @@ diagram leaves out.
 - **The money never touches our server.** The contract holds both stakes and can
   only pay the two players. If a transfer fails, it keeps the amount for its
   owner to claim.
-- **The score is on Stellar, the numbers are not.** The contract stores met or
+- **The players sign the score.** The stakes contract takes results from the referee
+  contract only, and that one takes them from the players only.
+- **The score is on Stellar, the numbers are not.** The contracts store met or
   missed for each day with a salted hash. The browser can compare the page with
   it.
-- **The server is not needed for the payout.** One day after the end, anyone can
-  call `finalize_challenge`.
+- **The server is not needed for the payout.** The signed days are on Stellar, so
+  anyone can call `close_day` and `finalize_challenge` when a duel ends.
 
 The reasons behind these choices are in
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and what you still have to trust
@@ -229,16 +256,17 @@ is in [`SECURITY.md`](SECURITY.md).
 
 - Testnet only. Real money needs an independent audit and legal advice first.
 - Check-ins are not verified. Connecting fitness apps is on the roadmap.
-- The server records each day's result with a verifier key, so players trust it
-  for the score. It cannot take the stakes: the contract only pays the players.
-  Players can check every result against Stellar in their own browser.
+- A day that somebody forgets to sign is a missed day, and nobody can repair it.
+- The contracts have no owner. If we find a mistake in them, we cannot pause them,
+  only point the app to new ones.
 
 ## Code
 
 | Folder | Contents |
 |---|---|
-| `contracts/` | Soroban contract that holds stakes and pays out |
-| `apps/api/` | NestJS API: sessions, challenges, check-ins, and the verifier job |
+| `contracts/stakehabit` | Soroban contract that holds stakes and pays out |
+| `contracts/referee` | Soroban contract that counts the days the players signed |
+| `apps/api/` | NestJS API: sessions, challenges, check-ins, and the background jobs |
 | `apps/web/` | Next.js web app with Passkey wallets |
 | `infrastructure/` | Testnet deployment and contract addresses |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How a challenge runs through all parts, and why |

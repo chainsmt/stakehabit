@@ -12,8 +12,9 @@ stakes in a Soroban contract.
 - Code: https://github.com/chainsmt/stakehabit
 - Film (two and a half minutes, English voice): https://github.com/chainsmt/stakehabit/blob/main/docs/film.mp4
 - Judge guide: https://github.com/chainsmt/stakehabit/blob/main/JUDGE.md
-- Main contract (Testnet): `CAF3LJLV5IUDLTUPNFZEC6IQXBNSZU5NWD52NIVSC5MFSXBF6XLDW7WM`
-- Practice contract (Testnet): `CBUPOMV6BVJ6RZLETKFPMEHVQKAPHXGWQB5TXZVN4TVUUEBMNJNPP2SG`
+- Main contract (Testnet): `CAHPAJBX6VBHZBQPNSDZPN3OPLYZQMDE5UKG22D2U5ZOSNM5SKH4JOOB`
+- Referee contract (Testnet): `CA5RJM7ITCJZHLZFENBPD7X53YGBMMMHNTENIWPCERSURLLX6DQQ3WZO`
+- Practice contract (Testnet): `CBAA5UBZFNEX6GETYF6DEVHUJV7Q6K7GSR7LUHPX7GCVI5HUT622X6HI`
 
 **Description**
 
@@ -23,22 +24,28 @@ StakeHabit makes it a duel with a friend, so you can also win.
 
 This is new ground for Stellar. We searched the LumenLoop directory of 728 Stellar
 projects and found no app for staking on habits. The three prototypes we found on
-GitHub need a web wallet and a referee. StakeHabit needs neither: a fingerprint
-opens the wallet, both friends see both numbers, and the contract pays by itself.
+GitHub need a web wallet and a person as the referee. StakeHabit needs neither.
+
+What is new: the referee is a contract. Each player signs every day with a Passkey,
+and the contract counts the signatures. It accepts a day only from that player and
+only while the day is open. It has no owner, and it is also the admin of the
+contract that holds the stakes. So no person, no server, and no key of ours can add
+or change a result, or hold back a day that is signed on Stellar. You can check this on the live contract with one
+command.
 
 What it can bring: people who did not come for crypto. A duel needs two people,
-so every player brings another, and a seven-day duel is 17 contract calls on
+so every player brings another, and a seven-day duel is 24 contract calls on
 Stellar.
 
-Two friends stake the same amount of XLM or USDC and report their number every
+Two friends stake the same amount of XLM or USDC and sign their number every
 day. After the last day, a Soroban contract pays the pool to the one with more
-successful days. A tie returns both stakes. There is no referee to find and no
+successful days. A tie returns both stakes. There is nobody to find and no
 claim step.
 
 To see the whole system, open /demo and press start. Two scripted players open
 wallets, stake, check in, and get paid in about three minutes. One screen shows
-when money leaves a wallet, when Stellar confirms each of the 13 real Testnet
-transactions, and how the contract refuses an early payout. You need no wallet
+when money leaves a wallet, when Stellar confirms each of the 16 real Testnet
+transactions, and how the contracts refuse an early payout and a late signature. You need no wallet
 for it.
 
 You can also play yourself in four minutes: open the app, create a wallet with a
@@ -49,9 +56,9 @@ against Stellar. The app works in English and Turkish. There is no extension, no
 seed phrase, and no network fee.
 
 From a terminal, `pnpm install && pnpm demo` plays a challenge on Testnet with
-new accounts and shows the contract refusing eight attempts to break the rules.
-GitHub plays the same challenge on every push, and rebuilds the contract from its
-source to show that it is byte for byte the deployed one:
+new accounts and shows how eleven attempts to break the rules fail, two of them by
+our own server. GitHub plays the same challenge on every push, and rebuilds both
+contracts from their source to show that they are byte for byte the deployed ones:
 https://github.com/chainsmt/stakehabit/actions
 
 Does a duel get more people to start than a deposit? The app asks everybody who
