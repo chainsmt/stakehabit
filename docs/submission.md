@@ -29,7 +29,7 @@ You can try it alone in four minutes: open the app, create a wallet with a
 Passkey, and press "Play a practice round". You stake 5 test XLM against our
 practice opponent, check in on two one-minute days, and receive the payout.
 Every step links to its transaction, and your browser can check the
-score directly against Stellar. There is no extension, no seed phrase, and
+score directly against Stellar. The app works in English and Turkish. There is no extension, no seed phrase, and
 no network fee.
 
 From a terminal, `pnpm install && pnpm demo` plays a challenge on Testnet with
