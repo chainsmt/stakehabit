@@ -111,7 +111,7 @@ Practice contract, with one-minute days:
 Both run `contracts/stakehabit.wasm`, and `pnpm demo` checks that for the main
 one. All addresses are in [`infrastructure/README.md`](infrastructure/README.md).
 
-Tests: 20 for the contract, 39 for the API, 29 for the web app, and 12 end-to-end
+Tests: 20 for the contract, 41 for the API, 32 for the web app, and 12 end-to-end
 tests, most of which create real Passkey wallets and move funds on Testnet.
 
 Two findings from that testing:
@@ -123,6 +123,75 @@ Two findings from that testing:
 - Adding a second Passkey to the same rule of an OpenZeppelin smart account
   makes *both* necessary for every transaction. A backup added that way locks
   the wallet, so each Passkey gets a rule of its own (`apps/web/src/lib/passkeys.ts`).
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph browser["Browser"]
+    web["Web app<br>Next.js, React"]
+    key["Passkey<br>fingerprint, face, or screen lock"]
+  end
+  subgraph server["StakeHabit server on Vercel"]
+    api["API<br>NestJS"]
+    jobs["Background jobs<br>results, payouts, events, reminders"]
+    db[("PostgreSQL<br>check-ins, sessions, history")]
+  end
+  relayer["OpenZeppelin relayer<br>pays the network fees"]
+  subgraph stellar["Stellar Testnet"]
+    wallets["Two smart accounts<br>one for each player"]
+    contract["StakeHabit contract<br>Soroban, Rust"]
+    tokens["XLM and USDC contracts"]
+  end
+
+  key -->|signs every stake| web
+  web -->|check-ins, signed calls| api
+  web -->|reads balances and results| stellar
+  api --> db
+  jobs --> db
+  api -->|allowed calls only| relayer
+  relayer --> wallets
+  wallets -->|create, join, cancel| contract
+  jobs -->|daily results, settlement| contract
+  contract -->|stakes in, payout out| tokens
+  contract -.->|events| jobs
+```
+
+One challenge from start to end:
+
+```mermaid
+sequenceDiagram
+  actor A as You
+  actor B as Your friend
+  participant S as API and jobs
+  participant C as StakeHabit contract
+  A->>C: create_challenge, stake deposited
+  A->>B: Link with a secret
+  B->>C: join_challenge with the secret, same stake
+  loop Every day
+    A->>S: Your number
+    B->>S: Their number
+    S->>C: submit_daily_result, met or missed
+  end
+  S->>C: finalize_challenge
+  C->>A: Both stakes, if you have more successful days
+```
+
+A fee-sponsoring relayer carries the calls of both players, which the second
+diagram leaves out.
+
+- **The money never touches our server.** The contract holds both stakes and can
+  only pay the two players. If a transfer fails, it keeps the amount for its
+  owner to claim.
+- **The score is on Stellar, the numbers are not.** The contract stores met or
+  missed for each day with a salted hash. The browser can compare the page with
+  it.
+- **The server is not needed for the payout.** One day after the end, anyone can
+  call `finalize_challenge`.
+
+The reasons behind these choices are in
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and what you still have to trust
+is in [`SECURITY.md`](SECURITY.md).
 
 ## Limits
 
