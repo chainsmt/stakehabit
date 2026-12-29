@@ -127,35 +127,32 @@ Two findings from that testing:
 ## Architecture
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
 flowchart TB
-  subgraph browser["Browser"]
-    web["Web app<br>Next.js, React"]
-    key["Passkey<br>fingerprint, face, or screen lock"]
-  end
-  subgraph server["StakeHabit server on Vercel"]
-    api["API<br>NestJS"]
-    jobs["Background jobs<br>results, payouts, events, reminders"]
-    db[("PostgreSQL<br>check-ins, sessions, history")]
-  end
-  relayer["OpenZeppelin relayer<br>pays the network fees"]
-  subgraph stellar["Stellar Testnet"]
-    wallets["Two smart accounts<br>one for each player"]
-    contract["StakeHabit contract<br>Soroban, Rust"]
-    tokens["XLM and USDC contracts"]
-  end
+  app["<b>Web app</b><br>Next.js, opened with a Passkey"]
+  api["<b>API and background jobs</b><br>NestJS on Vercel"]
+  db[("<b>PostgreSQL</b><br>check-ins, history")]
+  relayer["<b>OpenZeppelin relayer</b><br>pays the network fees"]
+  contract["<b>StakeHabit contract</b><br>Soroban, holds both stakes"]
+  tokens["<b>XLM and USDC contracts</b>"]
 
-  key -->|signs every stake| web
-  web -->|check-ins, signed calls| api
-  web -->|reads balances and results| stellar
-  api --> db
-  jobs --> db
-  api -->|allowed calls only| relayer
-  relayer --> wallets
-  wallets -->|create, join, cancel| contract
-  jobs -->|daily results, settlement| contract
-  contract -->|stakes in, payout out| tokens
-  contract -.->|events| jobs
+  app -->|"check-ins, and calls signed by the wallet"| api
+  api --- db
+  api -->|"create, join, cancel"| relayer
+  relayer -->|"from each player's smart account"| contract
+  api -->|"daily results, settlement"| contract
+  contract -->|"stakes in, payout out"| tokens
+
+  classDef ours fill:#15803d,stroke:#15803d,color:#ffffff
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+  classDef chain fill:#111827,stroke:#6b7280,color:#ffffff
+  class app,api ours
+  class db,relayer other
+  class contract,tokens chain
 ```
+
+Green runs on our server or in the browser, black runs on Stellar, and grey is
+what we use from others. The browser also reads balances and results directly from Stellar.
 
 One challenge from start to end:
 
