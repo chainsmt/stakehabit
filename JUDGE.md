@@ -4,6 +4,25 @@ StakeHabit is a duel over a daily habit. Two friends stake the same amount, both
 check in every day, and a Soroban contract pays the pool to the one with more
 successful days. It runs on Stellar Testnet.
 
+## Three minutes, one click, on the live site
+
+Open https://stakehabit-app.vercel.app/demo and press **Start the demo**. You need
+no wallet, no account, and no Passkey. Two scripted players then use the whole
+system in front of you:
+
+1. Each gets a new smart account, and signs in to our API with its Passkey.
+2. Both receive test XLM and stake 10 XLM in the contract.
+3. They report their pages for three days of 20 seconds. The page also asks the
+   contract for an early payout, which it refuses.
+4. The server job records six results and settles. The contract pays 20 XLM.
+5. Your browser compares all six results with Stellar.
+
+Thirteen transactions appear, each with a link. The accounts, the sponsored
+transactions, the sessions, and the job are the ones that people use. What is
+scripted: the two players and their numbers. Their Passkeys are keys in the
+page's memory, so nothing asks for your fingerprint. The code is in
+`apps/web/src/lib/showcase.ts`.
+
 ## Four minutes, alone, on the live site
 
 1. Open https://stakehabit-app.vercel.app/start, enter a name, and create a wallet.

@@ -8,6 +8,7 @@ stakes in a Soroban contract.
 **Links**
 
 - App: https://stakehabit-app.vercel.app
+- Demo that plays itself, one click and no wallet: https://stakehabit-app.vercel.app/demo
 - Code: https://github.com/chainsmt/stakehabit
 - Film (71 seconds, captions, no sound): https://github.com/chainsmt/stakehabit/blob/main/docs/film.mp4
 - Judge guide: https://github.com/chainsmt/stakehabit/blob/main/JUDGE.md
@@ -25,7 +26,11 @@ day. After the last day, a Soroban contract pays the pool to the one with more
 successful days. A tie returns both stakes. There is no referee to find and no
 claim step.
 
-You can try it alone in four minutes: open the app, create a wallet with a
+To see the whole system, open /demo and press start. Two scripted players open
+wallets, stake, check in, and get paid in about three minutes, with 13 real
+Testnet transactions. You need no wallet for it.
+
+You can also play yourself in four minutes: open the app, create a wallet with a
 Passkey, and press "Play a practice round". You stake 5 test XLM against our
 practice opponent, check in on two one-minute days, and receive the payout.
 Every step links to its transaction, and your browser can check the

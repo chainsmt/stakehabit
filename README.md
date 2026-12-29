@@ -6,7 +6,13 @@ Challenge a friend to a daily habit and stake XLM or USDC on it. Whoever has
 more successful days takes the pool; a tie returns both stakes.
 
 **Try it: https://stakehabit-app.vercel.app** (Stellar Testnet, so stakes have
-no real value). Press "Play a practice round" to see a whole challenge alone in
+no real value).
+
+**Watch the whole system run: https://stakehabit-app.vercel.app/demo.** One click, no
+wallet. Two scripted players open wallets, stake, check in, and get paid in about
+three minutes, with 13 real transactions.
+
+To play yourself, press "Play a practice round" to see a whole challenge alone in
 about four minutes, from an empty wallet to the payout.
 
 Judging this for Stellar Hacks: Full Orbit? Start with [JUDGE.md](JUDGE.md).
@@ -111,7 +117,7 @@ Practice contract, with one-minute days:
 Both run `contracts/stakehabit.wasm`, and `pnpm demo` checks that for the main
 one. All addresses are in [`infrastructure/README.md`](infrastructure/README.md).
 
-Tests: 20 for the contract, 41 for the API, 32 for the web app, and 12 end-to-end
+Tests: 20 for the contract, 44 for the API, 34 for the web app, and 13 end-to-end
 tests, most of which create real Passkey wallets and move funds on Testnet.
 
 Two findings from that testing:
