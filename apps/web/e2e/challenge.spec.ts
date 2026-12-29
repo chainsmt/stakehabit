@@ -75,7 +75,7 @@ async function checkIn(page: Page, value: string, note: string) {
   await form.getByRole('button', { name: 'Check in' }).click();
   await expect(
     form.getByRole('button', { name: 'Update check-in' }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 45_000 });
 }
 
 test('plays a challenge from invitation to payout', async ({ browser }) => {
@@ -106,7 +106,7 @@ test('plays a challenge from invitation to payout', async ({ browser }) => {
   await expect(creator.getByTestId('progress')).toContainText('Target met');
   await expect(friend.getByTestId('progress')).toContainText('8 to go');
 
-  // The API records both results and settles without anyone's help.
+  // The API has both days counted and settles without anyone's help.
   await expect(creator.getByText('You won 20 XLM.')).toBeVisible({
     timeout: 120_000,
   });

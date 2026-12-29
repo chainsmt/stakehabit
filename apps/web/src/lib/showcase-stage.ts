@@ -4,8 +4,8 @@ export type Player = (typeof PLAYERS)[number];
 export const STEPS = ['wallets', 'money', 'stakes', 'days', 'payout', 'check'] as const;
 export type Step = (typeof STEPS)[number];
 
-/** Two wallets, two top-ups, two stakes, six results, and the payout. */
-export const TRANSACTIONS = 13;
+/** Two wallets, top-ups, and stakes, six check-ins, three days, the payout. */
+export const TRANSACTIONS = 16;
 export const DAYS = 3;
 
 /** One thing that happened, shown alone. */
@@ -26,7 +26,7 @@ export interface Beat {
   player?: Player | undefined;
   title: string;
   detail: string;
-  /** Transaction on Stellar. */
+  /** Transaction on Stellar. Both results of a day share one. */
   hash?: string;
   /** In XLM. */
   amount?: number;

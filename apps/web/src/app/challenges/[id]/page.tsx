@@ -19,7 +19,7 @@ import lose from '@/images/payout-lose.webp';
 import tie from '@/images/payout-tie.webp';
 import win from '@/images/payout-win.webp';
 import type { Challenge, Side } from '@/lib/api';
-import { cancelChallenge, finalizeChallenge } from '@/lib/contract';
+import { cancelChallenge, closeDay, finalizeChallenge } from '@/lib/contract';
 import {
   describeGoal,
   describeStatus,
@@ -87,6 +87,7 @@ function ChallengeView({ id, address }: { id: string; address: string }) {
             <CheckinForm
               key={day.index}
               challenge={challenge}
+              address={address}
               day={day}
               saved={you?.days[day.index]}
               onSaved={refresh}
@@ -102,6 +103,9 @@ function ChallengeView({ id, address }: { id: string; address: string }) {
                 disabled={pending !== null}
                 onClick={() =>
                   void run('settle', async () => {
+                    for (const [index, { success }] of creator.days.entries()) {
+                      if (success === null) await closeDay(challenge, index);
+                    }
                     await finalizeChallenge(challenge);
                     await refresh();
                   })
@@ -137,7 +141,9 @@ function ChallengeView({ id, address }: { id: string; address: string }) {
                 today={day?.index ?? null}
               />
               <p className="mt-5 text-muted">
-                {t("All numbers are self-reported, not verified. StakeHabit's server records each day's result on Stellar after the day ends.", "Sayıların hepsi kişinin kendi beyanıdır, doğrulanmaz. StakeHabit sunucusu her günün sonucunu gün bittikten sonra Stellar'a kaydeder.")}
+                {challenge.referee
+                  ? t('All numbers are self-reported. Each of you signs your own days, and a contract on Stellar counts them. We cannot change the score.', "Sayıların hepsi kişinin kendi beyanıdır. Herkes kendi gününü imzalar, Stellar'daki bir sözleşme sayar. Skoru biz de değiştiremeyiz.")
+                  : t("All numbers are self-reported, not verified. StakeHabit's server records each day's result on Stellar after the day ends.", "Sayıların hepsi kişinin kendi beyanıdır, doğrulanmaz. StakeHabit sunucusu her günün sonucunu gün bittikten sonra Stellar'a kaydeder.")}
               </p>
             </section>
           )}

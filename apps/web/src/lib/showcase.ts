@@ -7,7 +7,9 @@ import {
   joinChallenge,
   readResult,
   readTarget,
+  refusesLateSignature,
   refusesPayout,
+  signDay,
 } from './contract';
 import { hexToBytes } from './hex';
 import { createInviteSecret } from './invite';
@@ -32,15 +34,17 @@ interface Wallet {
 }
 
 const POLL_MS = 2_500;
-/** Check-ins of a day, after its start. */
-const CHECK_IN_DELAY_MS: Record<Player, number> = { Ada: 2_000, Deniz: 6_000 };
+/** Check-ins of a day, after its start. The ledger clock is a little behind. */
+const CHECK_IN_DELAY_MS: Record<Player, number> = { Ada: 6_000, Deniz: 9_000 };
+/** After Deniz has missed day 2, and while day 3 is open. */
+const LATE = { missedDay: 1, delayMs: 20_000 };
 /** The payout normally takes half a minute after the last day. */
 const GIVE_UP_MS = 6 * 60_000;
 
 /**
  * Plays a whole challenge between two new wallets. Everything is real: the
  * smart accounts, the sponsored transactions, the sessions, the check-ins, and
- * the server job that records the results. Only the two people are scripted.
+ * the server job that asks for the count. Only the two people are scripted.
  */
 export async function runShowcase(
   show: {
@@ -179,7 +183,7 @@ export async function runShowcase(
   });
   await attempt(() => showEvents('stake', 2));
 
-  // 4. The days. The visits below also wake the job that records results.
+  // 4. The days. The visits below also wake the job that closes them.
   const start = Date.parse(challenge.startAt!) - clockOffset;
   const end = Date.parse(challenge.endAt!) - clockOffset;
   const day = (end - start) / challenge.durationDays;
@@ -196,11 +200,32 @@ export async function runShowcase(
   }).catch(() => {
     // Only an extra. The challenge goes on without it.
   });
-  const checkIns = [ada, deniz].map(async ({ name, token }) => {
+  void attempt(async () => {
+    const { missedDay, delayMs } = LATE;
+    await wait(start + (missedDay + 1) * day + delayMs - Date.now());
+    if (!(await refusesLateSignature(deniz.address, challenge, missedDay))) return;
+    show.beat({
+      id: 'late',
+      step: 'days',
+      kind: 'refused',
+      player: 'Deniz',
+      day: missedDay,
+      title: t('Can Deniz still repair day 2?', 'Deniz 2. günü düzeltebilir mi?'),
+      detail: t('Deniz tries to sign day 2 as reached. The contract refuses, because that day is over.', 'Deniz 2. günü tutmuş gibi imzalamayı deniyor. O gün bittiği için sözleşme reddediyor.'),
+    });
+  }).catch(() => {
+    // Only an extra as well.
+  });
+  const checkIns = [ada, deniz].map(async ({ name, address, token, kit }) => {
     for (const [index, value] of PLAN[name].entries()) {
       await wait(start + index * day + CHECK_IN_DELAY_MS[name] - Date.now());
+      let hash: string | undefined;
       try {
-        await attempt(() => showcaseApi.checkIn(token, draft.id, value));
+        const result = await attempt(() =>
+          signDay(address, challenge, { day: index, value }, kit),
+        );
+        hash = result?.hash;
+        await attempt(() => showcaseApi.checkIn(token, draft.id, value, result?.signed));
       } catch (error) {
         // The day counts as missed, as it would for a person.
         console.error(`${name} could not check in`, error);
@@ -214,17 +239,19 @@ export async function runShowcase(
         player: name,
         day: index,
         value,
-        title: t(`${name} read ${value} pages`, `${name} ${value} sayfa okudu`),
+        success: met,
+        ...(hash && { hash }),
+        title: t(`${name} read ${value} pages, and signs it`, `${name} ${value} sayfa okudu ve imzaladı`),
         detail: met
-          ? t('That reaches the target of 20. The number goes to our server, not to Stellar.', "20 sayfalık hedef tuttu. Sayı Stellar'a değil, sunucumuza gider.")
-          : t('That is below the target of 20, so this day will not count.', '20 sayfalık hedefin altında, bu gün sayılmayacak.'),
+          ? t('The signature goes to Stellar: target reached. The number goes to our server only.', "İmza Stellar'a gider: hedef tuttu. Sayının kendisi yalnızca sunucumuza gider.")
+          : t('That is below the target of 20. Deniz signs that too, so this day will not count.', '20 sayfalık hedefin altında. Deniz bunu da imzaladı, bu gün sayılmayacak.'),
       });
     }
   });
   // Handled here, so that a stopped run does not report them as unhandled.
   const allCheckIns = Promise.allSettled(checkIns);
 
-  // 5. The server job records the last day and calls for the payout.
+  // 5. The server job asks for the last count and for the payout.
   while (challenge.status !== 'settled') {
     signal.throwIfAborted();
     if (Date.now() > end + GIVE_UP_MS) {
@@ -265,7 +292,7 @@ export async function runShowcase(
     detail:
       wrong.length > 0
         ? wrong.join('; ')
-        : t('Your browser checked them, so you do not have to trust our server.', 'Bunu tarayıcın kontrol etti, sunucumuza güvenmen gerekmez.'),
+        : t('Your browser checked them, and the players signed them. Our server decided nothing.', 'Tarayıcın kontrol etti, oyuncular imzaladı. Sunucumuz hiçbir şeye karar vermedi.'),
   });
 }
 
@@ -337,7 +364,7 @@ function describe(
         title: success
           ? t(`${player} gets a point for day ${day + 1}`, `${player} ${day + 1}. günden puan aldı`)
           : t(`${player} gets no point for day ${day + 1}`, `${player} ${day + 1}. günden puan alamadı`),
-        detail: t('Our server records the result on Stellar. After that, nobody can change it.', "Sunucumuz sonucu Stellar'a kaydeder. Sonrasında kimse değiştiremez."),
+        detail: t('The contract counts what each player signed. Our server cannot change it.', 'Sözleşme, oyuncuların imzaladığını sayar. Sunucumuz bunu değiştiremez.'),
       };
     }
     case 'challenge_settled': {

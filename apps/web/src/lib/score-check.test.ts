@@ -4,7 +4,7 @@ import type { Day, Side } from './api';
 import { checkScore, type ChainResult } from './score-check';
 
 const TARGET = 20n;
-/** Like VerificationJob.close in the API. */
+/** Like hashNumber in the API. */
 const hash = (address: string, day: number, value: number | null) =>
   createHash('sha256')
     .update(JSON.stringify(['ab', address, day, value, 'salt']))
@@ -66,4 +66,23 @@ test('skips players who closed their account', async () => {
   expect(
     await checkScore(challenge, TARGET, chain({ Ada: [25] })),
   ).toEqual({ matching: 1, wrong: [], skipped: 1 });
+});
+
+test('a day without a signature is missed, and nothing else', async () => {
+  const unsigned: Day = { value: null, note: '', success: false, salt: null };
+  const challenge = {
+    inviteHash: 'ab',
+    creator: side('Ada', [unsigned, { ...unsigned, value: 25, success: true }]),
+    opponent: side('Deniz', [unsigned]),
+  };
+  const read = async (address: string) => ({
+    success: false,
+    // Deniz signed something, but the page does not know the number.
+    proofHash: address === 'Deniz' ? 'ff' : '0'.repeat(64),
+  });
+  expect(await checkScore(challenge, TARGET, read)).toEqual({
+    matching: 1,
+    wrong: ['Ada, day 2'],
+    skipped: 1,
+  });
 });

@@ -239,7 +239,7 @@ function NewChallengeForm({ address, start }: { address: string; start: Draft })
           )}
           <ErrorMessage>{error}</ErrorMessage>
           <p className="text-sm text-muted">
-            {t("Check-ins are self-reported and your friend cannot reject them. Only challenge someone you trust. StakeHabit's server records each day's result on Stellar. Your stake is locked until the challenge ends, or until you cancel before your friend joins.", "Sonuçları herkes kendisi girer ve arkadaşın seninkini reddedemez. Yalnızca güvendiğin birine meydan oku. Her günün sonucunu StakeHabit sunucusu Stellar'a kaydeder. Yatırdığın miktar düello bitene ya da sen arkadaşın katılmadan iptal edene kadar kilitlenir.")}
+            {t("Check-ins are self-reported and your friend cannot reject them. Only challenge someone you trust. You each sign your own days, and a contract on Stellar counts them. Your stake is locked until the challenge ends, or until you cancel before your friend joins.", "Sonuçları herkes kendisi girer ve arkadaşın seninkini reddedemez. Yalnızca güvendiğin birine meydan oku. Herkes kendi gününü imzalar, Stellar'daki bir sözleşme sayar. Yatırdığın miktar düello bitene ya da sen arkadaşın katılmadan iptal edene kadar kilitlenir.")}
           </p>
         </aside>
       </form>

@@ -21,13 +21,18 @@ function getRoutes({ kind, player }: Beat): [from: Place, to: Place][] {
     case 'money':
       return to.map((name) => ['faucet', name]);
     case 'session':
-    case 'checkin':
       return to.map((name) => [name, 'server']);
+    case 'checkin':
+      // The number and the signature go different ways.
+      return to.flatMap((name): [Place, Place][] => [
+        [name, 'server'],
+        [name, 'contract'],
+      ]);
     case 'stake':
       return to.map((name) => [name, 'contract']);
     case 'refused':
+      return [[player ?? 'server', 'contract']];
     case 'result':
-      return [['server', 'contract']];
     case 'payout':
       return to.map((name) => ['contract', name]);
     default:
@@ -54,7 +59,7 @@ export function ShowcaseStage({
   sending: Player[];
   /** Zero-based day that is open now. */
   today: number | null;
-  /** Zero-based day whose results the server is sending to Stellar. */
+  /** Zero-based day that the server is asking the contract to count. */
   recording: number | null;
   done: boolean;
 }) {
@@ -97,7 +102,9 @@ export function ShowcaseStage({
           </p>
           <p className="text-white/85">
             {refused
-              ? t('Refused: too early', 'Reddedildi: erken')
+              ? beat.player
+                ? t('Refused: too late', 'Reddedildi: geç')
+                : t('Refused: too early', 'Reddedildi: erken')
               : stage.pool > 0
                 ? t('locked until the end', 'sonuna kadar kilitli')
                 : done
@@ -121,15 +128,15 @@ export function ShowcaseStage({
           className={`text-sm ${recording === null ? 'text-muted max-sm:hidden' : 'font-semibold text-you motion-safe:animate-pulse'}`}
         >
           {recording === null
-            ? t('stores pages, records scores', 'sayfaları tutar, skoru yazar')
-            : t(`sending day ${recording + 1} to Stellar`, `${recording + 1}. günü kaydediyor`)}
+            ? t('stores the pages, not the score', 'sayfaları tutar, skoru değil')
+            : t(`asks to count day ${recording + 1}`, `${recording + 1}. günü saydırıyor`)}
         </p>
       </div>
       {beat &&
         flight !== null &&
         routes.map(([from, to]) => (
           <Flight key={`${beat.id}-${to}`} stage={root} from={from} to={to} duration={flight}>
-            <Payload beat={beat} />
+            <Payload beat={beat} to={to} />
           </Flight>
         ))}
     </div>
@@ -271,11 +278,11 @@ function Coin({ className }: { className: string }) {
   );
 }
 
-function Payload({ beat }: { beat: Beat }): ReactNode {
+function Payload({ beat, to }: { beat: Beat; to: Place }): ReactNode {
   const { kind, amount, player, value, day = 0, success } = beat;
   const chip =
     'flex items-center gap-2 rounded-full px-4 py-2 font-bold whitespace-nowrap shadow-[0_6px_16px_rgb(17_24_39/.3)] sm:px-5 sm:py-2.5 sm:text-xl';
-  const color = player === 'Ada' ? 'bg-you text-on-you' : 'bg-ink text-paper';
+  const color = player === 'Ada' ? 'bg-you text-on-you' : 'bg-ink text-paper ring-1 ring-paper/40';
   switch (kind) {
     case 'money':
     case 'stake':
@@ -294,7 +301,12 @@ function Payload({ beat }: { beat: Beat }): ReactNode {
         </span>
       );
     case 'checkin':
-      return (
+      return to === 'contract' ? (
+        <span className={`${chip} bg-paper`}>
+          <KeyIcon className="size-5" />
+          {success ? t('Signed: reached', 'İmza: tuttu') : t('Signed: missed', 'İmza: kaçtı')}
+        </span>
+      ) : (
         <span className={`${chip} ${color}`}>{t(`${value} pages`, `${value} sayfa`)}</span>
       );
     case 'result':
@@ -305,7 +317,7 @@ function Payload({ beat }: { beat: Beat }): ReactNode {
         </span>
       );
     case 'refused':
-      return <span className={`${chip} bg-alert text-white`}>{t('Pay now?', 'Şimdi öde?')}</span>;
+      return <span className={`${chip} bg-alert text-white`}>{player ? t(`Day ${day + 1} reached?`, `${day + 1}. gün tuttu?`) : t('Pay now?', 'Şimdi öde?')}</span>;
     default:
       return null;
   }

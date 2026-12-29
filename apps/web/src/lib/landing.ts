@@ -137,7 +137,7 @@ export const en: LandingCopy = {
     ],
     outage: [
       'What if StakeHabit goes offline?',
-      'One day after the end, anyone can trigger the payout on Stellar. The days recorded until then decide it.',
+      'The days you both signed are on Stellar already. After the last one, anyone can have them counted and trigger the payout.',
     ],
   },
   compare: {
@@ -165,14 +165,14 @@ export const en: LandingCopy = {
       ['The contract pays 10 XLM to the winner, 5 seconds later', hashes[3]],
     ],
     terminal:
-      'This plays a challenge between two new accounts and tries to break the rules eight times. The contract refuses all eight.',
+      'This plays a challenge between two new accounts and tries to break the rules eleven times, twice as our own server. All eleven fail.',
     code: 'Read the code',
   },
   trust: {
     title: 'What you have to trust',
     items: [
       ['Your friend', 'Numbers are self-reported and nobody checks them. Play with someone whose word you take.'],
-      ['Our server, for the score', 'It records who reached the target each day. It cannot take the stakes or change a recorded day, and your browser can check every result against Stellar.'],
+      ['Not our server', 'Each of you signs your own days with a fingerprint, and a contract counts them. We cannot touch the score or the stakes.'],
       ['Code without an audit', 'So it runs on Stellar Testnet only, and the stakes have no real value.'],
     ],
   },
@@ -244,7 +244,7 @@ export const tr: LandingCopy = {
     ],
     outage: [
       'StakeHabit kapanırsa ne olur?',
-      "Bitişten bir gün sonra ödemeyi Stellar üzerinde herkes başlatabilir. O ana kadar kaydedilen günler sonucu belirler.",
+      "İkinizin imzaladığı günler zaten Stellar'da. Son günden sonra onları herkes saydırabilir ve ödemeyi başlatabilir.",
     ],
   },
   compare: {
@@ -272,14 +272,14 @@ export const tr: LandingCopy = {
       ['Sözleşme 5 saniye sonra kazanana 10 XLM öder', hashes[3]],
     ],
     terminal:
-      'Bu komut iki yeni hesap arasında bir düello oynatır ve kuralları sekiz kez bozmaya çalışır. Sözleşme sekizini de reddeder.',
+      'Bu komut iki yeni hesap arasında bir düello oynatır ve kuralları on bir kez bozmaya çalışır, ikisinde bizim sunucumuz olarak. Hiçbiri başaramaz.',
     code: 'Kodu incele',
   },
   trust: {
     title: 'Neye güvenmen gerekiyor?',
     items: [
       ['Arkadaşına', 'Sayıları herkes kendisi girer, kimse denetlemez. Sözüne güvendiğin biriyle oyna.'],
-      ['Skor için sunucumuza', 'Hedefi kimin tutturduğunu her gün o kaydeder. Parayı alamaz, kaydedilmiş bir günü değiştiremez. Tarayıcın da her sonucu Stellar ile karşılaştırabilir.'],
+      ['Sunucumuza değil', 'Herkes kendi gününü parmak iziyle imzalar, bir sözleşme sayar. Skora da paraya da dokunamayız.'],
       ['Denetlenmemiş koda', "Bu yüzden yalnızca Stellar Testnet'te çalışır ve yatırılanların gerçek değeri yoktur."],
     ],
   },

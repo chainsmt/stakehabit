@@ -43,7 +43,7 @@ export default function PrivacyPage() {
             </p>
             <p>
               Stellar is a public network. Anyone can see your wallet address,
-              balances, stakes, and whether each day was successful. Your name,
+              balances, stakes, when you check in, and whether each day was successful. Your name,
               the numbers you report, and your notes are never written to
               Stellar.
             </p>

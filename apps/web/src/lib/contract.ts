@@ -7,9 +7,9 @@ import {
   type TokenCode,
 } from './config';
 import { bytesToHex, hexToBytes } from './hex';
-import type { ChainResult } from './score-check';
+import { proofHash, type ChainResult } from './score-check';
 import { getKit, requireSuccess } from './kit';
-import type { Draft, HeldPayout, NewChallenge, Terms } from './api';
+import type { Draft, HeldPayout, NewChallenge, SignedDay, Terms } from './api';
 import { t } from './language';
 import { patient } from './patient-rpc';
 
@@ -27,6 +27,18 @@ interface StakeHabitClient {
   claim: Call<{ recipient: string; token: string }>;
   get_challenge: Call<{ id: Uint8Array }>;
   get_result: Call<{ id: Uint8Array; participant: string; day: number }>;
+}
+
+interface RefereeClient {
+  check_in: Call<{
+    stakehabit: string;
+    id: Uint8Array;
+    player: string;
+    day: number;
+    met: boolean;
+    proof_hash: Uint8Array;
+  }>;
+  close_day: Call<{ stakehabit: string; id: Uint8Array; day: number }>;
 }
 
 interface TokenClient {
@@ -98,6 +110,7 @@ export async function createChallenge(
 }
 
 type OnChain = Pick<Terms, 'contractAddress' | 'inviteHash'>;
+type Refereed = OnChain & Pick<Terms, 'referee'>;
 
 function target({ contractAddress, inviteHash }: OnChain) {
   return { id: hexToBytes(inviteHash), client: getClient(contractAddress) };
@@ -157,6 +170,86 @@ export async function cancelChallenge(challenge: OnChain): Promise<string> {
 export async function finalizeChallenge(challenge: OnChain): Promise<string> {
   const { id, client } = target(challenge);
   return submit((await client).finalize_challenge({ id }));
+}
+
+const DAY_OPEN_ATTEMPTS = 8;
+const DAY_OPEN_WAIT_MS = 1_500;
+
+function isDayNotOpen({ simulation }: contract.AssembledTransaction<unknown>) {
+  return (
+    simulation !== undefined &&
+    rpc.Api.isSimulationError(simulation) &&
+    simulation.error.includes('Error(Contract, #101)')
+  );
+}
+
+/**
+ * Signs the player's own result for an open day. Stellar gets whether the
+ * target was met and a salted hash. The number itself goes to our server only.
+ */
+export async function signDay(
+  address: string,
+  challenge: Refereed & Pick<Terms, 'dailyTarget'>,
+  { day, value }: { day: number; value: number },
+  kit = getKit(),
+): Promise<{ signed: SignedDay; hash: string } | null> {
+  const { referee, contractAddress, inviteHash, dailyTarget } = challenge;
+  if (!referee) return null;
+  const salt = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
+  const proof = await proofHash(inviteHash, address, day, value, salt);
+  const client = await getClient<RefereeClient>(referee);
+  const build = () =>
+    client.check_in({
+      stakehabit: contractAddress,
+      id: hexToBytes(inviteHash),
+      player: address,
+      day,
+      met: value >= dailyTarget,
+      proof_hash: hexToBytes(proof),
+    });
+  let transaction = await build();
+  // The clock of Stellar is some seconds behind, so a day opens there later.
+  // Waiting here comes before the Passkey prompt.
+  for (let i = 0; i < DAY_OPEN_ATTEMPTS && isDayNotOpen(transaction); i++) {
+    await new Promise((resolve) => setTimeout(resolve, DAY_OPEN_WAIT_MS));
+    transaction = await build();
+  }
+  const hash = await submit(Promise.resolve(transaction), kit);
+  return { signed: { day, salt }, hash };
+}
+
+/** Whether the referee refuses to change a day that is over. Sends nothing. */
+export async function refusesLateSignature(
+  address: string,
+  { referee, contractAddress, inviteHash }: Refereed,
+  day: number,
+): Promise<boolean> {
+  if (!referee) return false;
+  const client = await getClient<RefereeClient>(referee);
+  const { result } = await client.check_in({
+    stakehabit: contractAddress,
+    id: hexToBytes(inviteHash),
+    player: address,
+    day,
+    met: true,
+    proof_hash: new Uint8Array(32),
+  });
+  return (result as contract.Result<void>).isErr();
+}
+
+/** Has the referee count what both players signed. Anyone can do this. */
+export async function closeDay(challenge: Refereed, day: number): Promise<void> {
+  const { referee, contractAddress, inviteHash } = challenge;
+  if (!referee) return;
+  const client = await getClient<RefereeClient>(referee);
+  try {
+    await submit(
+      client.close_day({ stakehabit: contractAddress, id: hexToBytes(inviteHash), day }),
+    );
+  } catch (cause) {
+    // Somebody else, usually our server, was faster.
+    if (!String(cause).includes('Error(Contract, #18)')) throw cause;
+  }
 }
 
 export async function claimPayout(

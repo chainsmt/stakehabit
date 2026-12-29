@@ -37,10 +37,11 @@ export default function TermsPage() {
               someone you trust.
             </p>
             <p>
-              StakeHabit&apos;s server records each day&apos;s result on
-              Stellar, so you also trust it to record results correctly. It can
-              influence who wins, but it can never send a stake to anyone other
-              than the two of you.
+              You sign each of your days with your Passkey, and a contract on
+              Stellar counts them. StakeHabit cannot add, change, or hold back a
+              result. We added this on 29 December 2026. In challenges created
+              before, StakeHabit&apos;s server records the results, so there you
+              trust it to do that correctly.
             </p>
           </>,
         ],

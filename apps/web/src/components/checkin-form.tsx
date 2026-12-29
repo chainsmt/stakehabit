@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { api, type Challenge, type Day } from '@/lib/api';
+import { signDay } from '@/lib/contract';
 import { formatNumber, formatTime } from '@/lib/describe';
 import { t } from '@/lib/language';
 import { useAction } from '@/lib/use-action';
@@ -14,12 +15,15 @@ const MAX = 1_000_000_000;
 /** Mount with a key per day, so a new day starts with an empty form. */
 export function CheckinForm({
   challenge,
+  address,
   day,
   saved,
   onSaved,
   compact = false,
 }: {
   challenge: Challenge;
+  /** Wallet that signs the check-in. */
+  address: string;
   day: { index: number; closesAt: number };
   saved: Day | undefined;
   onSaved: () => Promise<void>;
@@ -44,7 +48,13 @@ export function CheckinForm({
       onSubmit={(event) => {
         event.preventDefault();
         void run('check in', async () => {
-          await api.checkIn(challenge.id, { value: Number(value), note: note.trim() });
+          const number = Number(value);
+          const result = await signDay(address, challenge, { day: day.index, value: number });
+          await api.checkIn(challenge.id, {
+            value: number,
+            note: note.trim(),
+            signed: result?.signed,
+          });
           await onSaved();
         });
       }}
@@ -82,10 +92,15 @@ export function CheckinForm({
             <Submit pending={pending !== null} saved={done !== null} />
           </div>
           <p className="mt-4 text-muted">
-            {t(
-              `Self-reported, not verified. You can change it until ${closes}.`,
-              `Kendi beyanın, doğrulanmaz. Değiştirebileceğin son an: ${closes}.`,
-            )}
+            {challenge.referee
+              ? t(
+                  `You sign it with your Passkey, and only your signature can give you the day. You can change it until ${closes}.`,
+                  `Passkey'inle imzalarsın ve günü sana yalnızca kendi imzan yazdırabilir. Değiştirebileceğin son an: ${closes}.`,
+                )
+              : t(
+                  `Self-reported, not verified. You can change it until ${closes}.`,
+                  `Kendi beyanın, doğrulanmaz. Değiştirebileceğin son an: ${closes}.`,
+                )}
           </p>
         </>
       )}
@@ -103,7 +118,7 @@ function Submit({ pending, saved }: { pending: boolean; saved: boolean }) {
       disabled={pending}
     >
       {pending
-        ? t('Saving', 'Kaydediliyor')
+        ? t('Signing', 'İmzalanıyor')
         : saved
           ? t('Update check-in', 'Sonucu güncelle')
           : t('Check in', 'Sonucu gir')}

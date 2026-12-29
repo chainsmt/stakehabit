@@ -64,7 +64,9 @@ function CheckScore({ challenge }: { challenge: Challenge }) {
   return (
     <div className="mt-3 border-t border-line pt-4">
       <p className="text-muted">
-        {t('Our server records the results. Your browser can read them from Stellar and compare them with the numbers above.', "Sonuçları sunucumuz kaydeder. Tarayıcın onları Stellar'dan okuyup yukarıdaki sayılarla karşılaştırabilir.")}
+        {challenge.referee
+          ? t('A contract counted what you both signed. Your browser can read the results from Stellar and compare them with the numbers above.', "İkinizin imzaladıklarını bir sözleşme saydı. Tarayıcın sonuçları Stellar'dan okuyup yukarıdaki sayılarla karşılaştırabilir.")
+          : t('Our server records the results. Your browser can read them from Stellar and compare them with the numbers above.', "Sonuçları sunucumuz kaydeder. Tarayıcın onları Stellar'dan okuyup yukarıdaki sayılarla karşılaştırabilir.")}
       </p>
       <Button
         variant="secondary"
@@ -108,8 +110,8 @@ function CheckResult({ matching, wrong, skipped }: ScoreCheck) {
       {skipped > 0 && (
         <p className="mt-1 text-muted">
           {t(
-            `${skipped} could not be checked, because the player closed their account.`,
-            `${skipped} sonuç kontrol edilemedi, çünkü oyuncu hesabını kapatmış.`,
+            `${skipped} could not be checked, because this page does not have the number.`,
+            `${skipped} sonuç kontrol edilemedi, çünkü sayısı bu sayfada yok.`,
           )}
         </p>
       )}

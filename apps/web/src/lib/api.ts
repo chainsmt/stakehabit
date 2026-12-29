@@ -45,6 +45,17 @@ export interface Terms {
   endAt: string | null;
   /** Against our own account, with one-minute days. */
   practice: boolean;
+  /**
+   * Contract that counts the days the players sign. Null in older challenges,
+   * where our server records the results.
+   */
+  referee: string | null;
+}
+
+/** Shows our server which number belongs to a signed check-in. */
+export interface SignedDay {
+  day: number;
+  salt: string;
 }
 
 export interface Challenge extends Terms {
@@ -141,6 +152,8 @@ const TURKISH_ERRORS: Record<string, string> = {
   'The server could not complete the request. Try again.':
     'Sunucu isteği tamamlayamadı. Tekrar dene.',
   'There is no open day to check in for': 'Şu an sonuç girilecek açık bir gün yok',
+  'This number is not signed on Stellar':
+    "Bu sayının imzası Stellar'da görünmüyor. Tekrar dene.",
   'This Passkey does not control the wallet': 'Bu Passkey cüzdanı kontrol etmiyor',
   'This Passkey is new here': 'Bu Passkey burada yeni. Adını yazıp tekrar dene.',
   'You are not part of this challenge': 'Bu düelloda değilsin',
@@ -241,7 +254,10 @@ export const api = {
     ),
   challenge: (id: string) => 
     request<Challenge>(`/challenges/${id}`).then(translatePractice),
-  checkIn: (id: string, body: { value: number; note: string }) =>
+  checkIn: (
+    id: string,
+    body: { value: number; note: string; signed?: SignedDay | undefined },
+  ) =>
     request<void>(`/challenges/${id}/checkins/today`, body, 'PUT'),
   invite: (id: string) => request<Invite>(`/invites/${id}`),
   createDraft: (body: NewChallenge) =>
@@ -278,6 +294,6 @@ export const showcaseApi = {
     ),
   challenge: (token: string, id: string) =>
     request<Challenge>(`/challenges/${id}`, undefined, 'GET', token),
-  checkIn: (token: string, id: string, value: number) =>
-    request<void>(`/challenges/${id}/checkins/today`, { value }, 'PUT', token),
+  checkIn: (token: string, id: string, value: number, signed?: SignedDay) =>
+    request<void>(`/challenges/${id}/checkins/today`, { value, signed }, 'PUT', token),
 };

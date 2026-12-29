@@ -55,6 +55,7 @@ export function TodayCard({
         <CheckinForm
           key={day.index}
           challenge={challenge}
+          address={you.address ?? ''}
           day={day}
           saved={you.days[day.index]}
           onSaved={onSaved}

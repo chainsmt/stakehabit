@@ -5,10 +5,10 @@ import { parseEnv } from 'node:util';
 // Not loaded into process.env, because PORT there is meant for the API.
 const apiEnv = parseEnv(readFileSync('../api/.env', 'utf8'));
 
-// A `smoke` deployment with 45-second days. It must accept VERIFIER_SECRET.
+// A `smoke` deployment with 45-second days, for the referee in that file.
 export const SMOKE_CONTRACT =
   apiEnv.SMOKE_CONTRACT_ID ??
-  'CAJMCBAVJB4VETMEQIKBENIA5PC6OSLNRMTOFSFH6P5ZXHPX44K6BGOQ';
+  'CBP7UWKJWF7ZOJNVLHJ52Y6RIUL7DHOQF4RLFHGNE5KOQKUPT4O7EZIL';
 
 // Runs against Stellar Testnet and needs apps/api/.env. Stop a running API
 // first: the tests start their own with the smoke contract.
@@ -22,6 +22,8 @@ export default defineConfig({
       command: 'pnpm --filter @stakehabit/api build && pnpm --filter @stakehabit/api start',
       port: 4000,
       env: { STAKEHABIT_CONTRACT_ID: SMOKE_CONTRACT },
+      // A killed API keeps its job lease, and the next run would wait for it.
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 20_000 },
     },
     {
       command: 'pnpm build && pnpm start',

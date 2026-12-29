@@ -1,13 +1,16 @@
 import { t } from './language';
 
-/** StakeHabit contract errors a person can run into, by code. */
+/** Contract errors a person can run into, by code. */
 const getContractErrors = (): Record<string, string> => ({
   3: t('New challenges are paused right now. Existing stakes are safe.', 'Yeni düellolar şu an durduruldu. Yatırılmış olanlar güvende.'),
   11: t('This invitation has expired.', 'Bu davetin süresi doldu.'),
   12: t('This invitation link is not valid. Ask your friend for the full link.', 'Bu davet linki geçerli değil. Arkadaşından tam linki iste.'),
   13: t('You cannot join your own challenge. Send the link to a friend.', 'Kendi düellona katılamazsın. Linki bir arkadaşına gönder.'),
+  16: t('This day is not over yet. Try again in a moment.', 'Bu gün henüz bitmedi. Birazdan tekrar dene.'),
   19: t('Daily results are still being recorded. Try again in a few minutes.', 'Günlük sonuçlar hâlâ kaydediliyor. Birkaç dakika sonra tekrar dene.'),
   20: t('There is nothing to claim.', 'Alınacak bir şey yok.'),
+  // Of the referee.
+  101: t('This day is already over, so it can no longer be signed.', 'Bu gün bitti, artık imzalanamaz.'),
 });
 
 export function describeError(error: unknown): string {

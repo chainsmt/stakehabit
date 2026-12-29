@@ -238,7 +238,7 @@ function getDayWait(schedule: Schedule | null, now: number, last: Beat | undefin
     return {
       step: 'days',
       title: t('The three days are over', 'Üç gün bitti'),
-      detail: t('Our server records the last results on Stellar. Then the contract pays.', "Sunucumuz son sonuçları Stellar'a kaydediyor. Sonra sözleşme ödeme yapacak."),
+      detail: t('The contract counts the last signatures and pays.', 'Sözleşme son imzaları sayıyor ve ödemeyi yapacak.'),
     };
   }
   const day = getDay(schedule, now)?.day ?? null;
@@ -246,12 +246,12 @@ function getDayWait(schedule: Schedule | null, now: number, last: Beat | undefin
     ? {
         step: 'days',
         title: t('The first day starts in a moment', 'İlk gün başlamak üzere'),
-        detail: t('The goal is 20 pages a day for three days. A day lasts 20 seconds here.', 'Hedef, üç gün boyunca günde 20 sayfa. Burada bir gün 20 saniye sürüyor.'),
+        detail: t('The goal is 20 pages a day for three days. A day lasts 30 seconds here.', 'Hedef, üç gün boyunca günde 20 sayfa. Burada bir gün 30 saniye sürüyor.'),
       }
     : {
         step: 'days',
         title: t(`Day ${day + 1} of ${DAYS}`, `${DAYS} günün ${day + 1}. günü`),
-        detail: t('Both have to read 20 pages before the day ends. Results are recorded after it.', 'İkisi de gün bitmeden 20 sayfa okumalı. Sonuçlar gün bitince kaydedilir.'),
+        detail: t('Both have to read 20 pages before the day ends. Each of them signs the result.', 'İkisi de gün bitmeden 20 sayfa okumalı. Herkes kendi sonucunu imzalar.'),
       };
 }
 
@@ -275,8 +275,8 @@ function Intro({ available, onStart }: { available: boolean; onStart: () => void
         <h1 className={titleClass}>{t('Watch a whole duel', 'Baştan sona bir düello izle')}</h1>
         <p className="mt-1 text-muted sm:text-lg">
           {t(
-            'Two scripted players, about three minutes, and 13 real transactions on Stellar Testnet. You need no wallet.',
-            'İki otomatik oyuncu, yaklaşık üç dakika ve Stellar Testnet’te 13 gerçek işlem. Cüzdan gerekmez.',
+            'Two scripted players, about three minutes, and 16 real transactions on Stellar Testnet. You need no wallet.',
+            'İki otomatik oyuncu, yaklaşık üç dakika ve Stellar Testnet’te 16 gerçek işlem. Cüzdan gerekmez.',
           )}
         </p>
         {!available && (
@@ -369,7 +369,9 @@ function Progress({
 
 /** One mark for every transaction, filled when Stellar has confirmed it. */
 function Transactions({ beats, sending }: { beats: Beat[]; sending: boolean }) {
-  const confirmed = beats.filter(({ hash }) => hash);
+  const confirmed = beats.filter(
+    ({ hash }, index) => hash && beats.findIndex((beat) => beat.hash === hash) === index,
+  );
   const latest = confirmed.at(-1);
   return (
     <section aria-label={t('Transactions', 'İşlemler')}>
