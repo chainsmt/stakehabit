@@ -25,7 +25,11 @@ import { hashTerms, tokenCode, type CreateInput } from './terms.js';
 const DRAFT_CHECK_MS = 60 * 60_000;
 const STATUSES = ['open', 'active', 'settled', 'cancelled'] as const;
 export const withParticipants = {
-  participants: { include: { user: { include: { wallet: true } } } },
+  // Always the creator first, so results are recorded in the same order.
+  participants: {
+    include: { user: { include: { wallet: true } } },
+    orderBy: { role: 'asc' },
+  },
   checkins: { orderBy: { dayIndex: 'asc' } },
 } satisfies Prisma.ChallengeInclude;
 export type ChallengeRow = Prisma.ChallengeGetPayload<{
