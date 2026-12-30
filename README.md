@@ -94,6 +94,14 @@ The app shows the two offers in random order and keeps counting in public at
 >
 > Asher Zeqi, developer, [on X](https://x.com/AZeqi94221/status/2138307188309586305), quoted with permission
 
+> "I also like that you say plainly what people still have to trust."
+>
+> [@IamAlikeX](https://x.com/IamAlikeX), also building for Full Orbit, quoted with permission
+
+The two of us tried each other's projects. They also wondered what stops a friend
+from lying, and [the guide](https://stakehabit-app.vercel.app/try) has answered
+that above its Start button since the same evening.
+
 ## What it can change
 
 - **For people:** a reason to start. A deposit alone can only cost you money. In a
