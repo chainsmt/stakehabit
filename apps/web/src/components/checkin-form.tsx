@@ -30,7 +30,10 @@ export function CheckinForm({
   /** Only the number, for lists. A saved note stays as it is. */
   compact?: boolean;
 }) {
-  const [value, setValue] = useState(saved?.value?.toString() ?? '');
+  const [value, setValue] = useState(
+    // In a practice round the number is made up, so nobody has to type one.
+    String(saved?.value ?? (challenge.practice ? challenge.dailyTarget : '')),
+  );
   const [note, setNote] = useState(saved?.note ?? '');
   const { pending, error, run } = useAction();
   const { dailyTarget, targetUnit, durationDays } = challenge;
@@ -81,15 +84,17 @@ export function CheckinForm({
       </div>
       {!compact && (
         <>
-          <div className="mt-4">
-            <Field
-              label={t('Note', 'Not')}
-              maxLength={200}
-              hint={t('Optional. Your friend can see it.', 'İsteğe bağlı. Arkadaşın görebilir.')}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </div>
+          {!challenge.practice && (
+            <div className="mt-4">
+              <Field
+                label={t('Note', 'Not')}
+                maxLength={200}
+                hint={t('Optional. Your friend can see it.', 'İsteğe bağlı. Arkadaşın görebilir.')}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+              />
+            </div>
+          )}
           <div className="mt-5">
             <Submit pending={pending !== null} saved={done !== null} />
           </div>

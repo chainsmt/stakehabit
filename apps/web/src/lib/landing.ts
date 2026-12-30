@@ -81,7 +81,7 @@ export const en: LandingCopy = {
   title: 'Keep the habit or pay your friend',
   intro:
     'You and a friend stake the same amount on a daily goal. Whoever keeps it on more days gets both stakes.',
-  start: 'Try it alone in four minutes',
+  start: 'Try it alone in three minutes',
   open: 'Open my challenges',
   watch: 'Watch the live demo',
   startNote: 'Free test money. No extension and no seed phrase.',
@@ -191,7 +191,7 @@ export const tr: LandingCopy = {
   title: 'Ya alışkanlığını sürdür ya arkadaşına öde',
   intro:
     'Arkadaşınla günlük bir hedefe aynı miktarı yatırırsınız. Hedefi daha çok gün tutturan ikisini de alır.',
-  start: 'Dört dakikada tek başına dene',
+  start: 'Üç dakikada tek başına dene',
   open: 'Düellolarımı aç',
   watch: 'Canlı demoyu izle',
   startNote: 'Test parası ücretsiz. Eklenti ve gizli kelimeler yok.',

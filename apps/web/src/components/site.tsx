@@ -9,7 +9,7 @@ import { useWallet } from './wallet-provider';
 const copy = {
   en: {
     demo: 'Live demo',
-    guide: 'Four-minute guide',
+    guide: 'Three-minute guide',
     guideHref: '/try',
     feedback: 'Tell us what you think',
     how: 'How it works',
@@ -21,7 +21,7 @@ const copy = {
   },
   tr: {
     demo: 'Canlı demo',
-    guide: 'Dört dakikalık rehber',
+    guide: 'Üç dakikalık rehber',
     guideHref: '/dene',
     feedback: 'Fikrini yaz',
     how: 'Nasıl çalışır?',
@@ -150,12 +150,12 @@ export function SiteFooter({ language = 'en' }: { language?: Language }) {
   );
 }
 
-/** The main action of the landing page. Signed-in people go on where they were. */
+/** Leads to a practice round. Signed-in people go on where they were. */
 export function StartLink({ start, open }: { start: string; open: string }) {
   const { user } = useWallet();
   return (
     <Link
-      href={user ? '/challenges' : '/start'}
+      href={user ? '/challenges' : '/play'}
       className={`min-h-14 px-7 text-lg ${buttonClass('dark')}`}
     >
       {user ? open : start}

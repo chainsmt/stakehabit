@@ -15,8 +15,8 @@ test('keeps the chosen theme, and leads to the start page', async ({ page }) => 
   await page.getByRole('button', { name: 'Açık ve koyu' }).click();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('link', { name: 'Dört dakikada' }).first().click();
-  await expect(page).toHaveURL('/start');
+  await page.getByRole('link', { name: 'Üç dakikada' }).first().click();
+  await expect(page).toHaveURL('/play');
   await expect(page.getByLabel('Adın')).toBeVisible();
   await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByLabel('Your name')).toBeVisible();
@@ -24,7 +24,7 @@ test('keeps the chosen theme, and leads to the start page', async ({ page }) => 
 
 test('explains the round in Turkish, and takes feedback without a wallet', async ({ page }) => {
   await page.goto('/dene');
-  await expect(page.getByRole('heading', { name: 'Dört dakikada dene' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Üç dakikada dene' })).toBeVisible();
   await page.getByRole('main').getByRole('link', { name: 'Fikrini yaz' }).click();
   await page.getByLabel('Ne anlaşılmadı').fill('Passkey penceresi açılmadı.');
   await page.getByRole('button', { name: 'Fikrimi gönder' }).click();

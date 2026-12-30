@@ -142,7 +142,7 @@ const TURKISH_ERRORS: Record<string, string> = {
   'A name is required': 'Bir ad gerekli',
   'Challenge not found': 'Düello bulunamadı',
   'Too many requests. Try again in a minute.': 'Çok fazla istek geldi. Bir dakika sonra tekrar dene.',
-  'Finish a practice round first': 'Önce bir deneme turu bitir',
+  'Play a practice round first': 'Önce bir deneme turu oyna',
   'Practice is not available': 'Deneme turu şu an kapalı',
   'Sign in first': 'Önce giriş yap',
   'Sign-in request expired': 'Giriş isteğinin süresi doldu',
@@ -169,7 +169,7 @@ function translatePractice(challenge: Challenge): Challenge {
     ...challenge,
     title: 'Deneme turu',
     description:
-      'Her gün bir dakika sürer. Otomatik rakip birinci gün hedefi tutturur, ikinci gün kaçırır.',
+      'Gün bir dakika sürer. Otomatik rakip hedefi kaçırır.',
     targetUnit: 'şınav',
     opponent: challenge.opponent && {
       ...challenge.opponent,

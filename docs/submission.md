@@ -56,9 +56,9 @@ when money leaves a wallet, when Stellar confirms each of the 16 real Testnet
 transactions, and how the contracts refuse an early payout and a late signature. You need no wallet
 for it.
 
-You can also play yourself in four minutes: open the app, create a wallet with a
+You can also play yourself in three minutes: open https://stakehabit-app.vercel.app/play, create a wallet with a
 Passkey, and press "Play a practice round". You stake 5 test XLM against our
-practice opponent, check in on two one-minute days, and receive the payout.
+practice opponent, check in on a day that lasts one minute, and receive the payout.
 Every step links to its transaction, and your browser can check the score directly
 against Stellar. The app works in English and Turkish. There is no extension, no
 seed phrase, and no network fee.
@@ -70,7 +70,7 @@ contracts from their source to show that they are byte for byte the deployed one
 https://github.com/chainsmt/stakehabit/actions
 
 Does a duel get more people to start than a deposit? The app asks everybody who
-finishes a practice round. Of the first 12 people who answered, 11 would start a
+plays a practice round. Of the first 12 people who answered, 11 would start a
 duel, 1 a deposit, and nobody neither (30 December 2026, people we invited). The
 live count is public: https://stakehabit-app.vercel.app/api/survey
 

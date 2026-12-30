@@ -18,8 +18,8 @@ confirms each of the 16 real transactions, and how the contract refuses an early
 payout and a late signature.
 
 To play yourself, press "Play a practice round" to see a whole challenge alone in
-about four minutes, from an empty wallet to the payout. The
-[four-minute guide](https://stakehabit-app.vercel.app/try) shows every step, and
+about three minutes, from an empty wallet to the payout. The
+[three-minute guide](https://stakehabit-app.vercel.app/try) shows every step, and
 [feedback](https://stakehabit-app.vercel.app/feedback) needs no wallet.
 
 Judging this for Stellar Hacks: Full Orbit? Start with [JUDGE.md](JUDGE.md).
@@ -76,7 +76,7 @@ own. Trials without stakes show what a rival adds:
   in the groups that could not
   ([Zhang et al., 2016](https://doi.org/10.1016/j.pmedr.2016.08.008)).
 
-Nobody in these studies had both a stake and a rival, so the app asks. After a practice
+Nobody in these studies had both a stake and a rival, so the app asks. In a practice
 round, it asks what you would start with your own money.
 
 | Answer, 30 December 2026 | People |
@@ -87,7 +87,8 @@ round, it asks what you would start with your own money.
 
 These are the first 12 people who finished a round and answered. We invited them,
 so it is a small first sign and not a study, and saying so is easier than staking.
-The app shows the two offers in random order and keeps counting in public at
+Since 31 December, the question comes while the payout of the round is on its way,
+and no longer after it. The app shows the two offers in random order and keeps counting in public at
 [/api/survey](https://stakehabit-app.vercel.app/api/survey).
 
 > "Your app is a great game. And I like the font."

@@ -25,14 +25,14 @@ import {
 /** Not a real Passkey, so nobody can sign in as the opponent. */
 const OPPONENT_CREDENTIAL = 'practice-opponent';
 /** The opponent's number for each day. The target is 10. */
-const OPPONENT_PLAN = [12, 4];
+const OPPONENT_PLAN = [4];
 /** Another round may use the opponent's sequence number first. */
 const JOIN_ATTEMPTS = 3;
 
 const TERMS = {
   title: 'Practice round',
   description:
-    'Each day lasts one minute. The practice opponent meets the target on day 1 and misses it on day 2.',
+    'The day lasts one minute. The practice opponent misses the target.',
   category: 'fitness',
   dailyTarget: 10,
   targetUnit: 'push-ups',

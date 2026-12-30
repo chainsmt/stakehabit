@@ -38,22 +38,22 @@ people use. What is scripted: the two players and their numbers. Their Passkeys
 are keys in the page's memory, so nothing asks for your fingerprint. The code is
 in `apps/web/src/lib/showcase.ts`.
 
-## Four minutes, alone, on the live site
+## Three minutes, alone, on the live site
 
 The same steps with pictures: https://stakehabit-app.vercel.app/try
 
-1. Open https://stakehabit-app.vercel.app/start, enter a name, and create a wallet.
+1. Open https://stakehabit-app.vercel.app/play, enter a name, and create a wallet.
    You need a Passkey (Face ID, Touch ID, Windows Hello, or a screen lock).
    There is no extension and no seed phrase.
 2. Press **Play a practice round**. It adds test XLM if you have none, stakes 5
    XLM, and an account of ours stakes against you.
-3. A day lasts one minute. Enter 10 or more push-ups on both days, and sign with
-   your Passkey.
-4. You win 10 XLM, usually within half a minute after day 2. Under **Record on
+3. The round has one day, which lasts one minute. Enter 10 or more push-ups, and
+   sign with your Passkey. The app asks one question while the payout is on its way.
+4. You win 10 XLM, usually within half a minute after the day. Under **Record on
    Stellar**, every step links to its transaction, and **Check the score
    myself** compares all results with Stellar in your browser.
 
-Skip both check-ins and you lose the stake. Check in once and it is a tie.
+Skip the check-in and it is a tie, because the opponent misses the target too.
 
 The practice contract runs the same code as the main one, with one-minute days
 instead of 24 hours. The opponent is scripted and the app says so.

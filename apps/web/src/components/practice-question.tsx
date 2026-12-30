@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { api, type SurveyChoice, type SurveyResults } from '@/lib/api';
 import { t } from '@/lib/language';
 import { getWhatsAppLink, share } from '@/lib/share';
@@ -14,10 +14,22 @@ import { Panel } from './ui';
  * Asks what somebody would start with their own money, now that they know the
  * game. Our idea is that a duel attracts more people than a deposit.
  */
-export function PracticeQuestion({ challengeId }: { challengeId: string }) {
+export function PracticeQuestion({
+  challengeId,
+  onAnswered,
+}: {
+  challengeId: string;
+  onAnswered: () => void;
+}) {
   const [choice, setChoice] = useState<SurveyChoice | null>(null);
   const [results, setResults] = useState<SurveyResults | null>(null);
+  const [known, setKnown] = useState(false);
   const { pending, error, run } = useAction();
+  // Kept out of the request below, so a new function does not repeat it.
+  const report = useEffectEvent(onAnswered);
+  useEffect(() => {
+    if (known) report();
+  }, [known]);
 
   useEffect(() => {
     let left = false;
@@ -29,6 +41,7 @@ export function PracticeQuestion({ challengeId }: { challengeId: string }) {
         if (left) return;
         setChoice(saved.choice);
         setResults(counts);
+        setKnown(true);
       })
       // Without the earlier answer, the question is simply asked again.
       .catch(() => undefined);
@@ -52,6 +65,7 @@ export function PracticeQuestion({ challengeId }: { challengeId: string }) {
               void run(value, async () => {
                 setResults(await api.answerSurvey(value));
                 setChoice(value);
+                setKnown(true);
               })
             }
             className="rounded-xl border border-muted/60 bg-paper px-4 py-3 text-left transition-colors hover:border-ink aria-pressed:border-you aria-pressed:bg-you aria-pressed:text-on-you"
@@ -83,8 +97,8 @@ function PassOn() {
   const { error, run } = useAction();
   const link = `${window.location.origin}${t('/try', '/dene')}`;
   const message = t(
-    'Play a practice round of StakeHabit. It takes four minutes and uses free test money:',
-    "StakeHabit'te bir deneme turu oyna. Dört dakika sürüyor, ücretsiz test parasıyla:",
+    'Play a practice round of StakeHabit. It takes three minutes and uses free test money:',
+    "StakeHabit'te bir deneme turu oyna. Üç dakika sürüyor, ücretsiz test parasıyla:",
   );
   return (
     <div className="mt-5 border-t border-line pt-5">

@@ -32,17 +32,23 @@ export class SurveyService {
     return { choice: row?.choice ?? null };
   }
 
-  /** Only for people who finished a practice round, so they know the game. */
+  /**
+   * Only for people who staked and signed a number in a practice round, or who
+   * saw one end, so they know the game.
+   */
   async answer(user: SessionUser, choice: Choice): Promise<Results> {
     const played = await this.db.challenge.count({
       where: {
-        status: 'settled',
         contractAddress: { in: practiceContractIds(this.config) },
         participants: { some: { userId: user.id } },
+        OR: [
+          { status: 'settled' },
+          { checkins: { some: { userId: user.id, measuredValue: { not: null } } } },
+        ],
       },
     });
     if (played === 0) {
-      throw new ConflictException('Finish a practice round first');
+      throw new ConflictException('Play a practice round first');
     }
     await this.db.surveyAnswer.upsert({
       where: { userId: user.id },

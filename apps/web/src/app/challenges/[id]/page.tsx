@@ -2,7 +2,7 @@
 
 import Image, { type StaticImageData } from 'next/image';
 import Link from 'next/link';
-import { use } from 'react';
+import { use, useState } from 'react';
 import { Button, buttonClass } from '@/components/button';
 import { CheckinForm } from '@/components/checkin-form';
 import { Details } from '@/components/details';
@@ -10,7 +10,7 @@ import { DuelBoard, type BoardDay } from '@/components/duel-board';
 import { ErrorMessage } from '@/components/field';
 import { InvitePanel } from '@/components/invite-panel';
 import { CallOpponent } from '@/components/practice-round';
-import { PracticeGuide } from '@/components/practice-guide';
+import { hasPlayed, PracticeGuide } from '@/components/practice-guide';
 import { PracticeQuestion } from '@/components/practice-question';
 import { PublicRecordList } from '@/components/public-record';
 import { Reminders } from '@/components/reminders';
@@ -50,6 +50,7 @@ function ChallengeView({ id, address }: { id: string; address: string }) {
   const { value: challenge, error: loadError, refresh, retry } = useChallenge(address, id);
   const now = useNow();
   const { pending, error, run } = useAction();
+  const [answered, setAnswered] = useState(false);
   if (!challenge) {
     return loadError ? <LoadFailed error={loadError} onRetry={retry} /> : <Loading />;
   }
@@ -75,13 +76,15 @@ function ChallengeView({ id, address }: { id: string; address: string }) {
 
       <div className="mt-8 grid items-start gap-x-10 gap-y-6 lg:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-6">
-          {getOutcome(challenge) && <Ending challenge={challenge} />}
-          {challenge.practice && status === 'settled' && (
+          {getOutcome(challenge) && <Ending challenge={challenge} answered={answered} />}
+          {challenge.practice && (
+            <PracticeGuide challenge={challenge} now={now} answered={answered} />
+          )}
+          {challenge.practice && (status === 'settled' || hasPlayed(challenge)) && (
             <div id="question" className="scroll-mt-20">
-              <PracticeQuestion challengeId={id} />
+              <PracticeQuestion challengeId={id} onAnswered={() => setAnswered(true)} />
             </div>
           )}
-          {challenge.practice && <PracticeGuide challenge={challenge} now={now} />}
           {status === 'open' &&
             !expired &&
             (challenge.practice ? (
@@ -89,7 +92,8 @@ function ChallengeView({ id, address }: { id: string; address: string }) {
             ) : (
               <InvitePanel challenge={challenge} />
             ))}
-          {day && (
+          {/* In a practice round, the question takes its place. */}
+          {day && !(challenge.practice && hasPlayed(challenge)) && (
             <CheckinForm
               key={day.index}
               challenge={challenge}
@@ -99,7 +103,7 @@ function ChallengeView({ id, address }: { id: string; address: string }) {
               onSaved={refresh}
             />
           )}
-          {finished && (
+          {finished && !challenge.practice && (
             <Panel title={t('The last day is over', 'Son gün bitti')}>
               <p className="mt-1 mb-4">
                 {t('The payout happens on its own, usually within a few hours. You can also start it now.', 'Ödeme kendiliğinden yapılır, genellikle birkaç saat içinde. İstersen şimdi de başlatabilirsin.')}
@@ -194,7 +198,7 @@ function ChallengeView({ id, address }: { id: string; address: string }) {
 }
 
 /** Who got the stakes, and what to do next. */
-function Ending({ challenge }: { challenge: Challenge }) {
+function Ending({ challenge, answered }: { challenge: Challenge; answered: boolean }) {
   const picture = PAYOUTS[getOutcome(challenge) ?? ''];
   const next = challenge.practice ? '/challenges/new' : `/challenges/new?from=${challenge.id}`;
   return (
@@ -213,7 +217,7 @@ function Ending({ challenge }: { challenge: Challenge }) {
       )}
       <div className="p-5 sm:p-6">
         <p className="text-2xl font-bold text-balance">{describeOutcome(challenge)}</p>
-        {challenge.practice && challenge.status === 'settled' && (
+        {challenge.practice && challenge.status === 'settled' && !answered && (
           <a href="#question" className={`mt-4 mr-3 ${buttonClass()}`}>
             {t('Answer one question', 'Tek soruyu yanıtla')}
           </a>

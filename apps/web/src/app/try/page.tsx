@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Guide } from '@/components/guide';
 
-const title = 'Try StakeHabit in four minutes';
+const title = 'Try StakeHabit in three minutes';
 const description = 'Play one round alone with free test money, then tell us what you think. Every step with pictures.';
 
 export const metadata: Metadata = {

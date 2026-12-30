@@ -72,7 +72,10 @@ export const useChallenges = (address: string) =>
   useStore(challengesStore, address, 10_000);
 
 export function useChallenge(address: string, id: string) {
-  const { value, ...rest } = useStore(challengeStore, `${address}/${id}`, 10_000);
+  const key = `${address}/${id}`;
+  // Its days last a minute, so ten seconds would be a long wait.
+  const practice = challengeStore.get(key)?.practice;
+  const { value, ...rest } = useStore(challengeStore, key, practice ? 4_000 : 10_000);
   const listed = challengesStore.get(address)?.find((c) => c.id === id);
   return { value: value ?? listed, ...rest };
 }

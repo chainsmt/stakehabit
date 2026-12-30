@@ -22,7 +22,7 @@ export default function StartPage() {
     <Entry picture={duel}>
       <PageTitle>{t('Open your wallet', 'Cüzdanını aç')}</PageTitle>
       <p className="mt-3 mb-8 text-lg text-muted">
-        {t('Your fingerprint, face, or screen lock is the key. Then challenge a friend, or play a four-minute practice round alone.', 'Anahtarın parmak izin, yüzün ya da ekran kilidin. Sonra bir arkadaşına meydan oku ya da tek başına dört dakikalık bir deneme turu oyna.')}{' '}
+        {t('Your fingerprint, face, or screen lock is the key. Then challenge a friend, or play a three-minute practice round alone.', 'Anahtarın parmak izin, yüzün ya da ekran kilidin. Sonra bir arkadaşına meydan oku ya da tek başına üç dakikalık bir deneme turu oyna.')}{' '}
         <Link
           href={t('/try', '/dene')}
           className="font-semibold text-ink underline underline-offset-4"
