@@ -23,6 +23,8 @@ interface Copy {
   title: string;
   intro: string;
   game: string;
+  /** The first thing that people ask about real challenges. */
+  honesty: string;
   start: string;
   open: string;
   /** For people who do not want to open a wallet yet. */
@@ -39,6 +41,7 @@ const copies: Record<Language, Copy> = {
     title: 'Try it in four minutes',
     intro: 'You play one round alone, on your phone or computer. The money is free test money, and there is nothing to install.',
     game: 'The game: two people stake the same amount on the same habit. Whoever has more successful days gets both stakes. In this round, an automatic opponent plays against you.',
+    honesty: 'With a friend, each of you enters your own numbers and nobody checks them. So only play with someone you trust.',
     start: 'Start',
     open: 'Go on in the app',
     demo: { text: 'No wallet yet?', link: 'Watch a round play itself' },
@@ -86,6 +89,7 @@ const copies: Record<Language, Copy> = {
     title: 'Dört dakikada dene',
     intro: 'Telefonunda ya da bilgisayarında tek başına bir tur oynarsın. Para ücretsiz test parası, bir şey indirmen de gerekmez.',
     game: 'Oyun şu: iki kişi aynı alışkanlığa aynı miktarı yatırır. Daha çok gün başaran ikisini de alır. Bu turda karşında otomatik bir rakip var.',
+    honesty: 'Bir arkadaşınla oynarken herkes kendi sayısını girer, kimse kontrol etmez. O yüzden yalnızca güvendiğin biriyle oyna.',
     start: 'Başla',
     open: 'Uygulamada devam et',
     demo: { text: 'Henüz cüzdan açmak istemiyor musun?', link: 'Kendi kendine oynanan bir turu izle' },
@@ -133,7 +137,7 @@ const copies: Record<Language, Copy> = {
 
 /** For people who get the link in a message and have four minutes. */
 export function Guide({ language }: { language: Language }) {
-  const { title, intro, game, start, open, demo, steps, feedback, help } = copies[language];
+  const { title, intro, game, honesty, start, open, demo, steps, feedback, help } = copies[language];
   return (
     <div lang={language}>
       <SiteHeader language={language} otherHref={language === 'tr' ? '/try' : '/dene'} />
@@ -142,6 +146,7 @@ export function Guide({ language }: { language: Language }) {
           <h1 className="text-4xl leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl">{title}</h1>
           <p className="mt-4 text-lg sm:text-xl">{intro}</p>
           <p className="mt-3 text-lg text-muted">{game}</p>
+          <p className="mt-3 text-lg text-muted">{honesty}</p>
           <div className="mt-6">
             <StartLink start={start} open={open} />
           </div>
