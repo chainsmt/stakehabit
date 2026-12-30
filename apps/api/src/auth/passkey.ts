@@ -37,3 +37,24 @@ export async function verifyPasskey(options: {
   });
   return verified;
 }
+
+/**
+ * What the browser and the authenticator reported, for the log of a refused
+ * sign-in. Leaves out the signature, the challenge, and the credential ID.
+ */
+export function describePasskey(response: AuthenticationResponseJSON): string {
+  try {
+    const data = Buffer.from(response.response.authenticatorData, 'base64url');
+    const client = JSON.parse(
+      Buffer.from(response.response.clientDataJSON, 'base64url').toString(),
+    ) as { type?: unknown; origin?: unknown };
+    return JSON.stringify({
+      type: String(client.type).slice(0, 40),
+      origin: String(client.origin).slice(0, 120),
+      flags: data[32],
+      idBytes: Buffer.from(response.id, 'base64url').length,
+    });
+  } catch {
+    return 'unreadable response';
+  }
+}

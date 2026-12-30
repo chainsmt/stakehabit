@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { CONFIG, type Config } from '../config.js';
 import { Database } from '../database.js';
 import { StellarService } from '../stellar/stellar.service.js';
-import { verifyPasskey } from './passkey.js';
+import { describePasskey, verifyPasskey } from './passkey.js';
 
 const NONCE_TTL_MS = 5 * 60_000;
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60_000;
@@ -144,10 +144,17 @@ export class AuthService {
       ) {
         return publicKey;
       }
+      this.logger.warn(
+        `Passkey refused: ${publicKey ? 'wrong signature' : 'not a signer'}, ${describePasskey(response)}`,
+      );
     } catch (error) {
-      this.logger.warn(`Passkey verification failed: ${String(error)}`);
+      this.logger.warn(
+        `Passkey verification failed: ${String(error)}, ${describePasskey(input.response)}`,
+      );
     }
-    throw new UnauthorizedException('This Passkey does not control the wallet');
+    throw new UnauthorizedException(
+      'Your Passkey could not be checked in this browser. Open this page in Chrome or Safari and try again.',
+    );
   }
 }
 

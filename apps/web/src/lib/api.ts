@@ -155,7 +155,8 @@ const TURKISH_ERRORS: Record<string, string> = {
   'There is no open day to check in for': 'Şu an sonuç girilecek açık bir gün yok',
   'This number is not signed on Stellar':
     "Bu sayının imzası Stellar'da görünmüyor. Tekrar dene.",
-  'This Passkey does not control the wallet': 'Bu Passkey cüzdanı kontrol etmiyor',
+  'Your Passkey could not be checked in this browser. Open this page in Chrome or Safari and try again.':
+    "Passkey'in bu tarayıcıda doğrulanamadı. Bu sayfayı Chrome ya da Safari'de açıp tekrar dene.",
   'This Passkey is new here': 'Bu Passkey burada yeni. Adını yazıp tekrar dene.',
   'You are not part of this challenge': 'Bu düelloda değilsin',
   'Your stake is not on Stellar yet': "Yatırdığın miktar henüz Stellar'da görünmüyor",
