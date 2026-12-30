@@ -79,13 +79,13 @@ own. Trials without stakes show what a rival adds:
 Nobody in these studies had both a stake and a rival, so the app asks. After a practice
 round, it asks what you would start with your own money.
 
-| Answer, 29 December 2026 | People |
+| Answer, 30 December 2026 | People |
 |---|---|
-| A duel with a friend | 10 |
+| A duel with a friend | 11 |
 | A deposit alone | 1 |
 | Neither | 0 |
 
-These are the first 11 people who finished a round and answered. We invited them,
+These are the first 12 people who finished a round and answered. We invited them,
 so it is a small first sign and not a study, and saying so is easier than staking.
 The app shows the two offers in random order and keeps counting in public at
 [/api/survey](https://stakehabit-app.vercel.app/api/survey).
