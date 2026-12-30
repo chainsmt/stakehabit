@@ -191,7 +191,7 @@ with the deployed files ([CI](https://github.com/chainsmt/stakehabit/actions/wor
 and plays a new duel on Testnet with a link to each transaction
 ([Testnet](https://github.com/chainsmt/stakehabit/actions/workflows/testnet.yml)).
 
-Tests: 31 for the contracts, 53 for the API, 40 for the web app, and 13 end-to-end
+Tests: 32 for the contracts, 53 for the API, 40 for the web app, and 13 end-to-end
 tests, most of which create real Passkey wallets and move funds on Testnet.
 
 Two findings from that testing:

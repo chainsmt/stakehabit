@@ -24,6 +24,7 @@ struct Setup {
     client: StakeHabitClient<'static>,
     asset: StellarAssetContract,
     token: TokenClient<'static>,
+    admin: Address,
     creator: Address,
     opponent: Address,
     secret: BytesN<32>,
@@ -40,10 +41,11 @@ impl Setup {
             max_stake: 5 * STAKE,
             max_manual_stake: STAKE,
         };
+        let admin = Address::generate(&env);
         let id = env.register(
             StakeHabit,
             (
-                Address::generate(&env),
+                admin.clone(),
                 Address::generate(&env),
                 Timing {
                     day_seconds: DAY,
@@ -69,6 +71,7 @@ impl Setup {
             token: TokenClient::new(&env, &asset.address()),
             secret: BytesN::from_array(&env, &[7; 32]),
             asset,
+            admin,
             creator,
             opponent,
             env,
@@ -478,6 +481,30 @@ fn privileged_calls_require_auth() {
     assert!(c
         .try_submit_daily_result(&id, &s.creator, &0, &true, &s.proof())
         .is_err());
+}
+
+/// With every signature mocked, a call that asks the wrong person still
+/// passes, so this checks whose signature each call asked for.
+#[test]
+fn each_call_asks_the_right_person_to_sign() {
+    let s = Setup::new();
+    let signer = || {
+        let auths = s.env.auths();
+        assert_eq!(auths.len(), 1);
+        auths[0].0.clone()
+    };
+    let id = s.open(1);
+    assert_eq!(signer(), s.creator);
+    s.client.join_challenge(&id, &s.opponent, &s.secret);
+    assert_eq!(signer(), s.opponent);
+    s.client.pause();
+    assert_eq!(signer(), s.admin);
+    s.client.unpause();
+    assert_eq!(signer(), s.admin);
+    s.client.set_token(&s.asset.address(), &None);
+    assert_eq!(signer(), s.admin);
+    s.client.set_verifier(&s.creator);
+    assert_eq!(signer(), s.admin);
 }
 
 #[test]
