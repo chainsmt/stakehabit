@@ -42,6 +42,9 @@ export function DuelBoard({
   const folded = !unfolded && total > FOLD;
   const first = folded ? last - FOLD + 1 : 0;
   const days = left.days.map((_, day) => day);
+  const uncounted = [...left.days, ...right.days].some(
+    ({ value, success }) => value !== null && success === null,
+  );
 
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] gap-x-3 sm:gap-x-5">
@@ -75,6 +78,14 @@ export function DuelBoard({
           </li>
         ))}
       </ol>
+      {uncounted && (
+        <p className="col-span-3 mt-3 text-sm text-muted">
+          {t(
+            'A number in a dashed box is saved. It counts in the score after the day ends.',
+            'Kesik çizgili kutudaki sayı kaydedildi. Gün bitince skora eklenir.',
+          )}
+        </p>
+      )}
       {total > FOLD && (
         <button
           type="button"

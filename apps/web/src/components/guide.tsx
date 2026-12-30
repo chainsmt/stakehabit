@@ -25,6 +25,8 @@ interface Copy {
   game: string;
   start: string;
   open: string;
+  /** For people who do not want to open a wallet yet. */
+  demo: { text: string; link: string };
   steps: Step[];
   feedback: { title: string; text: string; link: string };
   help: { title: string; items: [question: string, answer: string][] };
@@ -39,6 +41,7 @@ const copies: Record<Language, Copy> = {
     game: 'The game: two people stake the same amount on the same habit. Whoever has more successful days gets both stakes. In this round, an automatic opponent plays against you.',
     start: 'Start',
     open: 'Go on in the app',
+    demo: { text: 'No wallet yet?', link: 'Watch a round play itself' },
     steps: [
       {
         title: 'Open your wallet',
@@ -85,6 +88,7 @@ const copies: Record<Language, Copy> = {
     game: 'Oyun şu: iki kişi aynı alışkanlığa aynı miktarı yatırır. Daha çok gün başaran ikisini de alır. Bu turda karşında otomatik bir rakip var.',
     start: 'Başla',
     open: 'Uygulamada devam et',
+    demo: { text: 'Henüz cüzdan açmak istemiyor musun?', link: 'Kendi kendine oynanan bir turu izle' },
     steps: [
       {
         title: 'Cüzdanını aç',
@@ -129,7 +133,7 @@ const copies: Record<Language, Copy> = {
 
 /** For people who get the link in a message and have four minutes. */
 export function Guide({ language }: { language: Language }) {
-  const { title, intro, game, start, open, steps, feedback, help } = copies[language];
+  const { title, intro, game, start, open, demo, steps, feedback, help } = copies[language];
   return (
     <div lang={language}>
       <SiteHeader language={language} otherHref={language === 'tr' ? '/try' : '/dene'} />
@@ -141,6 +145,12 @@ export function Guide({ language }: { language: Language }) {
           <div className="mt-6">
             <StartLink start={start} open={open} />
           </div>
+          <p className="mt-4 text-lg text-muted">
+            {demo.text}{' '}
+            <Link href="/demo" className="font-semibold text-ink underline underline-offset-4">
+              {demo.link}
+            </Link>
+          </p>
         </div>
 
         <ol className="mt-14 grid gap-x-10 gap-y-14 sm:grid-cols-2">

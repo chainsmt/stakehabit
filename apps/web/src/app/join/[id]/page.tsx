@@ -71,8 +71,8 @@ export default function JoinPage({ params }: PageProps<'/join/[id]'>) {
         <>
           <p className="mt-4 mb-6 text-muted">
             {t(
-              "Check-ins are self-reported and neither of you can reject them. You each sign your own days, and a contract on Stellar counts them. Your stake is locked until the challenge ends, and you cannot leave early.",
-              "Sonuçları herkes kendisi girer ve hiçbiriniz diğerininkini reddedemez. Herkes kendi gününü imzalar, Stellar'daki bir sözleşme sayar. Yatırdığın miktar düello bitene kadar kilitlenir, erken ayrılamazsın.",
+              "Only join if you trust each other. A signature proves who entered a number, not that the habit happened, and neither of you can reject the other's days. You each sign your own days, and a contract on Stellar counts them. Your stake is locked until the challenge ends, and you cannot leave early.",
+              "Yalnızca birbirinize güveniyorsanız katıl. İmza, sayıyı kimin girdiğini kanıtlar, alışkanlığın yapıldığını değil. Hiçbiriniz diğerinin gününü reddedemez. Herkes kendi gününü imzalar, Stellar'daki bir sözleşme sayar. Yatırdığın miktar düello bitene kadar kilitlenir, erken ayrılamazsın.",
             )}
           </p>
           {user ? (
