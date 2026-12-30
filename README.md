@@ -90,6 +90,10 @@ so it is a small first sign and not a study, and saying so is easier than stakin
 The app shows the two offers in random order and keeps counting in public at
 [/api/survey](https://stakehabit-app.vercel.app/api/survey).
 
+> "Your app is a great game. And I like the font."
+>
+> Asher Zeqi, developer, [on X](https://x.com/AZeqi94221/status/2138307188309586305), quoted with permission
+
 ## What it can change
 
 - **For people:** a reason to start. A deposit alone can only cost you money. In a
