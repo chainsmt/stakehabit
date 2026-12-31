@@ -112,6 +112,14 @@ Passkey prompt appeared. They told us on 31 December, and
 [the fix](https://github.com/chainsmt/stakehabit/commit/8f9d53a) was live within the
 hour, with a Cancel button and a timeout.
 
+> "clean and sleek"
+>
+> [@eddy_phos](https://x.com/eddy_phos), on the app, also building for Full Orbit, quoted with permission
+
+A tester also asked what holds two friends to their bet once it is made. Since
+[the same day](https://github.com/chainsmt/stakehabit/commit/8011dcf), the screen
+with the invitation link says it in three steps.
+
 ## What it can change
 
 - **For people:** a reason to start. A deposit alone can only cost you money. In a
