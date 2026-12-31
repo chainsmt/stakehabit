@@ -375,6 +375,12 @@ function Transactions({ beats, sending }: { beats: Beat[]; sending: boolean }) {
   const latest = confirmed.at(-1);
   return (
     <section aria-label={t('Transactions', 'İşlemler')}>
+      <p className="mb-1 font-semibold tabular-nums">
+        {t(
+          `${confirmed.length} of ${TRANSACTIONS} transactions confirmed on Stellar`,
+          `${TRANSACTIONS} işlemin ${confirmed.length} tanesi Stellar'da onaylandı`,
+        )}
+      </p>
       <ol className="flex gap-1 sm:gap-2">
         {Array.from({ length: Math.max(TRANSACTIONS, confirmed.length) }, (_, index) => {
           const beat = confirmed[index];
@@ -407,7 +413,7 @@ function Transactions({ beats, sending }: { beats: Beat[]; sending: boolean }) {
         <span className="min-w-0 truncate text-muted">
           {latest
             ? t(`Transaction ${confirmed.length}: ${latest.title}`, `${confirmed.length}. işlem: ${latest.title}`)
-            : t(`${TRANSACTIONS} transactions will appear here.`, `Burada ${TRANSACTIONS} işlem görünecek.`)}
+            : t('Each box is one transaction, not a day.', 'Her kutu bir gün değil, bir işlemdir.')}
         </span>
         {latest && (
           <a
