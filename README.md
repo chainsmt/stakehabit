@@ -81,11 +81,11 @@ round, it asks what you would start with your own money.
 
 | Answer, 31 December 2026 | People |
 |---|---|
-| A duel with a friend | 11 |
+| A duel with a friend | 12 |
 | A deposit alone | 1 |
 | Neither | 1 |
 
-These are the first 13 people who finished a round and answered. We invited them,
+These are the first 14 people who finished a round and answered. We invited them,
 so it is a small first sign and not a study, and saying so is easier than staking.
 Since 31 December, the question comes while the payout of the round is on its way,
 and no longer after it. The app shows the two offers in random order and keeps counting in public at
@@ -221,7 +221,7 @@ with the deployed files ([CI](https://github.com/chainsmt/stakehabit/actions/wor
 and plays a new duel on Testnet with a link to each transaction
 ([Testnet](https://github.com/chainsmt/stakehabit/actions/workflows/testnet.yml)).
 
-Tests: 32 for the contracts, 53 for the API, 40 for the web app, and 13 end-to-end
+Tests: 32 for the contracts, 62 for the API, 56 for the web app, and 15 end-to-end
 tests, most of which create real Passkey wallets and move funds on Testnet.
 
 Two findings from that testing:

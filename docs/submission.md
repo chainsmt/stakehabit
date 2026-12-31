@@ -70,7 +70,7 @@ contracts from their source to show that they are byte for byte the deployed one
 https://github.com/chainsmt/stakehabit/actions
 
 Does a duel get more people to start than a deposit? The app asks everybody who
-plays a practice round. Of the first 13 people who answered, 11 would start a
+plays a practice round. Of the first 14 people who answered, 12 would start a
 duel, 1 a deposit, and 1 neither (31 December 2026, people we invited). The live
 count is public: https://stakehabit-app.vercel.app/api/survey
 
