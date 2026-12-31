@@ -7,6 +7,7 @@ import { Button } from './button';
 import { ErrorMessage, Field } from './field';
 import { LegalLinks } from './legal-links';
 import { OpenElsewhere } from './open-elsewhere';
+import { PromptHelp } from './prompt-help';
 import { useWallet } from './wallet-provider';
 import { isInAppBrowser } from '@/lib/in-app';
 import { t } from '@/lib/language';
@@ -41,18 +42,28 @@ export function PasskeyForm() {
         maxLength={40}
         autoComplete="nickname"
         value={name}
-        onChange={(event) => setName(event.target.value)}
+        onChange={(event) => {
+          event.target.setCustomValidity('');
+          setName(event.target.value);
+        }}
+        // The browser would say it in its own language, not in the page's.
+        onInvalid={(event) =>
+          event.currentTarget.setCustomValidity(t('Write a name for your new wallet.', 'Yeni cüzdanın için bir ad yaz.'))
+        }
       />
       <Button type="submit" disabled={busy} className="mt-4 w-full">
         {pending === 'create'
           ? t('Creating your wallet', 'Cüzdanın oluşturuluyor')
           : t('Create wallet with a Passkey', 'Passkey ile cüzdan oluştur')}
       </Button>
+      <p className="mt-6 text-muted">
+        {t('Already have a wallet? You need no name.', 'Zaten cüzdanın var mı? Ad yazman gerekmez.')}
+      </p>
       <Button
         type="button"
         variant="secondary"
         disabled={busy}
-        className="mt-3 w-full"
+        className="mt-2 w-full"
         onClick={() => void run('signIn', () => signIn(name.trim()))}
       >
         {pending === 'signIn' ? t('Signing in', 'Giriş yapılıyor') : t('Sign in with a Passkey', 'Passkey ile giriş yap')}
@@ -62,6 +73,7 @@ export function PasskeyForm() {
           {t('Confirm with your device, wait about ten seconds, and confirm once more.', 'Cihazında onayla, yaklaşık on saniye bekle ve bir kez daha onayla.')}
         </p>
       )}
+      {pending && <PromptHelp />}
       <ErrorMessage>{error}</ErrorMessage>
       {error && (
         <p className="mt-2">

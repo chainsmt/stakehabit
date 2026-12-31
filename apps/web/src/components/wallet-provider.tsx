@@ -1,6 +1,5 @@
 'use client';
 
-import { startAuthentication } from '@simplewebauthn/browser';
 import {
   createContext,
   useCallback,
@@ -12,6 +11,7 @@ import {
 } from 'react';
 import { api, ApiError, type User } from '@/lib/api';
 import { hexToBytes } from '@/lib/hex';
+import { startAuthentication } from '@/lib/passkey-prompt';
 import { turnOffPush } from '@/lib/push';
 import { t } from '@/lib/language';
 

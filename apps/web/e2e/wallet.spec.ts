@@ -31,6 +31,24 @@ test('creates, funds, and signs back in to a Passkey wallet', async ({
   await expect(page.getByTestId('address')).toHaveText(address!);
 });
 
+test('gets out of a Passkey prompt that never shows', async ({ page }) => {
+  // Like some browsers inside other apps: no answer, and deaf to an abort.
+  await page.addInitScript(() => {
+    const silent = () => new Promise<never>(() => undefined);
+    navigator.credentials.create = silent;
+    navigator.credentials.get = silent;
+  });
+  await page.goto('/play');
+  await page.getByLabel('Your name').fill('Stuck person');
+  for (const name of ['Create wallet', 'Sign in']) {
+    await page.getByRole('button', { name }).click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByText('The Passkey request was cancelled')).toBeVisible();
+    await expect(page.getByRole('button', { name })).toBeEnabled();
+  }
+  await expect(page.getByLabel('Your name')).toHaveValue('Stuck person');
+});
+
 test('sends XLM to another wallet', async ({ browser }) => {
   const [sender, recipient] = await Promise.all([
     openWallet(browser, 'Sender'),

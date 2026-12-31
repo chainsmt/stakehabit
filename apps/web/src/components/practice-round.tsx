@@ -15,6 +15,7 @@ import { getKit, requireSuccess } from '@/lib/kit';
 import { useAction } from '@/lib/use-action';
 import { Button } from './button';
 import { ErrorMessage } from './field';
+import { PromptHelp } from './prompt-help';
 import { Panel } from './ui';
 import { t } from '@/lib/language';
 
@@ -88,6 +89,7 @@ export function StartPractice({
           {t('Confirm with your Passkey when your device asks. Then Stellar needs about ten seconds.', "Cihazın sorunca Passkey'inle onayla. Sonrası Stellar'da yaklaşık on saniye sürer.")}
         </p>
       )}
+      {pending && <PromptHelp />}
       <ErrorMessage>{error}</ErrorMessage>
     </>
   );

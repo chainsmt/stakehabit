@@ -11,6 +11,7 @@ import {
   WEBAUTHN_VERIFIER,
 } from './config';
 import { t } from './language';
+import { startAuthentication, startRegistration } from './passkey-prompt';
 import { patient } from './patient-rpc';
 
 let kit: SmartAccountKit | undefined;
@@ -32,6 +33,9 @@ export function createKit(
     webauthnVerifierAddress: WEBAUTHN_VERIFIER,
     relayerUrl: `${window.location.origin}/api/relay`,
     rpName: 'StakeHabit',
+    // The kit's own copy of this library is older and has narrower types. With
+    // ours, every prompt can be cancelled in one place.
+    webAuthn: { startAuthentication, startRegistration } as SmartAccountConfig['webAuthn'],
     ...options,
   });
   patient(kit.rpc);
