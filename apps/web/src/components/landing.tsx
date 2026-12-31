@@ -32,11 +32,11 @@ export function Landing({ copy, language }: { copy: LandingCopy; language: Langu
   const { habits, endings, compare, proof, trust } = copy;
   return (
     <div lang={language}>
+      <SiteHeader language={language} otherHref={language === 'tr' ? '/' : '/tr'} />
       <main>
         <div className="daylight relative isolate flex min-h-[calc(36rem+50vw)] flex-col bg-sun text-ink xl:min-h-[44rem]">
           <Backdrop wide={hero} tall={heroTall} alt={copy.picture} first />
-          <SiteHeader language={language} otherHref={language === 'tr' ? '/' : '/tr'} />
-          <Section className="w-full flex-1 pt-6 sm:pt-12 xl:grid xl:items-center xl:pt-0 xl:pb-16">
+          <Section className="w-full flex-1 pt-8 sm:pt-12 xl:grid xl:items-center xl:py-12">
             <div className="max-w-xl xl:max-w-[42%]">
               <h1
                 className={`font-display leading-[0.95] font-extrabold tracking-[-0.025em] ${language === 'tr' ? 'text-[clamp(2.75rem,5vw,5rem)]' : 'text-[clamp(3rem,6.2vw,6rem)]'}`}

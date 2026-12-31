@@ -14,7 +14,9 @@ const copy = {
     feedback: 'Tell us what you think',
     how: 'How it works',
     start: 'Open the app',
+    startShort: 'Start',
     open: 'My challenges',
+    openShort: 'Open',
     theme: 'Change between light and dark',
     otherLanguage: 'Türkçe',
     note: 'Runs on Stellar Testnet. Stakes have no real value.',
@@ -26,7 +28,9 @@ const copy = {
     feedback: 'Fikrini yaz',
     how: 'Nasıl çalışır?',
     start: 'Uygulamayı aç',
+    startShort: 'Başla',
     open: 'Düellolarım',
+    openShort: 'Aç',
     theme: 'Açık ve koyu görünüm arasında geç',
     otherLanguage: 'English',
     note: 'Stellar Testnet üzerinde çalışır. Yatırılanların gerçek değeri yoktur.',
@@ -45,6 +49,7 @@ export function Logo({ href }: { href: string }) {
   );
 }
 
+/** Stays in view, so that the way into the app is never a long scroll away. */
 export function SiteHeader({
   language = 'en',
   otherHref,
@@ -56,39 +61,41 @@ export function SiteHeader({
   const { user } = useWallet();
   const text = copy[language];
   return (
-    <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-      <Logo href={language === 'tr' ? '/tr' : '/'} />
-      <nav className="flex items-center gap-1 font-medium sm:gap-3">
-        <Link
-          href="/demo"
-          className="hidden min-h-11 items-center px-2 text-muted hover:text-ink md:flex"
-        >
-          {text.demo}
-        </Link>
-        <Link
-          href="/how-it-works"
-          className="hidden min-h-11 items-center px-2 text-muted hover:text-ink sm:flex"
-        >
-          {text.how}
-        </Link>
-        {otherHref && (
+    <header className="sticky top-0 z-20 border-b border-line bg-paper">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-4 sm:px-8 sm:py-3">
+        <Logo href={language === 'tr' ? '/tr' : '/'} />
+        <nav className="flex items-center gap-1 font-medium sm:gap-3">
           <Link
-            href={otherHref}
-            hrefLang={language === 'tr' ? 'en' : 'tr'}
-            onClick={() => setLanguage(language === 'tr' ? 'en' : 'tr')}
-            className="flex min-h-11 items-center px-2 text-muted hover:text-ink"
+            href="/demo"
+            className="hidden min-h-11 items-center px-2 text-muted hover:text-ink md:flex"
           >
-            {text.otherLanguage}
+            {text.demo}
           </Link>
-        )}
-        <ThemeToggle label={text.theme} />
-        <Link
-          href={user ? '/challenges' : '/start'}
-          className={`max-sm:hidden ${buttonClass('secondary')}`}
-        >
-          {user ? text.open : text.start}
-        </Link>
-      </nav>
+          <Link
+            href="/how-it-works"
+            className="hidden min-h-11 items-center px-2 text-muted hover:text-ink sm:flex"
+          >
+            {text.how}
+          </Link>
+          {otherHref && (
+            <Link
+              href={otherHref}
+              hrefLang={language === 'tr' ? 'en' : 'tr'}
+              onClick={() => setLanguage(language === 'tr' ? 'en' : 'tr')}
+              className="flex min-h-11 items-center px-1 text-muted hover:text-ink sm:px-2"
+            >
+              {text.otherLanguage}
+            </Link>
+          )}
+          <div className="max-sm:hidden">
+            <ThemeToggle label={text.theme} />
+          </div>
+          <Link href={user ? '/challenges' : '/start'} className={`max-sm:px-4 ${buttonClass()}`}>
+            <span className="sm:hidden">{user ? text.openShort : text.startShort}</span>
+            <span className="max-sm:hidden">{user ? text.open : text.start}</span>
+          </Link>
+        </nav>
+      </div>
     </header>
   );
 }
@@ -145,6 +152,9 @@ export function SiteFooter({ language = 'en' }: { language?: Language }) {
           </Link>
           , <LegalLinks language={language} />
         </p>
+        <div className="-ml-3 sm:hidden">
+          <ThemeToggle label={text.theme} />
+        </div>
       </div>
     </footer>
   );

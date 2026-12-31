@@ -30,3 +30,13 @@ test('explains the round in Turkish, and takes feedback without a wallet', async
   await page.getByRole('button', { name: 'Fikrimi gönder' }).click();
   await expect(page.getByText('Teşekkürler, bize ulaştı.')).toBeVisible();
 });
+
+test('keeps the way into the app in view on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto('/');
+  await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
+  const start = page.getByRole('banner').getByRole('link', { name: 'Start' });
+  await expect(start).toBeInViewport();
+  await start.click();
+  await expect(page).toHaveURL('/start');
+});
