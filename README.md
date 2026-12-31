@@ -128,6 +128,14 @@ The two of us tried each other's projects. They played two rounds, signed out an
 back in, and found zeros on the profile after two wins. Practice rounds do not count
 there, and [now the page says so](https://github.com/chainsmt/stakehabit/commit/a6a0699).
 
+> "I like the login way of passkey it's make user secure no need to connect wallet"
+>
+> [@0xZenoUsman](https://x.com/0xZenoUsman), after testing the app, quoted with permission
+
+They also had to scroll to find the way into the app. The header now
+[stays in view with a start button](https://github.com/chainsmt/stakehabit/commit/944db33),
+which phones did not have there at all.
+
 ## What it can change
 
 - **For people:** a reason to start. A deposit alone can only cost you money. In a
