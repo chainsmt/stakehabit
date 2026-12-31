@@ -14,7 +14,7 @@ const getContractErrors = (): Record<string, string> => ({
 });
 
 /** Texts of Stellar and the wallet kit that help a developer, not a person. */
-const TECHNICAL = /HostError|simulat|\bXDR\b|\btx[A-Z_]|Error\(\w+,|^\s*[[{]/i;
+const TECHNICAL = /HostError|simulat|\bXDR\b|\btx[A-Z_]|Error\(\w+,|\bAAAA[\w+/]{16}|^\s*[[{]/i;
 
 /** The full error is in the console. */
 function tryAgain(en?: string, tr?: string): string {

@@ -13,6 +13,7 @@ import { Database } from '../database.js';
 import { RateLimit } from '../rate-limit.js';
 import { checkRelayRequest, RelayRejected } from './relay-policy.js';
 import { createRelayer } from './relayer.js';
+import { retryLate } from './retry-late.js';
 
 @Controller('relay')
 export class RelayController {
@@ -40,7 +41,7 @@ export class RelayController {
         throw new RelayRejected('This transaction is not sponsored');
       }
       const { transactionId, hash, status } = await this.record(name, () =>
-        this.channels.submitSorobanTransaction(request),
+        retryLate(() => this.channels.submitSorobanTransaction(request)),
       );
       return { success: true, data: { transactionId, hash, status } };
     } catch (error) {

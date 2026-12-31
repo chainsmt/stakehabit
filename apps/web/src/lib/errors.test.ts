@@ -8,6 +8,8 @@ describe('describeError', () => {
     'Transaction simulation failed: "HostError: Error(Storage, MissingValue)"',
     '{"status":"ERROR","code":-32600}',
     'Transaction failed: txBAD_SEQ',
+    // Seen by a tester: the relayer's transaction came too late.
+    'AAAAAAAD4Gr////9AAAAAA==',
   ])('does not show %s', (message) =>
     expect(describeError(new Error(message))).toBe(TRY_AGAIN));
 
