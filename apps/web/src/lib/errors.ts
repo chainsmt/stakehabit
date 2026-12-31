@@ -13,6 +13,15 @@ const getContractErrors = (): Record<string, string> => ({
   101: t('This day is already over, so it can no longer be signed.', 'Bu gün bitti, artık imzalanamaz.'),
 });
 
+/** Texts of Stellar and the wallet kit that help a developer, not a person. */
+const TECHNICAL = /HostError|simulat|\bXDR\b|\btx[A-Z_]|Error\(\w+,|^\s*[[{]/i;
+
+/** The full error is in the console. */
+function tryAgain(en?: string, tr?: string): string {
+  const text = t('Stellar did not accept this. Wait a few seconds and try again.', 'Stellar bunu kabul etmedi. Birkaç saniye bekleyip tekrar dene.');
+  return en && tr ? `${text} (${t(en, tr)})` : text;
+}
+
 export function describeError(error: unknown): string {
   for (let e = error; e instanceof Error; e = e.cause) {
     if (e.name === 'NotAllowedError') {
@@ -22,15 +31,13 @@ export function describeError(error: unknown): string {
     if (code) {
       return (
         getContractErrors()[code] ??
-        t(
-          `The contract rejected this action (code ${code}). Reload the page and try again.`,
-          `Sözleşme bu işlemi reddetti (kod ${code}). Sayfayı yenileyip tekrar dene.`,
-        )
+        tryAgain(`code ${code}`, `kod ${code}`)
       );
     }
   }
   // Stellar RPC errors are plain objects with a message.
   const { message } = (error ?? {}) as { message?: unknown };
+  if (typeof message === 'string' && TECHNICAL.test(message)) return tryAgain();
   return typeof message === 'string' && message
     ? message
     : t('Something went wrong. Try again.', 'Bir sorun oluştu. Tekrar dene.');
