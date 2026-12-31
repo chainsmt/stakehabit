@@ -78,6 +78,14 @@ function Statistics({ challenges }: { challenges: Challenge[] }) {
           </div>
         ))}
       </dl>
+      {stats.practiceRounds > 0 && (
+        <p className="mt-3 text-sm text-muted">
+          {t(
+            `Your ${stats.practiceRounds === 1 ? 'practice round is' : `${stats.practiceRounds} practice rounds are`} not in these numbers. Only duels with a friend count.`,
+            `${stats.practiceRounds === 1 ? 'Deneme turun' : `${stats.practiceRounds} deneme turun`} bu sayılara dahil değil. Yalnızca bir arkadaşınla yaptığın düellolar sayılır.`,
+          )}
+        </p>
+      )}
     </section>
   );
 }

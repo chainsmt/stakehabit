@@ -29,5 +29,18 @@ test('counts outcomes, days, and the best streak within a challenge', () => {
     successfulDays: 4,
     recordedDays: 6,
     bestStreak: 2,
+    practiceRounds: 0,
+  });
+});
+
+test('keeps practice rounds out of the results and counts the finished ones', () => {
+  const round = (status: Challenge['status']) => ({
+    ...challenge(status, side(true, [true]), side(false, [false])),
+    practice: true,
+  });
+  expect(getStats([round('settled'), round('active')])).toMatchObject({
+    won: 0,
+    recordedDays: 0,
+    practiceRounds: 1,
   });
 });

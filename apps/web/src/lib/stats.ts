@@ -5,9 +5,13 @@ export function getStats(challenges: Challenge[]) {
   let successfulDays = 0;
   let recordedDays = 0;
   let bestStreak = 0;
+  let practiceRounds = 0;
 
   for (const { status, creator, opponent, practice } of challenges) {
-    if (practice) continue;
+    if (practice) {
+      if (status === 'settled') practiceRounds += 1;
+      continue;
+    }
     const [you, friend] = creator.isYou
       ? [creator, opponent]
       : [opponent, creator];
@@ -25,5 +29,5 @@ export function getStats(challenges: Challenge[]) {
       bestStreak = Math.max(bestStreak, streak);
     }
   }
-  return { ...stats, successfulDays, recordedDays, bestStreak };
+  return { ...stats, successfulDays, recordedDays, bestStreak, practiceRounds };
 }

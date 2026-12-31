@@ -69,6 +69,9 @@ test('plays a practice round alone', async ({ browser }) => {
   // It does not count in the statistics.
   await page.getByRole('link', { name: 'Profile' }).click();
   await expect(
+    page.getByText('Your practice round is not in these numbers.'),
+  ).toBeVisible();
+  await expect(
     page.getByRole('region', { name: 'Statistics' }),
   ).toContainText('Challenges won0');
 });
