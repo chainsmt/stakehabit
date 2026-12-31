@@ -120,6 +120,14 @@ A tester also asked what holds two friends to their bet once it is made. Since
 [the same day](https://github.com/chainsmt/stakehabit/commit/8011dcf), the screen
 with the invitation link says it in three steps.
 
+> "I think your passkey method is solid."
+>
+> [@stacks_inno](https://x.com/stacks_inno), also building for Full Orbit, quoted with permission
+
+The two of us tried each other's projects. They played two rounds, signed out and
+back in, and found zeros on the profile after two wins. Practice rounds do not count
+there, and [now the page says so](https://github.com/chainsmt/stakehabit/commit/a6a0699).
+
 ## What it can change
 
 - **For people:** a reason to start. A deposit alone can only cost you money. In a
@@ -221,7 +229,7 @@ with the deployed files ([CI](https://github.com/chainsmt/stakehabit/actions/wor
 and plays a new duel on Testnet with a link to each transaction
 ([Testnet](https://github.com/chainsmt/stakehabit/actions/workflows/testnet.yml)).
 
-Tests: 32 for the contracts, 62 for the API, 56 for the web app, and 15 end-to-end
+Tests: 32 for the contracts, 62 for the API, 57 for the web app, and 15 end-to-end
 tests, most of which create real Passkey wallets and move funds on Testnet.
 
 Two findings from that testing:
