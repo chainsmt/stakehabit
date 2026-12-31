@@ -70,9 +70,9 @@ contracts from their source to show that they are byte for byte the deployed one
 https://github.com/chainsmt/stakehabit/actions
 
 Does a duel get more people to start than a deposit? The app asks everybody who
-plays a practice round. Of the first 12 people who answered, 11 would start a
-duel, 1 a deposit, and nobody neither (30 December 2026, people we invited). The
-live count is public: https://stakehabit-app.vercel.app/api/survey
+plays a practice round. Of the first 13 people who answered, 11 would start a
+duel, 1 a deposit, and 1 neither (31 December 2026, people we invited). The live
+count is public: https://stakehabit-app.vercel.app/api/survey
 
 What it uses on Stellar: Soroban, OpenZeppelin smart accounts with Passkeys and
 backup Passkeys, sponsored transactions through the OpenZeppelin relayer, and

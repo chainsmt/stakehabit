@@ -79,13 +79,13 @@ own. Trials without stakes show what a rival adds:
 Nobody in these studies had both a stake and a rival, so the app asks. In a practice
 round, it asks what you would start with your own money.
 
-| Answer, 30 December 2026 | People |
+| Answer, 31 December 2026 | People |
 |---|---|
 | A duel with a friend | 11 |
 | A deposit alone | 1 |
-| Neither | 0 |
+| Neither | 1 |
 
-These are the first 12 people who finished a round and answered. We invited them,
+These are the first 13 people who finished a round and answered. We invited them,
 so it is a small first sign and not a study, and saying so is easier than staking.
 Since 31 December, the question comes while the payout of the round is on its way,
 and no longer after it. The app shows the two offers in random order and keeps counting in public at
@@ -102,6 +102,15 @@ and no longer after it. The app shows the two offers in random order and keeps c
 The two of us tried each other's projects. They also wondered what stops a friend
 from lying, and [the guide](https://stakehabit-app.vercel.app/try) has answered
 that above its Start button since the same evening.
+
+> "Nice work, that step does not lose people anymore."
+>
+> [@3kangaroo](https://x.com/3kangaroo), also building for Full Orbit, quoted with permission
+
+They mean the first step, opening the wallet. In their test, it froze when no
+Passkey prompt appeared. They told us on 31 December, and
+[the fix](https://github.com/chainsmt/stakehabit/commit/8f9d53a) was live within the
+hour, with a Cancel button and a timeout.
 
 ## What it can change
 
