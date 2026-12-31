@@ -73,6 +73,21 @@ export function InvitePanel({ challenge }: { challenge: Challenge }) {
         </Button>
       </div>
       <ErrorMessage>{error}</ErrorMessage>
+      <h3 className="mt-6 font-bold">{t('What keeps you both to it', 'İkinizi buna ne bağlar?')}</h3>
+      <ol className="mt-2 list-decimal space-y-1.5 pl-5">
+        <li>
+          {t('Both stakes are locked in a contract on Stellar. It can only pay the two of you.', "İki tarafın yatırdığı da Stellar'daki bir sözleşmede kilitlenir. Sözleşme yalnızca ikinize ödeme yapabilir.")}
+        </li>
+        <li>
+          {t('Every day you each enter your number and sign it. A day without a signature counts as missed.', 'Her gün ikiniz de sayınızı girip imzalarsınız. İmzalanmayan gün kaçırılmış sayılır.')}
+        </li>
+        <li>
+          {t('After the last day, the contract pays whoever had more successful days. A tie returns both stakes.', 'Son günden sonra sözleşme, hedefi daha çok gün tutturana ödeme yapar. Beraberlikte herkes yatırdığını geri alır.')}
+        </li>
+      </ol>
+      <p className="mt-3 text-muted">
+        {t('Nobody checks the numbers themselves, so invite someone you trust.', 'Sayıların doğruluğunu kimse denetlemez, bu yüzden güvendiğin birini davet et.')}
+      </p>
     </Panel>
   );
 }

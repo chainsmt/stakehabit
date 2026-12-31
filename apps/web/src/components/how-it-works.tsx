@@ -70,6 +70,12 @@ export function HowItWorks() {
           </p>,
         ],
         [
+          t('Can a bug here leak my Passkey?', "Buradaki bir hata Passkey'imi sızdırabilir mi?"),
+          <p key="p">
+            {t('No. Your device or password manager keeps the secret part, and StakeHabit only receives a public key and signatures. This Passkey works on this site only, so your other accounts are not affected. A bug could still affect the stakes in this app.', 'Hayır. Gizli kısmı cihazın ya da parola yöneticin saklar, StakeHabit yalnızca bir açık anahtar ve imzalar alır. Bu Passkey yalnızca bu sitede çalışır, yani diğer hesapların etkilenmez. Yine de bir hata bu uygulamada yatırdıklarını etkileyebilir.')}
+          </p>,
+        ],
+        [
           t('What does it cost?', 'Ne kadar tutar?'),
           <p key="p">
             {t('Nothing. StakeHabit pays the network fees and takes no share of the stakes.', 'Hiçbir şey. Ağ ücretlerini StakeHabit öder ve yatırılanlardan pay almaz.')}
