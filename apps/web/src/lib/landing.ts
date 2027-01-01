@@ -10,6 +10,15 @@ export interface LandingCopy {
   startNote: string;
   /** Describes the opening picture. */
   picture: string;
+  /** A week of messages between two friends. */
+  story: {
+    title: string;
+    intro: string;
+    you: string;
+    play: string;
+    pause: string;
+    lines: [from: 'day' | 'you' | 'friend' | 'app', text: string][];
+  };
   habits: {
     title: string;
     intro: string;
@@ -87,6 +96,29 @@ export const en: LandingCopy = {
   startNote: 'Free test money. No extension and no seed phrase.',
   picture:
     'Green books and a green kettlebell, the same set in navy, and a jar of coins between them',
+  story: {
+    title: 'It starts with a dare',
+    intro:
+      'One message, one habit, and a friend who will not let you forget it. This is how a week can go.',
+    you: 'You',
+    play: 'Play the conversation',
+    pause: 'Pause the conversation',
+    lines: [
+      ['day', 'Monday'],
+      ['friend', 'bet you can’t read 20 pages a day'],
+      ['you', 'for a week? 10 XLM each'],
+      ['app', '20 XLM locked in the contract'],
+      ['day', 'Thursday'],
+      ['you', '24 pages. you?'],
+      ['friend', '14. fell asleep on the couch'],
+      ['friend', 'what if I just say 20?'],
+      ['you', 'then you’re lying to a friend for 10 XLM'],
+      ['friend', 'ok ok. 14'],
+      ['day', 'Sunday'],
+      ['app', 'You 5 days, Deniz 4. You get 20 XLM'],
+      ['friend', 'rematch. tomorrow.'],
+    ],
+  },
   habits: {
     title: 'Anything you can count',
     intro: 'Pick the habit, the daily target, and how many days it lasts.',
@@ -197,6 +229,29 @@ export const tr: LandingCopy = {
   startNote: 'Test parası ücretsiz. Eklenti ve gizli kelimeler yok.',
   picture:
     'Yeşil kitaplar ve yeşil bir kettlebell, aynı takımın laciverti ve ortalarında bir kavanoz para',
+  story: {
+    title: 'Her şey bir iddiayla başlar',
+    intro:
+      'Bir mesaj, bir alışkanlık ve unutmana izin vermeyen bir arkadaş. Bir hafta böyle geçebilir.',
+    you: 'Sen',
+    play: 'Konuşmayı oynat',
+    pause: 'Konuşmayı durdur',
+    lines: [
+      ['day', 'Pazartesi'],
+      ['friend', 'günde 20 sayfa okuyamazsın, iddiaya varım'],
+      ['you', 'bir hafta mı? 10’ar XLM'],
+      ['app', '20 XLM sözleşmede kilitlendi'],
+      ['day', 'Perşembe'],
+      ['you', '24 sayfa. sen?'],
+      ['friend', '14. koltukta uyuyakalmışım'],
+      ['friend', '20 desem ne olur?'],
+      ['you', '10 XLM için arkadaşına yalan söylemiş olursun'],
+      ['friend', 'tamam tamam. 14'],
+      ['day', 'Pazar'],
+      ['app', 'Sen 5 gün, Deniz 4. 20 XLM senin'],
+      ['friend', 'rövanş. yarın.'],
+    ],
+  },
   habits: {
     title: 'Sayabildiğin her şey olur',
     intro: 'Alışkanlığı, günlük hedefi ve kaç gün süreceğini sen seçersin.',

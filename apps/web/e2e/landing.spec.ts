@@ -40,3 +40,14 @@ test('keeps the way into the app in view on a phone', async ({ page }) => {
   await start.click();
   await expect(page).toHaveURL('/start');
 });
+
+test('tells a week in messages, and can be paused', async ({ page }) => {
+  await page.goto('/');
+  const last = page.getByRole('listitem').filter({ hasText: 'rematch. tomorrow.' });
+  const pause = page.getByRole('button', { name: 'Pause the conversation' });
+  await page.getByRole('heading', { name: 'It starts with a dare' }).scrollIntoViewIfNeeded();
+  await page.getByText('20 XLM locked in the contract').scrollIntoViewIfNeeded();
+  await expect(last).toHaveCSS('opacity', '0');
+  await pause.click();
+  await expect(page.getByRole('button', { name: 'Play the conversation' })).toBeVisible();
+});

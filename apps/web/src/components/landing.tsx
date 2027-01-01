@@ -17,6 +17,7 @@ import vault from '@/images/vault.webp';
 import water from '@/images/water.webp';
 import type { LandingCopy } from '@/lib/landing';
 import { buttonClass } from './button';
+import { ChatStory } from './chat-story';
 import { DuelPlay } from './duel-play';
 import { Film } from './film';
 import type { Language } from '@/lib/language';
@@ -29,7 +30,7 @@ const heading =
   'font-display text-4xl leading-none font-extrabold tracking-[-0.02em] sm:text-6xl';
 
 export function Landing({ copy, language }: { copy: LandingCopy; language: Language }) {
-  const { habits, endings, compare, proof, trust } = copy;
+  const { story, habits, endings, compare, proof, trust } = copy;
   return (
     <div lang={language}>
       <SiteHeader language={language} otherHref={language === 'tr' ? '/' : '/tr'} />
@@ -54,6 +55,14 @@ export function Landing({ copy, language }: { copy: LandingCopy; language: Langu
             </div>
           </Section>
         </div>
+
+        <Section className="grid items-center gap-12 pt-20 sm:pt-28 lg:grid-cols-2 lg:gap-24">
+          <div className="max-w-xl">
+            <h2 className={heading}>{story.title}</h2>
+            <p className="mt-5 text-lg leading-relaxed text-muted sm:text-xl">{story.intro}</p>
+          </div>
+          <ChatStory copy={story} />
+        </Section>
 
         <Section className="py-20 sm:py-28">
           <h2 className={heading}>{habits.title}</h2>
