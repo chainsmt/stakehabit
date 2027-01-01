@@ -27,7 +27,7 @@ Judging this for Stellar Hacks: Full Orbit? Start with [JUDGE.md](JUDGE.md).
 <img src="docs/images/practice-round.gif" width="330" alt="A practice round: create a wallet with a Passkey, stake 5 XLM, check in on two days, and win 10 XLM">
 
 This is a recording of the live site. The waiting times are sped up. There is
-also a [narrated film of two and a half minutes](docs/film.mp4), and its [text](docs/narration.md).
+also a [narrated film of two and a half minutes](https://youtu.be/rLjLkW5AkII), and its [text](docs/narration.md).
 
 ## How it works
 
