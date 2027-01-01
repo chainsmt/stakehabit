@@ -136,6 +136,13 @@ They also had to scroll to find the way into the app. The header now
 [stays in view with a start button](https://github.com/chainsmt/stakehabit/commit/944db33),
 which phones did not have there at all.
 
+> "The idea to bet with money from the wallets is also good"
+>
+> [@milikdarren](https://x.com/milikdarren), after watching the demo, quoted with permission
+
+They took the 16 boxes under the demo for days, although the duel lasts three.
+The boxes now [say that they are transactions](https://github.com/chainsmt/stakehabit/commit/8c1915e).
+
 ## What it can change
 
 - **For people:** a reason to start. A deposit alone can only cost you money. In a
