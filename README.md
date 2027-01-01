@@ -143,6 +143,13 @@ which phones did not have there at all.
 They took the 16 boxes under the demo for days, although the duel lasts three.
 The boxes now [say that they are transactions](https://github.com/chainsmt/stakehabit/commit/8c1915e).
 
+> "Having any money in the process will motivate most people at least for awhile"
+>
+> [@jeflippiatt](https://x.com/jeflippiatt), who builds the goal app Rumblestrip, quoted with permission
+
+They have not played a duel yet. This is what they saw while teaching people to
+reach their goals, and their own app uses no bets.
+
 ## What it can change
 
 - **For people:** a reason to start. A deposit alone can only cost you money. In a
